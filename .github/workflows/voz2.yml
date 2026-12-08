@@ -1,0 +1,30 @@
+name: voz2
+on:
+  push:
+    branches: [voz-teste]
+    paths: ['voz/gerar2.py']
+permissions:
+  contents: write
+jobs:
+  parte:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0,1,2,3,4,5,6,7,8,9,10]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q voxcpm==2.0.3 soundfile faster-whisper speechbrain librosa num2words
+      - run: python voz/gerar2.py ${{ matrix.i }}
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add voz/saida2 && git commit -q -m "parte ${{ matrix.i }}"
+          for t in $(seq 1 15); do git pull -q --rebase origin voz-teste && git push -q origin HEAD:voz-teste && break; sleep $((RANDOM%20+3)); done
