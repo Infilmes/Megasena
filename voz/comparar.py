@@ -9,7 +9,7 @@ def wav16(src,dst):
 ref=wav16(f'voz/refs/{r}.opus','/tmp/ref.wav'); orig=wav16('voz/original.opus','/tmp/orig.wav')
 from faster_whisper import WhisperModel
 asr=WhisperModel('small',device='cpu',compute_type='int8')
-def transcrever(p): s,_=asr.transcribe(p,language='pt',beam_size=5); return ' '.join(x.text.strip() for x in s)
+def transcrever(p): s,_=asr.transcribe(librosa.load(p,sr=16000)[0],language='pt',beam_size=5); return ' '.join(x.text.strip() for x in s)
 from speechbrain.inference.speaker import EncoderClassifier
 enc=EncoderClassifier.from_hparams(source='speechbrain/spkrec-ecapa-voxceleb',savedir='/tmp/ecapa')
 def emb(y):
