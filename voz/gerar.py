@@ -21,7 +21,7 @@ dur = len(w) / sr
 os.makedirs('voz/saida', exist_ok=True)
 base = f'voz/saida/parte-{i:02d}'
 # tranca: chave AES aleatória cifrada com a chave pública RSA
-subprocess.run(['openssl', 'rand', '-out', '/tmp/k', '32'], check=True)
+subprocess.run(['openssl', 'rand', '-hex', '-out', '/tmp/k', '32'], check=True)
 subprocess.run(['openssl', 'enc', '-aes-256-cbc', '-pbkdf2', '-salt', '-in', '/tmp/parte.wav', '-out', base + '.wav.enc', '-pass', 'file:/tmp/k'], check=True)
 subprocess.run(['openssl', 'pkeyutl', '-encrypt', '-pubin', '-inkey', 'voz/chave-publica.pem', '-in', '/tmp/k', '-out', base + '.key.enc'], check=True)
 json.dump({'parte': i, 'segundosAudio': round(dur, 2), 'segundosGerar': round(gerar, 1), 'carregarModelo': round(carregar, 1),

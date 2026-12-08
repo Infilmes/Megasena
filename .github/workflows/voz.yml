@@ -2,8 +2,11 @@ name: voz
 on:
   push:
     branches: [voz-teste]
-    paths: ['voz/plano.json', 'voz/gerar.py', '.github/workflows/voz.yml']
+    paths: ['voz/plano.json']
   workflow_dispatch:
+    inputs:
+      partes:
+        default: '[1]'
 permissions:
   contents: write
 jobs:
@@ -13,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        i: [0,1,2,3,4,5,6,7,8,9,10]
+        i: ${{ fromJSON(github.event.inputs.partes || '[0,1,2,3,4,5,6,7,8,9,10]') }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
