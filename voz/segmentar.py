@@ -8,7 +8,13 @@ def voz_personagem(t):
     if '!' in t or re.search(r'\b(agora|hoje|já|rápido|corra|última|acaba|só hoje)\b',t,re.I): return 'n4'
     if re.search(r'\b(deve|deves|precisa|não pode|obedece|escolhe|deus|cientistas|ordem|nunca|jamais|faça|entregue)\b',t,re.I): return 'n1'
     return 'n5'
-def segmentar(linhas):
+import json as _j, os as _o
+_EL=_j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'elenco.json'),encoding='utf-8'))
+def provoca(t):
+    t=t.strip()
+    if re.match(r'^(o|a|os|as)\s+\S+.*\bque\b',t,re.I): return False
+    return len(t)<=55 and not t.endswith(':')
+def segmentar(linhas,bloco=''):
     texto='\n'.join(l.strip() for l in linhas if l.strip())
     pecas=[]; pos=0
     for m in re.finditer(r'["“]([^"“”]{1,400}?)["”]',texto):
@@ -19,21 +25,22 @@ def segmentar(linhas):
         else:
             pecas.append(('narr',antes+m.group(1))); pos=m.end()
     pecas.append(('narr',texto[pos:]))
-    out=[]
+    out=[]; _n_linha=[0]
     def add(tipo,t,pausa,ref=None):
         t=numeros(t).strip(' ;,')
         if not re.search(r'\w',t):
             if out and t=='' : pass
             if out and pausa>out[-1]['pausa']: out[-1]['pausa']=pausa
             return
-        if ref is None: ref='r1215' if re.search(PESO,t,re.I) else 'r1124'
+        if ref is None: ref='r1215' if (re.search(PESO,t,re.I) or provoca(t) or (bloco=='01' and _n_linha[0]<16)) else 'r1124'
+        _n_linha[0]+=1
         if t.endswith(':') and pausa>0.3: pausa=0.3
         titulo=re.match(r'^(capítulo|prefácio|introdução|conclusão|epílogo|parte)\b',t,re.I) and len(t)<90
         if titulo: pausa=1.3
         out.append({'tipo':tipo,'ref':ref,'txt':t,'pausa':pausa})
     for tipo,t in pecas:
         if tipo=='fala':
-            add('fala',' '.join(t.split()),0.3,voz_personagem(t))
+            add('fala',' '.join(t.split()),0.3,_EL.get(f"{bloco}|{' '.join(t.split())[:110]}",voz_personagem(t)))
         else:
             linhas_=t.split('\n')
             for k,l in enumerate(linhas_):
