@@ -31,7 +31,7 @@ for t in range(3):
     w=np.asarray(m.generate(text=p['txt'],reference_wav_path=ref,prompt_wav_path=ref,prompt_text=tr,cfg_value=2.0,inference_timesteps=20),dtype=np.float32)
     g=time.time()-t0; sf.write('/tmp/o.wav',w,sr); o16=wav16('/tmp/o.wav','/tmp/o16.wav')
     sim=float(emb(librosa.load(o16,sr=16000)[0])@centro); ouvido=transcrever(o16); e=wer(p['txt'],ouvido)
-    nota={'tentativa':t+1,'vozLeonardo':round(sim,3),'erroPalavras':round(e,3),'ouvido':ouvido,'segundosAudio':round(len(w)/sr,2),'segundosGerar':round(g,1)}
+    nota={'tentativa':t+1,'vozLeonardo':round(sim,3),'erroPalavras':round(float(e),3),'ouvido':ouvido,'segundosAudio':round(len(w)/sr,2),'segundosGerar':round(g,1)}
     tentativas.append(nota); print(nota)
     if melhor is None or (e<=0.1, sim) > (melhor[1]['erroPalavras']<=0.1, melhor[1]['vozLeonardo']): melhor=(w,nota)
     if sim>=0.80 and e<=0.1: break
@@ -40,4 +40,4 @@ os.makedirs('voz/saida2',exist_ok=True); bn=f'voz/saida2/parte-{i:02d}'
 subprocess.run(['openssl','rand','-hex','-out','/tmp/k','32'],check=True)
 subprocess.run(['openssl','enc','-aes-256-cbc','-pbkdf2','-salt','-in','/tmp/o.wav','-out',bn+'.wav.enc','-pass','file:/tmp/k'],check=True)
 subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey','voz/chave-publica.pem','-in','/tmp/k','-out',bn+'.key.enc'],check=True)
-json.dump({'parte':i,'ref':p['ref'],'aprovadoPelaMaquina':nota['vozLeonardo']>=0.80 and nota['erroPalavras']<=0.1,'escolhida':nota,'tentativas':tentativas},open(bn+'.json','w'),ensure_ascii=False)
+json.dump({'parte':i,'ref':p['ref'],'aprovadoPelaMaquina':bool(nota['vozLeonardo']>=0.80 and nota['erroPalavras']<=0.1),'escolhida':nota,'tentativas':tentativas},open(bn+'.json','w'),ensure_ascii=False)
