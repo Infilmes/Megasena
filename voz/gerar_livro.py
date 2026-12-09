@@ -53,12 +53,14 @@ for k,s in enumerate(segs):
         curto=len(w)/sr<4; sim=float(emb(y16)@centro); ouvido,ini1=ouvir_palavras(y16); ne=nerros(s['txt'],ouvido)
         na,nb=norm(s['txt']),norm(ouvido); primeira=bool(na and nb and na[0]==nb[0])
         ok=ne==0 and primeira and ini1<=0.30 and (curto or sim>=0.78)
-        cand=(ok,-ne,primeira,-ini1,sim,w,ouvido,ini1)
+        f0,_,_=librosa.pyin(y16,fmin=60,fmax=350,sr=16000,frame_length=1024);fx=f0[~np.isnan(f0)]
+        viva=float(np.std(12*np.log2(fx/np.median(fx)))) if len(fx)>20 else 0.0
+        cand=(ok,-ne,primeira,-ini1,round(viva,2),sim,w,ouvido,ini1)
         if melhor is None or cand[:5]>melhor[:5]: melhor=cand
-        if ok: break
-    ok,me,_p,_i,sim,w,ouvido,ini1=melhor
+        if ok and (viva>=4.3 or t>=2): break
+    ok,me,_p,_i,viva,sim,w,ouvido,ini1=melhor
     audio+=[w/(np.abs(w).max()+1e-9)*0.89,np.zeros(int(sr*s['pausa']),'float32')]
-    relatorio.append({'k':k,'ref':s['ref'],'tipo':s['tipo'],'txt':s['txt'],'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
+    relatorio.append({'k':k,'ref':s['ref'],'tipo':s['tipo'],'txt':s['txt'],'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'variacaoTom':viva,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
     print(k,len(segs),relatorio[-1]['ok'],relatorio[-1]['palavrasErradas'],relatorio[-1]['vozLeonardo'],flush=True)
 a=np.concatenate(audio); sf.write('/tmp/bloco.wav',a,sr)
 subprocess.run(['ffmpeg','-v','error','-y','-i','/tmp/bloco.wav','-af','loudnorm=I=-16:TP=-1.5','-ar','48000','-b:a','160k','/tmp/bloco.mp3'],check=True)

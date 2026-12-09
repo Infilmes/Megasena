@@ -32,7 +32,7 @@ def segmentar(linhas,bloco=''):
             if out and t=='' : pass
             if out and pausa>out[-1]['pausa']: out[-1]['pausa']=pausa
             return
-        if ref is None: ref='r1215' if (re.search(PESO,t,re.I) or provoca(t) or (bloco=='01' and _n_linha[0]<16)) else 'r1124'
+        if ref is None: ref='n4' if provoca(t) else ('r2480' if re.search(PESO,t,re.I) else 'r2568')
         _n_linha[0]+=1
         if t.endswith(':') and pausa>0.3: pausa=0.3
         titulo=re.match(r'^(capítulo|prefácio|introdução|conclusão|epílogo|parte)\b',t,re.I) and len(t)<90
