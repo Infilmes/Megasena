@@ -7,6 +7,7 @@ from num2words import num2words
 sys.path.insert(0,'voz'); from segmentar import segmentar
 b=int(sys.argv[1]); nome=f'bloco-{b:02d}'
 segs=segmentar(open(f'voz/livro/{nome}.txt',encoding='utf-8').read().splitlines(),f'{b:02d}')
+if len(sys.argv)>2: segs=segs[:int(sys.argv[2])]; nome=nome+'-teste'
 torch.set_num_threads(os.cpu_count() or 4)
 def wav16(src,dst): subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-ac','1','-ar','16000',dst],check=True); return dst
 from faster_whisper import WhisperModel
