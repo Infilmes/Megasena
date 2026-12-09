@@ -5,7 +5,7 @@ from faster_whisper import WhisperModel
 subprocess.run(['ffmpeg','-v','error','-y','-i','voz/original.opus','-ac','1','-ar','16000','/tmp/leo.wav'],check=True)
 y,sr=librosa.load('/tmp/leo.wav',sr=16000)
 m=WhisperModel('medium',device='cpu',compute_type='int8')
-segs,_=m.transcribe('/tmp/leo.wav',language='pt',beam_size=5,word_timestamps=True,condition_on_previous_text=False)
+segs,_=m.transcribe(y,language='pt',beam_size=5,word_timestamps=True,condition_on_previous_text=False)
 W=[(w.start,w.end,w.word.strip()) for s in segs for w in s.words]
 # junta palavras em falas: corta onde a pausa entre palavras for >=0.35 s e a fala já tiver >=3 s, ou passar de 12 s
 falas=[];cur=[]
