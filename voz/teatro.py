@@ -47,7 +47,7 @@ def aparar(w):
 os.makedirs('voz/teatro-saida',exist_ok=True); rel=[]
 for x in D:
     rp,rt=ref(x['ref']); timbre=ref('r2568')[0]; cands=[]
-    planos=[('continuacao',s) for s in (1,2)]+[('instrucao',s) for s in (3,4,5)]
+    planos=[('continuacao',s) for s in (1,2,6,7,8,9)]+[('instrucao',s) for s in (3,4,5)]
     for modo,seed in planos:
         torch.manual_seed(9000+seed*31+x['i'])
         if modo=='continuacao':
