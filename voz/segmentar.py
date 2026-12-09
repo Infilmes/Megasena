@@ -38,14 +38,28 @@ def segmentar(linhas,bloco=''):
         titulo=re.match(r'^(capítulo|prefácio|introdução|conclusão|epílogo|parte)\b',t,re.I) and len(t)<90
         if titulo: pausa=1.3
         out.append({'tipo':tipo,'ref':ref,'txt':t,'pausa':pausa})
+    _m=[]
+    for tp,tx in pecas:
+        if _m and tp=='narr' and _m[-1][0]=='narr': _m[-1]=('narr',_m[-1][1]+tx)
+        else: _m.append((tp,tx))
+    pecas=_m
+    # junta as linhas do livro em frases completas (a quebra de linha do arquivo não é pausa de leitura)
     for tipo,t in pecas:
         if tipo=='fala':
-            add('fala',' '.join(t.split()),0.3,_EL.get(f"{bloco}|{' '.join(t.split())[:110]}",voz_personagem(t)))
-        else:
-            linhas_=t.split('\n')
-            for k,l in enumerate(linhas_):
-                ult = k==len(linhas_)-1
-                add('narr',l,0.25 if ult else 0.55)
+            add('fala',' '.join(t.split()),0.25,voz_personagem(t)); continue
+        buf=''
+        linhas_=[l.strip() for l in t.split('\n')]
+        for k,l in enumerate(linhas_):
+            if not l: continue
+            titulo=re.match(r'^(capítulo|prefácio|introdução|conclusão|epílogo|parte)\b',l,re.I) and len(l)<120
+            if titulo:
+                if buf: add('narr',buf,0.45); buf=''
+                add('narr',l,0.9); continue
+            buf=(buf+' '+l).strip()
+            fim_frase=re.search(r'[.!?…]["”»]?$',l) is not None
+            if fim_frase and (len(buf)>=60 or k==len(linhas_)-1) or len(buf)>220:
+                add('narr',buf,0.35); buf=''
+        if buf: add('narr',buf,0.2)
     # quem termina o bloco pausa normal
     if out: out[-1]['pausa']=max(out[-1]['pausa'],0.55)
     # fala seguida de pontuação de fim de linha: pausa normal
