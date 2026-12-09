@@ -10,6 +10,19 @@ def voz_personagem(t):
     return 'n5'
 import json as _j, os as _o
 _EL=_j.load(open(_o.path.join(_o.path.dirname(_o.path.abspath(__file__)),'elenco.json'),encoding='utf-8'))
+EMO=[('peso',r'\b(dor|morte|morre|perda|perdeu|luto|lágrima|chor|sofr|ferid|abandon|vazio|solid|tristeza|desespero|vergonha|humilh|trauma|cicatriz|peso|pesa|corrente|saída|nunca mais)'),
+ ('sombrio',r'\b(ocult|sombra|veneno|armadilha|prisão|coleira|grades|controle|domina|manipul|macabro|faca|carne|nervos|invisível|segredo|escuro|medo|terror)'),
+ ('ironia',r'\b(sorri|promete|mente|mentira|finge|fingir|aplaud|abraça|apunhala|eternidade|bonzinho|gentil|amável|charme)'),
+ ('provocacao',r'(^|[.!?]\s)(você|tu)\b|\bvocê (acredita|pensa|acha|já|ainda|não|vai)')]
+def emocao_texto(t):
+    for nome,rx in EMO:
+        if re.search(rx,t,re.I): return nome
+    return 'neutro'
+_alt={}
+def ref_emocao(t):
+    e=emocao_texto(t); n=_alt.get(e,0); _alt[e]=n+1
+    ops={'neutro':2,'sombrio':2,'provocacao':2,'ironia':2,'peso':2}
+    return f'e-{e}-{n%ops[e]}'
 def provoca(t):
     t=t.strip()
     if re.match(r'^(o|a|os|as)\s+\S+.*\bque\b',t,re.I): return False
@@ -32,7 +45,7 @@ def segmentar(linhas,bloco=''):
             if out and t=='' : pass
             if out and pausa>out[-1]['pausa']: out[-1]['pausa']=pausa
             return
-        if ref is None: ref='n4' if provoca(t) else ('r2480' if re.search(PESO,t,re.I) else 'r2568')
+        if ref is None: ref=ref_emocao(t)
         _n_linha[0]+=1
         if t.endswith(':') and pausa>0.3: pausa=0.3
         titulo=re.match(r'^(capítulo|prefácio|introdução|conclusão|epílogo|parte)\b',t,re.I) and len(t)<90
