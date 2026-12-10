@@ -1,7 +1,7 @@
 """Narra um bloco do livro com o método aprovado: clonagem completa do Leonardo,
 narrador r1124/r1215, falas de personagens com os trechos de nuance, conferência
 automática de voz e texto (até 2 tentativas por fala)."""
-import json, os, re, subprocess, sys, time, unicodedata
+import json, os, re, subprocess, sys, time, unicodedata, signal
 import numpy as np, soundfile as sf, torch, librosa
 from num2words import num2words
 sys.path.insert(0,'voz'); from segmentar import segmentar
@@ -46,10 +46,21 @@ def aparar(w):
 audio=[]; relatorio=[]; t_ini=time.time()
 for k,s in enumerate(segs):
     rp,rt=refs[s['ref']]; melhor=None
-    for t in range(5):
+    def _alarme(*a): raise TimeoutError()
+    signal.signal(signal.SIGALRM,_alarme)
+    for t in range(4):
         torch.manual_seed(1000*k+t+500)
-        w=np.asarray(m.generate(text=s['txt'],reference_wav_path=rp,prompt_wav_path=rp,prompt_text=rt,cfg_value=2.0,inference_timesteps=20),dtype=np.float32)
-        w=aparar(w); y16=librosa.resample(w,orig_sr=sr,target_sr=16000)
+        signal.alarm(int(60+len(s['txt'])*1.6))
+        try:
+            w=np.asarray(m.generate(text=s['txt'],reference_wav_path=rp,prompt_wav_path=rp,prompt_text=rt,cfg_value=2.0,inference_timesteps=20,retry_badcase=False),dtype=np.float32)
+        except TimeoutError:
+            print('tempo esgotado',k,t,flush=True); continue
+        finally:
+            signal.alarm(0)
+        w=aparar(w)
+        if len(w)/sr>max(3.0,len(s['txt'])*0.12):
+            print('saida longa demais',k,t,round(len(w)/sr,1),flush=True); continue
+        y16=librosa.resample(w,orig_sr=sr,target_sr=16000)
         curto=len(w)/sr<4; sim=float(emb(y16)@centro); ouvido,ini1=ouvir_palavras(y16); ne=nerros(s['txt'],ouvido)
         na,nb=norm(s['txt']),norm(ouvido); primeira=bool(na and nb and na[0]==nb[0])
         ok=ne==0 and primeira and ini1<=0.30 and (curto or sim>=0.78)
@@ -58,6 +69,9 @@ for k,s in enumerate(segs):
         cand=(ok,-ne,primeira,-ini1,round(viva,2),sim,w,ouvido,ini1)
         if melhor is None or cand[:5]>melhor[:5]: melhor=cand
         if ok and (viva>=4.3 or t>=2): break
+    if melhor is None:
+        w=aparar(np.asarray(m.generate(text=s['txt'],reference_wav_path=refs['e-neutro-0'][0] if 'e-neutro-0' in refs else rp,prompt_wav_path=rp,prompt_text=rt,cfg_value=2.0,inference_timesteps=20),dtype=np.float32))
+        melhor=(False,-99,False,-9,0.0,0.0,w,'(falhou)',9.0)
     ok,me,_p,_i,viva,sim,w,ouvido,ini1=melhor
     audio+=[w/(np.abs(w).max()+1e-9)*0.89,np.zeros(int(sr*s['pausa']),'float32')]
     relatorio.append({'k':k,'ref':s['ref'],'tipo':s['tipo'],'txt':s['txt'],'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'variacaoTom':viva,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
