@@ -5,9 +5,13 @@ import json, os, re, subprocess, sys, time, unicodedata, signal
 import numpy as np, soundfile as sf, torch, librosa
 from num2words import num2words
 sys.path.insert(0,'voz'); from segmentar import segmentar
-b=int(sys.argv[1]); nome=f'bloco-{b:02d}'
+_a=sys.argv[1].split('-'); b=int(_a[0]); metade=int(_a[1]) if len(_a)>1 else None; nome=f'bloco-{b:02d}'
 segs=segmentar(open(f'voz/livro/{nome}.txt',encoding='utf-8').read().splitlines(),f'{b:02d}')
-if len(sys.argv)>2: segs=segs[:int(sys.argv[2])]; nome=nome+'-teste'
+if len(sys.argv)>2 and sys.argv[2]: segs=segs[:int(sys.argv[2])]; nome=nome+'-teste'
+_k0=0
+if metade is not None:
+    _meio=len(segs)//2; _k0=0 if metade==0 else _meio
+    segs=segs[:_meio] if metade==0 else segs[_meio:]; nome=f'{nome}-{metade}'
 torch.set_num_threads(os.cpu_count() or 4)
 def wav16(src,dst): subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-ac','1','-ar','16000',dst],check=True); return dst
 from faster_whisper import WhisperModel
@@ -74,7 +78,7 @@ for k,s in enumerate(segs):
         melhor=(False,-99,False,-9,0.0,0.0,w,'(falhou)',9.0)
     ok,me,_p,_i,viva,sim,w,ouvido,ini1=melhor
     audio+=[w/(np.abs(w).max()+1e-9)*0.89,np.zeros(int(sr*s['pausa']),'float32')]
-    relatorio.append({'k':k,'ref':s['ref'],'tipo':s['tipo'],'txt':s['txt'],'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'variacaoTom':viva,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
+    relatorio.append({'k':k+_k0,'ref':s['ref'],'tipo':s['tipo'],'txt':s['txt'],'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'variacaoTom':viva,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
     print(k,len(segs),relatorio[-1]['ok'],relatorio[-1]['palavrasErradas'],relatorio[-1]['vozLeonardo'],flush=True)
 a=np.concatenate(audio); sf.write('/tmp/bloco.wav',a,sr)
 subprocess.run(['ffmpeg','-v','error','-y','-i','/tmp/bloco.wav','-af','loudnorm=I=-16:TP=-1.5','-ar','48000','-b:a','160k','/tmp/bloco.mp3'],check=True)
