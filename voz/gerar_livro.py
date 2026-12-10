@@ -5,12 +5,15 @@ import json, os, re, subprocess, sys, time, unicodedata, signal
 import numpy as np, soundfile as sf, torch, librosa
 from num2words import num2words
 sys.path.insert(0,'voz'); from segmentar import segmentar
-_a=sys.argv[1].split('-'); b=int(_a[0]); metade=int(_a[1]) if len(_a)>1 else None; nome=f'bloco-{b:02d}'
+_a=sys.argv[1].split('-'); b=int(_a[0]); metade=_a[1] if len(_a)>1 else None; nome=f'bloco-{b:02d}'
 segs=segmentar(open(f'voz/livro/{nome}.txt',encoding='utf-8').read().splitlines(),f'{b:02d}')
 if len(sys.argv)>2 and sys.argv[2]: segs=segs[:int(sys.argv[2])]; nome=nome+'-teste'
 _k0=0
-if metade is not None:
-    _meio=len(segs)//2; _k0=0 if metade==0 else _meio
+if metade is not None and '/' in metade:
+    _p,_P=map(int,metade.split('/')); _lim=[round(len(segs)*i/_P) for i in range(_P+1)]
+    _k0=_lim[_p]; segs=segs[_lim[_p]:_lim[_p+1]]; nome=f'{nome}-q{_p}de{_P}'
+elif metade is not None:
+    metade=int(metade); _meio=len(segs)//2; _k0=0 if metade==0 else _meio
     segs=segs[:_meio] if metade==0 else segs[_meio:]; nome=f'{nome}-{metade}'
 torch.set_num_threads(os.cpu_count() or 4)
 def wav16(src,dst): subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-ac','1','-ar','16000',dst],check=True); return dst
