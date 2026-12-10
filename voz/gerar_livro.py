@@ -48,9 +48,9 @@ for k,s in enumerate(segs):
     rp,rt=refs[s['ref']]; melhor=None
     def _alarme(*a): raise TimeoutError()
     signal.signal(signal.SIGALRM,_alarme)
-    for t in range(4):
+    for t in range(3):
         torch.manual_seed(1000*k+t+500)
-        signal.alarm(int(60+len(s['txt'])*1.6))
+        signal.alarm(int(90+len(s['txt'])*0.075*45))
         try:
             w=np.asarray(m.generate(text=s['txt'],reference_wav_path=rp,prompt_wav_path=rp,prompt_text=rt,cfg_value=2.0,inference_timesteps=20,retry_badcase=False),dtype=np.float32)
         except TimeoutError:
