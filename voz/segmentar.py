@@ -21,7 +21,7 @@ def emocao_texto(t):
 _alt={}
 def ref_emocao(t):
     e=emocao_texto(t); n=_alt.get(e,0); _alt[e]=n+1
-    ops={'neutro':2,'sombrio':2,'provocacao':2,'ironia':2,'peso':2}
+    ops={'neutro':2,'sombrio':2,'provocacao':2,'ironia':2,'peso':1}
     return f'e-{e}-{n%ops[e]}'
 def provoca(t):
     t=t.strip()

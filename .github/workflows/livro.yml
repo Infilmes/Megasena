@@ -36,5 +36,5 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rm -rf voz/__pycache__; git add voz/livro-saida2 voz/refeitas voz/refeitas5 2>/dev/null; git commit -q -m "bloco ${{ matrix.b }}"
+          rm -rf voz/__pycache__; for d in voz/livro-saida2 voz/refeitas voz/refeitas5 voz/refeitas6; do [ -d $d ] && git add $d; done; git commit -q -m "bloco ${{ matrix.b }}"
           for t in $(seq 1 20); do git pull -q --rebase origin voz-teste && git push -q origin HEAD:voz-teste && break; git rebase --abort 2>/dev/null; sleep $((RANDOM%30+5)); done
