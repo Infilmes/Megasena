@@ -5,7 +5,7 @@ import json, os, re, subprocess, sys, time, unicodedata, signal
 import numpy as np, soundfile as sf, torch, librosa
 from num2words import num2words
 sys.path.insert(0,'voz'); from segmentar import segmentar
-G=int(sys.argv[1]); itens=json.load(open('voz/refazer2.json'))[G]
+G=int(sys.argv[1]); itens=json.load(open(os.environ.get('LISTA','voz/refazer2.json')))[G]
 torch.set_num_threads(os.cpu_count() or 4)
 def wav16(src,dst): subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-ac','1','-ar','16000',dst],check=True); return dst
 from faster_whisper import WhisperModel
@@ -42,29 +42,38 @@ m=VoxCPM.from_pretrained('openbmb/VoxCPM2',load_denoiser=False,device='cpu',opti
 def aparar(w):
     a=np.abs(w); idx=np.where(a>0.02*(a.max()+1e-9))[0]
     return w if len(idx)==0 else w[max(0,idx[0]-int(.03*sr)):idx[-1]+int(.08*sr)]
+def falar(t):
+    t=t.strip()
+    m=re.match(r'^cap[íi]tulo\s+\w+\s*[–—-]\s*(.+)$',t,re.I)
+    if m: t=m.group(1)
+    t=t.rstrip(' :;,–—-')
+    if t and t[-1] not in '.!?…': t+='.'
+    i=next((j for j,ch in enumerate(t) if ch.isalpha()),None)
+    if i is not None: t=t[:i]+t[i].upper()+t[i+1:]
+    return t
 audio=[]; relatorio=[]; t_ini=time.time()
 _cache={}
 for b,k in itens:
     if b not in _cache: _cache[b]=segmentar(open(f'voz/livro/bloco-{b:02d}.txt',encoding='utf-8').read().splitlines(),f'{b:02d}')
     s=_cache[b][k]
-    rp,rt=refs[s['ref']]; melhor=None
+    rp,rt=refs[s['ref']]; melhor=None; fala=falar(s['txt'])
     def _alarme(*a): raise TimeoutError()
     signal.signal(signal.SIGALRM,_alarme)
     for t in range(4):
         torch.manual_seed(7000*b+31*k+t)
-        signal.alarm(int(150+len(s['txt'])*0.075*80))
+        signal.alarm(int(150+len(fala)*0.075*80))
         try:
-            w=np.asarray(m.generate(text=s['txt'],reference_wav_path=rp,prompt_wav_path=rp,prompt_text=rt,cfg_value=2.0,inference_timesteps=20,retry_badcase=False),dtype=np.float32)
+            w=np.asarray(m.generate(text=fala,reference_wav_path=rp,prompt_wav_path=rp,prompt_text=rt,cfg_value=2.0,inference_timesteps=20,retry_badcase=False),dtype=np.float32)
         except TimeoutError:
             print('tempo esgotado',k,t,flush=True); continue
         finally:
             signal.alarm(0)
         w=aparar(w)
-        if len(w)/sr>max(3.0,len(s['txt'])*0.12):
+        if len(w)/sr>max(3.0,len(fala)*0.12):
             print('saida longa demais',k,t,round(len(w)/sr,1),flush=True); continue
         y16=librosa.resample(w,orig_sr=sr,target_sr=16000)
-        curto=len(w)/sr<4; sim=float(emb(y16)@centro); ouvido,ini1=ouvir_palavras(y16); ne=nerros(s['txt'],ouvido)
-        na,nb=norm(s['txt']),norm(ouvido); primeira=bool(na and nb and na[0]==nb[0])
+        curto=len(w)/sr<4; sim=float(emb(y16)@centro); ouvido,ini1=ouvir_palavras(y16); ne=nerros(fala,ouvido)
+        na,nb=norm(fala),norm(ouvido); primeira=bool(na and nb and na[0]==nb[0])
         ok=ne==0 and primeira and ini1<=0.30 and (curto or sim>=0.78)
         f0,_,_=librosa.pyin(y16,fmin=60,fmax=350,sr=16000,frame_length=1024);fx=f0[~np.isnan(f0)]
         viva=float(np.std(12*np.log2(fx/np.median(fx)))) if len(fx)>20 else 0.0
@@ -79,6 +88,7 @@ for b,k in itens:
     subprocess.run(['openssl','rand','-hex','-out','/tmp/k','32'],check=True)
     subprocess.run(['openssl','enc','-aes-256-cbc','-pbkdf2','-salt','-in','/tmp/f.flac','-out',bn+'.flac.enc','-pass','file:/tmp/k'],check=True)
     subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey','voz/chave-publica.pem','-in','/tmp/k','-out',bn+'.key.enc'],check=True)
-    relatorio.append({'bloco':b,'k':k,'ref':s['ref'],'txt':s['txt'],'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'variacaoTom':viva,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
+    relatorio.append({'bloco':b,'k':k,'ref':s['ref'],'txt':s['txt'],'falado':fala,'ok':bool(ok),'palavrasErradas':-me,'ouvido':ouvido,'variacaoTom':viva,'inicioPrimeiraPalavra':round(ini1,2),'vozLeonardo':round(sim,3),'seg':round(len(w)/sr,2),'tentativas':t+1})
     print(b,k,ok,-me,flush=True)
+    json.dump(relatorio,open(f'voz/refeitas/grupo-{G:02d}.json','w'),ensure_ascii=False)
 json.dump(relatorio,open(f'voz/refeitas/grupo-{G:02d}.json','w'),ensure_ascii=False)
