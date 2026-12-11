@@ -1,0 +1,17 @@
+name: limpar-cache
+on:
+  push:
+    branches: [voz-teste]
+    paths: ['voz/__pycache__/**']
+permissions:
+  contents: write
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -rq voz/__pycache__ && git commit -q -m "tirar cache"
+          for t in $(seq 1 10); do git pull -q --rebase origin voz-teste && git push -q origin HEAD:voz-teste && break; git rebase --abort 2>/dev/null; sleep 5; done
