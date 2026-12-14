@@ -9,6 +9,9 @@ from huggingface_hub import hf_hub_download
 
 S = 'vozes/onnx'; os.makedirs(S, exist_ok=True)
 tts = Rapido(Config(device='cpu')); m = tts.model.eval(); net = m.net
+tts.vae.eval()
+for p_ in list(m.parameters()) + list(tts.vae.parameters()): p_.requires_grad_(False)
+torch.set_grad_enabled(False)
 ck = torch.load(hf_hub_download('edwixx/rapido-tts', 'rapido.pt'), map_location='cpu', weights_only=False)
 
 class Texto(torch.nn.Module):
