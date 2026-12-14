@@ -82,9 +82,9 @@ def via_onnx(frase, spk_i, seed=0, steps=8, guia=4.0):
     c2 = np.concatenate([cond, np.zeros_like(cond)])
     g = torch.Generator(); g.manual_seed(seed); x = torch.randn(1, fw.shape[0], 64, generator=g).numpy()
     def v(x, tt):
-        r = o['velocidade'].run(None, {'x': np.concatenate([x, x]), 'cond': c2, 't': np.full(2, tt, np.float32)})[0]
+        x = x.astype(np.float32); r = o['velocidade'].run(None, {'x': np.concatenate([x, x]), 'cond': c2, 't': np.full(2, tt, np.float32)})[0]
         return r[1:] + guia * (r[:1] - r[1:])
-    ts = np.linspace(0, 1, steps + 1)
+    ts = np.linspace(0, 1, steps + 1).astype(np.float32)
     for a, b in zip(ts[:-1], ts[1:]):
         x = x + (b - a) * v(x + (b - a) / 2 * v(x, a), (a + b) / 2)
     lat = x[0] * m.lat_std.numpy() + m.lat_mean.numpy()
