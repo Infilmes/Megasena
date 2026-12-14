@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        qual: [kokoro, rapido, omni]
+        qual: [rapido-falantes]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -20,7 +20,7 @@ jobs:
           python -m pip install -q soundfile numpy
           case ${{ matrix.qual }} in
             kokoro) python -m pip install -q kokoro misaki[en] ;;
-            rapido) git clone -q --depth 1 https://github.com/anurag12-webster/rapido-tts /tmp/rapido && python -m pip install -q -r /tmp/rapido/requirements.txt ;;
+            rapido*) git clone -q --depth 1 https://github.com/anurag12-webster/rapido-tts /tmp/rapido && python -m pip install -q -r /tmp/rapido/requirements.txt ;;
             omni) python -m pip install -q omnivoice ;;
           esac
       - run: python vozes/amostras.py ${{ matrix.qual }}

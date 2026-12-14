@@ -18,6 +18,21 @@ elif qual == 'rapido':
     sys.path.insert(0, '/tmp/rapido'); from rapido import Rapido, Config
     tts = Rapido(Config(device='cpu'))
     salvar('rapido', [tts.synthesize(f).output['audio'] for f in FR], 48000)
+elif qual == 'rapido-falantes':
+    sys.path.insert(0, '/tmp/rapido'); import torch
+    from rapido import Rapido, Config
+    from rapido.engine import normalize, encode, SAMPLE_RATE
+    from huggingface_hub import hf_hub_download
+    tts = Rapido(Config(device='cpu'))
+    ck = torch.load(hf_hub_download('edwixx/rapido-tts', 'rapido.pt'), map_location='cpu', weights_only=False)
+    ordem = ck['spk_order']; print('falantes:', len(ordem), ordem, flush=True)
+    for i, nome in enumerate(ordem):
+        partes = []
+        with torch.inference_mode():
+            for f in FR:
+                z = tts.model.generate(torch.tensor(encode(normalize(f))), steps=8, guidance=4.0, speed=1.0, seed=0, speaker=i)
+                partes.append(tts.vae.decode(z.T[None]).float().reshape(-1).numpy())
+        salvar(f'rapido-falante-{i}-{nome}', partes, SAMPLE_RATE)
 elif qual == 'omni':
     import torch; from omnivoice import OmniVoice
     m = OmniVoice.from_pretrained('edwixx/omnivoice-brpt-v15', device_map='cpu', dtype=torch.float32)
