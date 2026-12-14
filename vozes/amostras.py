@@ -33,6 +33,20 @@ elif qual == 'rapido-falantes':
                 z = tts.model.generate(torch.tensor(encode(normalize(f))), steps=8, guidance=4.0, speed=1.0, seed=0, speaker=i)
                 partes.append(tts.vae.decode(z.T[None]).float().reshape(-1).numpy())
         salvar(f'rapido-falante-{i}-{nome}', partes, SAMPLE_RATE)
+elif qual == 'rapido-catalogo':
+    sys.path.insert(0, '/tmp/rapido'); import torch
+    from rapido import Rapido, Config
+    from rapido.engine import normalize, encode, SAMPLE_RATE
+    from rapido.frontend import encode as enc
+    tts = Rapido(Config(device='cpu'))
+    def fala(t, spk):
+        with torch.inference_mode():
+            z = tts.model.generate(torch.tensor(encode(normalize(t))), steps=8, guidance=4.0, speed=1.0, seed=0, speaker=spk)
+            return tts.vae.decode(z.T[None]).float().reshape(-1).numpy()
+    ps = []; curta = np.zeros(int(0.3*SAMPLE_RATE), np.float32); longa = np.zeros(int(1.0*SAMPLE_RATE), np.float32)
+    for i in range(tts.model.spk.num_embeddings):
+        ps += [fala(f'Voz {i+1}.', 0), curta, fala(FR[1], i), longa]; print('voz', i+1, flush=True)
+    sf.write('vozes/saida/catalogo-42-vozes.wav', np.concatenate(ps), SAMPLE_RATE); print('ok catalogo', flush=True)
 elif qual == 'omni':
     import torch; from omnivoice import OmniVoice
     m = OmniVoice.from_pretrained('edwixx/omnivoice-brpt-v15', device_map='cpu', dtype=torch.float32)
