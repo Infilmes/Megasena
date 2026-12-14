@@ -31,6 +31,11 @@ jobs:
           name: rapido-onnx
           path: vozes/onnx/
           retention-days: 7
+      - if: ${{ matrix.qual == 'exportar' }}
+        run: |
+          cd vozes/onnx && sha256sum *.onnx rapido.json > SHA256SUMS && for f in *.onnx; do [ $(stat -c%s $f) -gt 90000000 ] && split -b 90m -d $f $f.parte- && rm $f; done; ls -la; cd ../..
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vozes/onnx && git commit -q -m "modelo Rápido em ONNX" && git push -q origin HEAD:amostras
       - if: ${{ matrix.qual != 'exportar' }}
         run: python vozes/amostras.py ${{ matrix.qual }}
       - if: ${{ matrix.qual != 'exportar' }}
