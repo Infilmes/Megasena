@@ -1,0 +1,87 @@
+name: treino-voz
+on:
+  workflow_dispatch:
+    inputs:
+      retomar:
+        description: 'id da execução anterior (vazio = começar)'
+        default: ''
+      restantes:
+        description: 'quantas rodadas encadear depois desta'
+        default: '10'
+permissions:
+  contents: write
+  actions: write
+concurrency: treino-voz
+jobs:
+  treinar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg build-essential cmake ninja-build >/dev/null
+          python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          git clone -q --depth 1 https://github.com/OHF-Voice/piper1-gpl /tmp/piper
+          cd /tmp/piper && python -m pip install -q -e '.[train]' && bash ./build_monotonic_align.sh && python setup.py build_ext --inplace && python -c 'from piper_tts.train.vits import monotonic_align; print("alinhamento ok")'
+          python -m pip install -q huggingface_hub
+      - name: Dados
+        run: |
+          mkdir -p /tmp/wav && cd voz/treino/flac && ls | xargs -P4 -I{} sh -c 'ffmpeg -v error -y -i {} -ar 22050 -ac 1 /tmp/wav/$(basename {} .flac).wav'
+          sed 's/\.flac|/.wav|/' ../metadata.csv > /tmp/metadata.csv; wc -l /tmp/metadata.csv
+      - name: Ponto de partida
+        if: ${{ github.event.inputs.retomar == '' }}
+        run: |
+          python -c "from huggingface_hub import hf_hub_download as d; print(d('rhasspy/piper-checkpoints','pt/pt_BR/cadu/medium/epoch=1999-step=92000.ckpt',repo_type='dataset',local_dir='/tmp/base'))"
+          echo "PARTIDA=--model.warmstart_ckpt /tmp/base/pt/pt_BR/cadu/medium/epoch=1999-step=92000.ckpt" >> $GITHUB_ENV
+      - name: Retomar
+        if: ${{ github.event.inputs.retomar != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ckpt
+          path: /tmp/ant
+          run-id: ${{ github.event.inputs.retomar }}
+          github-token: ${{ github.token }}
+      - if: ${{ github.event.inputs.retomar != '' }}
+        run: echo "PARTIDA=--ckpt_path $(ls /tmp/ant/*.ckpt | head -1)" >> $GITHUB_ENV
+      - name: Treinar (5h)
+        run: |
+          cd /tmp/piper
+          M=piper_tts.train
+          timeout --signal=INT 300m python -m $M fit \
+            --data.voice_name leonardo --data.csv_path /tmp/metadata.csv --data.audio_dir /tmp/wav \
+            --model.sample_rate 22050 --data.espeak_voice pt-br --data.phoneme_type text \
+            --data.cache_dir /tmp/cache --data.config_path /tmp/saida/leonardo.onnx.json \
+            --data.batch_size 16 --trainer.accelerator cpu --trainer.max_epochs 100000 \
+            --trainer.default_root_dir /tmp/run $PARTIDA || true
+          ls -R /tmp/run | tail -5
+      - name: Guardar e exportar
+        run: |
+          CK=$(ls -t $(find /tmp/run -name '*.ckpt') | head -1); echo "$CK"; mkdir -p /tmp/up && cp "$CK" /tmp/up/ultimo.ckpt
+          cd /tmp/piper; M=piper_tts.train
+          python -m $M.export_onnx --checkpoint /tmp/up/ultimo.ckpt --output-file /tmp/saida/leonardo.onnx
+          ls -la /tmp/saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ckpt
+          path: /tmp/up/ultimo.ckpt
+          retention-days: 7
+      - name: Amostra e envio
+        run: |
+          python -m pip install -q sherpa-onnx soundfile
+          PYTHONPATH=voz/treino python voz/treino/amostra.py /tmp/saida/leonardo.onnx /tmp/saida/leonardo.onnx.json voz/modelo/amostra.wav
+          mkdir -p voz/modelo && cp /tmp/saida/leonardo.onnx /tmp/saida/leonardo.onnx.json voz/modelo/
+          echo "$(date -u +%FT%TZ) $(basename $(ls -t $(find /tmp/run -name '*.ckpt') | head -1))" >> voz/modelo/rodadas.txt
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add voz/modelo && git commit -q -m "voz rodada $(date -u +%F-%H%M)"
+          for t in $(seq 1 10); do git pull -q --rebase origin voz-teste && git push -q origin HEAD:voz-teste && break; git rebase --abort 2>/dev/null; sleep 7; done
+      - name: Próxima rodada
+        if: ${{ github.event.inputs.restantes != '0' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run treino.yml --ref voz-teste -f retomar=${{ github.run_id }} -f restantes=$(( ${{ github.event.inputs.restantes }} - 1 ))
