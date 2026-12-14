@@ -7,6 +7,9 @@ from rapido.model import word_layout_from_ids, frame_layout
 from rapido._dit import rope
 from huggingface_hub import hf_hub_download
 
+_e = torch.exp
+torch.expm1 = lambda x: _e(x) - 1
+torch.Tensor.expm1 = lambda self: _e(self) - 1
 S = 'vozes/onnx'; os.makedirs(S, exist_ok=True)
 tts = Rapido(Config(device='cpu')); m = tts.model.eval(); net = m.net
 tts.vae.eval()
