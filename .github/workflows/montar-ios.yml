@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   simulador:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 120
     env:
       SAIDA: ${{ github.workspace }}/_saida
@@ -62,7 +62,7 @@ jobs:
   aparelho:
     needs: simulador
     if: always()
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 120
     env:
       SAIDA: ${{ github.workspace }}/_saida
