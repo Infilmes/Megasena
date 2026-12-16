@@ -1,0 +1,125 @@
+TAP version 13
+# Subtest: tokenizador Unigram: escolhe a divisão de maior nota, marca início de palavra e termina com </s>
+ok 1 - tokenizador Unigram: escolhe a divisão de maior nota, marca início de palavra e termina com </s>
+  ---
+  duration_ms: 109.40008
+  type: 'test'
+  ...
+# Subtest: busca em feixe com sessões falsas: segue o caminho mais provável e para no </s>
+ok 2 - busca em feixe com sessões falsas: segue o caminho mais provável e para no </s>
+  ---
+  duration_ms: 627.64471
+  type: 'test'
+  ...
+# Subtest: frases curtas, termos do dicionário (o mais longo vence) e reforço do que faltou
+ok 3 - frases curtas, termos do dicionário (o mais longo vence) e reforço do que faltou
+  ---
+  duration_ms: 10.426603
+  type: 'test'
+  ...
+# Subtest: reconhece pedido já em inglês e não traduz; sem tradutor usa o dicionário
+ok 4 - reconhece pedido já em inglês e não traduz; sem tradutor usa o dicionário
+  ---
+  duration_ms: 1.099864
+  type: 'test'
+  ...
+# Subtest: manifesto do tradutor: 3 arquivos com SHA-256, revisão fixa, endereços com o caminho do repositório
+ok 5 - manifesto do tradutor: 3 arquivos com SHA-256, revisão fixa, endereços com o caminho do repositório
+  ---
+  duration_ms: 0.407394
+  type: 'test'
+  ...
+# Subtest: modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste
+not ok 6 - modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste
+  ---
+  duration_ms: 59.099129
+  type: 'test'
+  location: '/home/runner/work/Megasena/Megasena/zimage/traducao.test.ts:86:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Um farol num penhasco ao pôr do sol, com ondas batendo nas pedras
+    + actual - expected
+    ... Skipped lines
+    
+      [
+        2134,
+        823,
+        2049,
+        3836,
+    ...
+        151,
+    +   32,
+    +   463,
+    -   23440,
+    -   6,
+        23445,
+        203,
+        1999,
+        27547,
+        6,
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 2134
+    1: 823
+    2: 2049
+    3: 3836
+    4: 341
+    5: 5215
+    6: 5767
+    7: 542
+    8: 25356
+    9: 73
+    10: 1927
+    11: 2
+    12: 151
+    13: 23440
+    14: 6
+    15: 23445
+    16: 203
+    17: 1999
+    18: 27547
+    19: 6
+    20: 0
+  actual:
+    0: 2134
+    1: 823
+    2: 2049
+    3: 3836
+    4: 341
+    5: 5215
+    6: 5767
+    7: 542
+    8: 25356
+    9: 73
+    10: 1927
+    11: 2
+    12: 151
+    13: 32
+    14: 463
+    15: 23445
+    16: 203
+    17: 1999
+    18: 27547
+    19: 6
+    20: 0
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/runner/work/Megasena/Megasena/zimage/traducao.test.ts:89:122)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 935.146634
