@@ -9,6 +9,7 @@ sudo xcode-select --switch "$xcode/Contents/Developer"
 xcodebuild -version; swift --version
 npm install --no-audit --no-fund
 node patch-expo-jsi-apple.mjs
+node "$RAIZ/montagem/patch-onnxruntime-rn.mjs"
 node --input-type=module <<'NODE'
 import {readFileSync,writeFileSync} from 'node:fs';
 const path='node_modules/react-native-pdf-jsi/ios/RNPDFPdf/HybridPdfDocument.swift';

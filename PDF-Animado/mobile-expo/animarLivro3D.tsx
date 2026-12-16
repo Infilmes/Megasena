@@ -5,7 +5,9 @@ import type {Layer} from './timelineModel';
 /**
  * Camada "Livro 3D" da tela Animar: capa do livro girando em torno do eixo vertical.
  * Feita com transformações do React Native (frente/verso, achatamento pelo cosseno e lombada pelo seno),
- * sem WebGPU, para não editar SceneCanvas (que não aplica textura de imagem) e rodar igual em iPhone e Android.
+ * sem WebGPU: é uma camada leve da linha do tempo, desenhada a cada quadro junto com as outras camadas e igual em
+ * iPhone e Android. (O SceneCanvas de Criar em 3D aplica textura de imagem desde o commit 2c5c8a9 e o livro 3D
+ * de lá exporta OBJ + MTL + imagens em .zip; esta camada não depende dele.)
  */
 export default function AnimarLivro3D({layer,time,height}:{layer:Layer;time:number;height:number}){
  const f=bookFace(bookAngle(layer,time)),h=Math.max(40,height*.62),w=h*.68,thick=h*.09;

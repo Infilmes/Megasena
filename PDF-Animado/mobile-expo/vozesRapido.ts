@@ -10,16 +10,16 @@ import { criarMotor, type Config, type Ort, type Partes } from './rapidoMotor.ts
 import { frases } from './rapidoTexto.ts';
 import { wav16 } from './vozTexto.ts';
 import { SHA256SUMS, MODELOS, FRASE_AMOSTRA, lerSomas, planoInstalacao, urlArquivo, mesmaSoma, fiosParaAparelho,
-  falanteDaVoz, vozGuardada, tocarEnquantoGera } from './vozesRapidoLogica.ts';
+  falanteDaVoz, vozGuardada, tocarEnquantoGera, origemDasVozes } from './vozesRapidoLogica.ts';
 
 const VERSAO = 'rapido-v1';
 const pasta = () => new Directory(Paths.document, 'vozes', 'rapido');
 const marca = () => new File(pasta(), 'instalado.json');
 
-/** Origem dos arquivos do modelo: EXPO_PUBLIC_VOZES_RAPIDO_URL (pasta servida por https com os arquivos de rapido-onnx). */
+/** Origem dos arquivos do modelo: EXPO_PUBLIC_VOZES_RAPIDO_URL, se definida; senão o endereço público padrão. */
 export function origemConfigurada(): string {
   // Acesso literal: o Expo troca este trecho pelo valor na hora de montar o app.
-  return process.env.EXPO_PUBLIC_VOZES_RAPIDO_URL ?? '';
+  return origemDasVozes(process.env.EXPO_PUBLIC_VOZES_RAPIDO_URL);
 }
 
 export function estaInstalado(): boolean {

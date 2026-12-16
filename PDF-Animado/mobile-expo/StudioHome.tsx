@@ -28,7 +28,7 @@ export default function StudioHome({onNavigate,onIllustratePrompt}:{onNavigate:N
  const pendentes=naoLidos(avisos);
  function abrirAvisos(){setAvisosAbertos(true);lerTodos()}
  async function microfone(){if(ditado.current){ditado.current.parar();ditado.current=null;setOuvindo(false);return}setOuvindo(true);const d=await comecarDitado(prompt,setPrompt,(msg,fim)=>{if(fim){ditado.current=null;setOuvindo(false)}setNotice(msg)});if(d)ditado.current=d;else setOuvindo(false)}
- function submit(){ditado.current?.parar();const pedido=rotearPrompt(prompt,explicitIllustrationPrompt);if(!pedido){setNotice(AJUDA_PROMPT);return}if(pedido.destino==='illustrate'){onIllustratePrompt(pedido.texto);return}entregarPedido(pedido.destino,pedido.texto);setNotice('');go(pedido.destino)}
+ function submit(){ditado.current?.parar();const pedido=rotearPrompt(prompt,explicitIllustrationPrompt);if(!pedido){setNotice(AJUDA_PROMPT);return}if(pedido.destino==='illustrate'){onIllustratePrompt(pedido.texto);return}entregarPedido(pedido.destino,pedido.texto);setNotice('');go(pedido.destino==='voices'?'narrate':pedido.destino)}
  const {width:ww,height:wh}=useWindowDimensions();const inset=useSafeAreaInsets();const W=941,H=1672;
  const grande=telaGrande(ww,wh);const cw=ww-inset.left-inset.right;
  const place=placeApproved(estudioVariants,{width:W,height:H},{width:ww,height:wh},inset);
@@ -44,13 +44,13 @@ export default function StudioHome({onNavigate,onIllustratePrompt}:{onNavigate:N
  <TextInput accessibilityLabel="Digite seu prompt" placeholder="Digite seu prompt..." placeholderTextColor="#26394a" value={prompt} onChangeText={setPrompt} maxLength={12000} style={[box(165,735,700,805),{fontSize:27*k,color:palette.ink,padding:0}]}/>
  {hot(ouvindo?'Parar ditado':'Ditar por voz',[705,730,782,805],()=>void microfone(),40)}
  {hot('Enviar prompt',[800,725,890,812],submit,46)}
- {homeCards.map((x,i)=>hot(x.title,cardBoxes[i],x.route?(()=>go(x.route!)):(()=>go('voices')),32))}
+ {homeCards.map((x,i)=>hot(x.title,cardBoxes[i],x.route?(()=>go(x.route!)):(()=>go('narrate')),32))}
  {hot('Leitor',[30,1470,245,1610],()=>go('reader'),40)}
  {hot('Estúdio',[262,1478,488,1600],()=>{},40)}
  {hot('Vozes',[490,1470,700,1610],()=>go('voices'),40)}
  {hot('Conta',[700,1470,915,1610],()=>go('account'),40)}
  </>;
- if(grande){const acao=(d:Destino)=>{if(d==='menu')setDrawer(true);else if(d==='notificacoes')abrirAvisos();else if(d==='microfone')void microfone();else if(d==='enviar')submit();else if(d==='narrar')go('voices');else go(d as StudioRoute)};
+ if(grande){const acao=(d:Destino)=>{if(d==='menu')setDrawer(true);else if(d==='notificacoes')abrirAvisos();else if(d==='microfone')void microfone();else if(d==='enviar')submit();else if(d==='narrar')go('narrate');else go(d as StudioRoute)};
   return <View style={s.root}><StatusBar barStyle="dark-content"/><ResponsiveStudio onPress={acao} prompt={prompt} onPrompt={setPrompt}/>{!!notice&&<Pressable accessibilityLiveRegion="polite" onPress={()=>setNotice('')} style={s.toast}><Text style={s.toastText}>{notice}</Text></Pressable>}<StudioDrawer visible={drawer} onClose={()=>setDrawer(false)} onNavigate={go}/><NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/></View>}
  return <View style={s.root}><StatusBar barStyle="dark-content"/>{grande?<ScrollView contentContainerStyle={{paddingTop:inset.top,paddingBottom:inset.bottom,paddingLeft:inset.left}}><View style={{width:cw,height:cw*H/W}}><Image source={estudioAmpliado[versaoPorPixels(cw*PixelRatio.get())]} resizeMode="stretch" style={{position:'absolute',left:0,top:0,width:cw,height:cw*H/W}}/>{controles}</View></ScrollView>:<><Image source={place.variant.source} resizeMode="stretch" style={{position:'absolute',left:place.left,top:place.top,width:place.variant.width*k,height:place.variant.height*k}}/>{controles}</>}
  {!!notice&&<Pressable accessibilityLiveRegion="polite" onPress={()=>setNotice('')} style={s.toast}><Text style={s.toastText}>{notice}</Text></Pressable>}<StudioDrawer visible={drawer} onClose={()=>setDrawer(false)} onNavigate={go}/><NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/></View>}

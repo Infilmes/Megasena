@@ -14,6 +14,14 @@ f049fa6c2a7ec8a70abe5576f9a36f3c195cbed4abef50966227a24ad60e8972  rapido.json
 export const PARTES_DECODIFICADOR = ['decodificador.onnx.parte-00', 'decodificador.onnx.parte-01'];
 export const MODELOS = ['texto', 'condicao', 'velocidade', 'decodificador'] as const;
 export const TOTAL_VOZES = 42;
+/**
+ * Endereço público dos arquivos do modelo (só o modelo Rápido ONNX, Apache-2.0, com LICENSE e NOTICE):
+ * ramo vozes-rapido-v1 do repositório público Infilmes/Megasena, fixado no commit para não mudar depois.
+ * Conferido em 16/12/2026 baixando de volta: SHA-256 iguais ao SHA256SUMS acima.
+ */
+export const ORIGEM_PADRAO_VOZES = 'https://raw.githubusercontent.com/Infilmes/Megasena/98daf7a0c448f819a10ebf454b897efb3559e603';
+/** EXPO_PUBLIC_VOZES_RAPIDO_URL, se a montagem definir; senão o endereço público acima. */
+export const origemDasVozes = (env: string | undefined) => (env ?? '').trim() || ORIGEM_PADRAO_VOZES;
 export const FRASE_AMOSTRA = 'Olá! Esta é a minha voz. Posso ler em voz alta os seus textos, sem internet.';
 
 /** Lê um arquivo no formato do sha256sum ("hash  nome"). */
