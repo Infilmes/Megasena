@@ -7,7 +7,8 @@ import type {Manifesto} from './zimageModelo.ts';
 export const REVISAO_TRADUTOR = '7011a41b3198a2ae617ef441fe0cad39f7404c2f';
 /** Caminho de cada arquivo no repositório (no aparelho o arquivo fica com o nome simples). */
 export const CAMINHO_TRADUTOR: Record<string, string> = {
-  'tokenizer.json': 'tokenizer.json',
+  'source.spm': 'source.spm',
+  'vocab.json': 'vocab.json',
   'encoder_model_quantized.onnx': 'onnx/encoder_model_quantized.onnx',
   'decoder_model_quantized.onnx': 'onnx/decoder_model_quantized.onnx',
 };

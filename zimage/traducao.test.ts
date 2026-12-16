@@ -2,22 +2,36 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {TokenizadorMarian, traduzirFrase, traduzir, frases, termosDoPedido, reforcar, pareceIngles, prepararPedido, FIM, VAZIA, DESCONHECIDA, type Tradutor, type SessaoOrt, type Ort} from './traducaoPt.ts';
+import {TokenizadorMarian, lerSpm, traduzirFrase, traduzir, frases, termosDoPedido, reforcar, pareceIngles, prepararPedido, FIM, VAZIA, DESCONHECIDA, type Tradutor, type SessaoOrt, type Ort} from './traducaoPt.ts';
 import {MANIFESTO_TRADUTOR, CAMINHO_TRADUTOR, enderecosTradutor} from './traducaoModelo.ts';
 
-// vocabulário de brinquedo no formato do tokenizer.json (índice = ficha do Marian)
-function vocabBrinquedo() {
-  const v: [string, number][] = [['</s>', 0], ['<unk>', 0]];
-  const pecas: [string, number][] = [['▁um', -2], ['▁homem', -3], ['▁ho', -6], ['mem', -6], ['▁no', -2], ['▁palco', -4], ['▁pal', -7], ['co', -5], ['▁a', -2], ['▁man', -3], ['▁on', -2], ['▁stage', -4], ['▁the', -1], ['.', -2], ['▁', -3], ['s', -4]];
-  for (const p of pecas) v.push(p);
-  while (v.length < VAZIA) v.push(['▁x' + v.length, -20]);
-  v.push(['<pad>', 0]);
-  return {model: {type: 'Unigram', vocab: v}};
+// source.spm e vocab.json de brinquedo (mesmo formato dos arquivos reais)
+const PECAS: [string, number][] = [['▁um', -2], ['▁homem', -3], ['▁ho', -6], ['mem', -6], ['▁no', -2], ['▁palco', -4], ['▁pal', -7], ['co', -5], ['▁a', -2], ['▁man', -3], ['▁on', -2], ['▁stage', -4], ['▁the', -1], ['.', -2], ['▁', -3], ['s', -4], ['h', -9], ['o', -9], ['m', -9], ['e', -9]];
+function spmBrinquedo() {
+  const bytes: number[] = [], vi = (n: number) => { while (n > 127) { bytes.push((n & 127) | 128); n = Math.floor(n / 128); } bytes.push(n); };
+  const peca = (p: string, nota: number, tipo: number) => {
+    const t = new TextEncoder().encode(p), f = new Uint8Array(new Float32Array([nota]).buffer), corpo: number[] = [];
+    const v2 = (n: number) => { while (n > 127) { corpo.push((n & 127) | 128); n = Math.floor(n / 128); } corpo.push(n); };
+    corpo.push(10); v2(t.length); corpo.push(...t); corpo.push(21, ...f); corpo.push(24); v2(tipo);
+    bytes.push(10); vi(corpo.length); bytes.push(...corpo);
+  };
+  peca('<unk>', 0, 2); peca('<s>', 0, 3); peca('</s>', 0, 3);
+  for (const [p, n] of PECAS) peca(p, n, 1);
+  bytes.push(18, 2, 8, 1); // outro campo (trainer_spec) que deve ser pulado
+  return new Uint8Array(bytes);
 }
+function vocabBrinquedo() {
+  const v: Record<string, number> = {'</s>': 0, '<unk>': 1};
+  PECAS.filter(([p]) => p !== 'o').forEach(([p], i) => { v[p] = i + 2; }); // 'o' fica fora do vocab.json -> <unk>
+  v['<pad>'] = VAZIA;
+  return JSON.stringify(v);
+}
+const novoTok = () => new TokenizadorMarian(spmBrinquedo(), vocabBrinquedo());
+const idDe = (p: string) => (JSON.parse(vocabBrinquedo()) as Record<string, number>)[p];
 
 test('tokenizador Unigram: escolhe a divisão de maior nota, marca início de palavra e termina com </s>', () => {
-  const tok = new TokenizadorMarian(vocabBrinquedo());
-  const id = (p: string) => (vocabBrinquedo().model.vocab as [string, number][]).findIndex(x => x[0] === p);
+  const tok = novoTok(), id = idDe;
+  assert.equal(lerSpm(spmBrinquedo()).length, PECAS.length + 3);
   const ids = tok.codificar(' um homem  no\tpalco ');
   assert.deepEqual(ids, [id('▁um'), id('▁homem'), id('▁no'), id('▁palco'), FIM]);
   assert.equal(tok.decodificar(ids), 'um homem no palco');
@@ -26,12 +40,14 @@ test('tokenizador Unigram: escolhe a divisão de maior nota, marca início de pa
   const u = tok.codificar('homem ☃☃');
   assert.ok(u.includes(DESCONHECIDA));
   assert.equal(u.filter(i => i === DESCONHECIDA).length, 1);
-  assert.throws(() => new TokenizadorMarian({model: {type: 'BPE', vocab: []}}));
+  // peça que existe no source.spm mas não no vocab.json vira <unk>, como no MarianTokenizer
+  assert.deepEqual(tok.codificar('o'), [idDe('▁'), DESCONHECIDA, FIM]);
+  assert.throws(() => new TokenizadorMarian(new Uint8Array([18, 0]), vocabBrinquedo()));
+  assert.throws(() => new TokenizadorMarian(spmBrinquedo(), '{"a": 0}'));
 });
 
 test('busca em feixe com sessões falsas: segue o caminho mais provável e para no </s>', async () => {
-  const tok = new TokenizadorMarian(vocabBrinquedo());
-  const id = (p: string) => (vocabBrinquedo().model.vocab as [string, number][]).findIndex(x => x[0] === p);
+  const tok = novoTok(), id = idDe;
   const alvo = [id('▁a'), id('▁man'), id('▁on'), id('▁stage'), FIM];
   const V = VAZIA + 1;
   class T { tipo: string; data: any; dims: number[]; constructor(tipo: string, data: any, dims: number[]) { this.tipo = tipo; this.data = data; this.dims = dims; } }
@@ -73,9 +89,9 @@ test('reconhece pedido já em inglês e não traduz; sem tradutor usa o dicioná
   await assert.rejects(prepararPedido('   ', null));
 });
 
-test('manifesto do tradutor: 3 arquivos com SHA-256, revisão fixa, endereços com o caminho do repositório', () => {
-  assert.equal(MANIFESTO_TRADUTOR.arquivos.length, 3);
-  for (const a of MANIFESTO_TRADUTOR.arquivos) { assert.match(a.sha256, /^[0-9a-f]{64}$/); assert.ok(a.bytes > 1e6); assert.ok(CAMINHO_TRADUTOR[a.nome]); }
+test('manifesto do tradutor: 4 arquivos com SHA-256, revisão fixa, endereços com o caminho do repositório', () => {
+  assert.equal(MANIFESTO_TRADUTOR.arquivos.length, 4);
+  for (const a of MANIFESTO_TRADUTOR.arquivos) { assert.match(a.sha256, /^[0-9a-f]{64}$/); assert.ok(a.bytes > 5e5); assert.ok(CAMINHO_TRADUTOR[a.nome]); }
   assert.match(MANIFESTO_TRADUTOR.revisao, /^[0-9a-f]{40}$/);
   assert.deepEqual(enderecosTradutor('encoder_model_quantized.onnx')[0], 'https://huggingface.co/EuMauricio80/pdfanimado-opus-mt-romance-en-onnx/resolve/' + MANIFESTO_TRADUTOR.revisao + '/onnx/encoder_model_quantized.onnx');
   assert.throws(() => enderecosTradutor('outro.onnx'));
@@ -83,8 +99,8 @@ test('manifesto do tradutor: 3 arquivos com SHA-256, revisão fixa, endereços c
 
 // Com o modelo real (no GitHub Actions: TRADUTOR_PASTA aponta para os arquivos baixados e conferidos).
 const pasta = process.env.TRADUTOR_PASTA;
-test('modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste', {skip: !pasta || !existsSync(join(pasta ?? '', 'tokenizer.json'))}, async () => {
-  const tok = new TokenizadorMarian(readFileSync(join(pasta!, 'tokenizer.json'), 'utf8'));
+test('modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste', {skip: !pasta || !existsSync(join(pasta ?? '', 'source.spm'))}, async () => {
+  const tok = new TokenizadorMarian(new Uint8Array(readFileSync(join(pasta!, 'source.spm'))), readFileSync(join(pasta!, 'vocab.json'), 'utf8'));
   const ref = join(pasta!, 'fichas-referencia.json');
   if (existsSync(ref)) for (const r of JSON.parse(readFileSync(ref, 'utf8')) as {texto: string; ids: number[]}[]) assert.deepEqual(tok.codificar(r.texto), r.ids, r.texto);
   const ort = await import('onnxruntime-node' as string);
@@ -92,7 +108,8 @@ test('modelo real: fichas iguais ao MarianTokenizer de referência e tradução 
   const t: Tradutor = {ort, codificador: await abrir('encoder_model_quantized.onnx'), decodificador: await abrir('decoder_model_quantized.onnx'), tok};
   const casos: [string, RegExp][] = [
     ['Um farol num penhasco ao pôr do sol, com ondas batendo nas pedras', /lighthouse/i],
-    ['Uma raposa-vermelha sentada na neve', /fox/i],
+    ['Uma raposa-vermelha sentada na neve na beira de uma floresta de pinheiros', /red fox(?![\s\S]*beret)/i],
+    ['Uma cidade futurista à noite, com luzes de neon refletidas na rua molhada', /neon/i],
     ['Um homem em pé num palco de teatro, como uma marionete', /puppet|marionette/i],
   ];
   for (const [pt, re] of casos) { const en = await traduzir(t, pt); console.log(pt, '=>', en); assert.match(en, re); }

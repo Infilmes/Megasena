@@ -25,7 +25,6 @@ jobs:
         run: /tmp/ref/bin/python zimage/preparar_tradutor.py
       - name: Testes do tradutor (node --test) com o modelo real
         id: testetr
-        continue-on-error: true
         run: TRADUTOR_PASTA=tradutor node --test --experimental-strip-types zimage/traducao.test.ts 2>&1 | tee saida/teste-tradutor.txt; exit ${PIPESTATUS[0]}
       - name: Motor de imagens - baixar e conferir
         run: /tmp/ref/bin/python zimage/preparar.py

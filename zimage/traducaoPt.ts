@@ -7,23 +7,49 @@
 // Esta parte é TypeScript puro: o ONNX Runtime entra injetado (onnxruntime-react-native no celular,
 // onnxruntime-node no teste do computador), então o mesmo código roda nos dois.
 
-// ---------------- tokenizador (SentencePiece Unigram do tokenizer.json do Marian) ----------------
+// ---------------- tokenizador (SentencePiece Unigram do source.spm + vocab.json do Marian) ----------------
+// As peças e notas vêm do source.spm (o mesmo arquivo que o MarianTokenizer usa); a ficha de cada peça vem do vocab.json.
+// (O tokenizer.json da conversão ONNX mistura peças do lado inglês e divide algumas palavras de outro jeito:
+//  no run 49842059029 "beira" virou "beret" e "neon" virou "renegrin"; por isso não é usado.)
 export const FIM = 0, DESCONHECIDA = 1, VAZIA = 65000;
-const MARCA = '▁';
+const MARCA = '\u2581';
+
+/** Lê as peças de um arquivo .spm (protobuf ModelProto: campo 1 = SentencePiece {1 peça, 2 nota, 3 tipo}). */
+export function lerSpm(b: Uint8Array) {
+  const pecas: {peca: string; nota: number; tipo: number}[] = [];
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), dec = new TextDecoder();
+  const varint = (o: {i: number}) => { let r = 0, m = 1, x: number; do { x = b[o.i++]; r += (x & 127) * m; m *= 128; } while (x & 128); return r; };
+  const pular = (o: {i: number}, wt: number) => { if (wt === 0) varint(o); else if (wt === 1) o.i += 8; else if (wt === 5) o.i += 4; else if (wt === 2) o.i += varint(o); else throw Error('source.spm inválido.'); };
+  const o = {i: 0};
+  while (o.i < b.length) {
+    const chave = varint(o), campo = Math.floor(chave / 8), wt = chave & 7;
+    if (campo === 1 && wt === 2) {
+      const fim = varint(o) + o.i, p = {peca: '', nota: 0, tipo: 1}, q = {i: o.i};
+      while (q.i < fim) {
+        const k = varint(q), f = Math.floor(k / 8), w = k & 7;
+        if (f === 1 && w === 2) { const n = varint(q); p.peca = dec.decode(b.subarray(q.i, q.i + n)); q.i += n; }
+        else if (f === 2 && w === 5) { p.nota = dv.getFloat32(q.i, true); q.i += 4; }
+        else if (f === 3 && w === 0) p.tipo = varint(q);
+        else pular(q, w);
+      }
+      pecas.push(p); o.i = fim;
+    } else pular(o, wt);
+  }
+  if (!pecas.length) throw Error('source.spm sem peças.');
+  return pecas;
+}
 
 export class TokenizadorMarian {
+  private notas = new Map<string, number>();
   private ids = new Map<string, number>();
-  private notas: number[] = [];
   private pecas: string[] = [];
   private maior = 1;
   private piorNota = 0;
-  constructor(tokenizerJson: string | {model: {type: string; vocab: [string, number][]}}) {
-    const t = typeof tokenizerJson === 'string' ? JSON.parse(tokenizerJson) : tokenizerJson;
-    if (t?.model?.type !== 'Unigram' || !Array.isArray(t.model.vocab)) throw Error('tokenizer.json do tradutor inválido.');
-    t.model.vocab.forEach(([p, n]: [string, number], i: number) => {
-      this.pecas[i] = p; this.notas[i] = n;
-      if (i > 1 && i !== VAZIA && !this.ids.has(p)) { this.ids.set(p, i); this.maior = Math.max(this.maior, [...p].length); this.piorNota = Math.min(this.piorNota, n); }
-    });
+  constructor(spm: Uint8Array, vocabJson: string) {
+    for (const p of lerSpm(spm)) if (p.tipo === 1 || p.tipo === 4) { this.notas.set(p.peca, p.nota); this.maior = Math.max(this.maior, [...p.peca].length); this.piorNota = Math.min(this.piorNota, p.nota); }
+    const v = JSON.parse(vocabJson) as Record<string, number>;
+    for (const [p, i] of Object.entries(v)) { this.ids.set(p, i); this.pecas[i] = p; }
+    if (this.ids.get('</s>') !== FIM || this.ids.get('<unk>') !== DESCONHECIDA) throw Error('vocab.json do tradutor inesperado.');
   }
   get tamanho() { return this.pecas.length; }
   /** Fichas de um texto, terminando com </s> (como o MarianTokenizer). */
@@ -34,25 +60,25 @@ export class TokenizadorMarian {
     ids.push(FIM);
     return ids;
   }
-  /** Melhor divisão da palavra em peças (Viterbi pelas notas do Unigram). */
+  /** Melhor divisão da palavra em peças (Viterbi pelas notas do Unigram, como o SentencePiece). */
   private palavra(p: string): number[] {
-    const c = [...p], n = c.length, melhor = new Array<number>(n + 1).fill(-Infinity), de = new Array<number>(n + 1).fill(-1), qual = new Array<number>(n + 1).fill(-1);
+    const c = [...p], n = c.length, melhor = new Array<number>(n + 1).fill(-Infinity), de = new Array<number>(n + 1).fill(-1), qual: (string | null)[] = new Array(n + 1).fill(null);
     melhor[0] = 0;
     const multa = this.piorNota - 10;
     for (let i = 0; i < n; i++) {
       if (melhor[i] === -Infinity) continue;
-      let achou = false;
+      let achouUm = false;
       for (let k = 1; k <= Math.min(this.maior, n - i); k++) {
-        const id = this.ids.get(c.slice(i, i + k).join(''));
-        if (id === undefined) continue;
-        achou = true;
-        const v = melhor[i] + this.notas[id];
-        if (v > melhor[i + k]) { melhor[i + k] = v; de[i + k] = i; qual[i + k] = id; }
+        const peca = c.slice(i, i + k).join(''), nota = this.notas.get(peca);
+        if (nota === undefined) continue;
+        if (k === 1) achouUm = true;
+        const v = melhor[i] + nota;
+        if (v > melhor[i + k]) { melhor[i + k] = v; de[i + k] = i; qual[i + k] = peca; }
       }
-      if (!achou || melhor[i + 1] === -Infinity) { const v = melhor[i] + multa; if (v > melhor[i + 1]) { melhor[i + 1] = v; de[i + 1] = i; qual[i + 1] = DESCONHECIDA; } }
+      if (!achouUm) { const v = melhor[i] + multa; if (v > melhor[i + 1]) { melhor[i + 1] = v; de[i + 1] = i; qual[i + 1] = null; } }
     }
     const out: number[] = [];
-    for (let j = n; j > 0; j = de[j]) out.push(qual[j]);
+    for (let j = n; j > 0; j = de[j]) { const q = qual[j]; out.push(q === null ? DESCONHECIDA : this.ids.get(q) ?? DESCONHECIDA); }
     out.reverse();
     return out.filter((id, i) => !(id === DESCONHECIDA && out[i - 1] === DESCONHECIDA));
   }

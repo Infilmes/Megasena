@@ -9,7 +9,7 @@ OUT, DEST = Path('saida'), Path('tradutor'); OUT.mkdir(exist_ok=True); DEST.mkdi
 info = HfApi().model_info(REPO, revision=REV, files_metadata=True)
 meta = {s.rfilename: s for s in info.siblings}
 arquivos = []
-for caminho in ['tokenizer.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_quantized.onnx']:
+for caminho in ['source.spm', 'vocab.json', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_quantized.onnx']:
     p = Path(hf_hub_download(REPO, caminho, revision=REV))
     nome = caminho.split('/')[-1]
     (DEST / nome).write_bytes(p.read_bytes())

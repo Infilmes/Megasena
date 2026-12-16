@@ -31,7 +31,7 @@ const t0 = Date.now(), antes = rssMB();
 const opc = {executionProviders: ['cpu'], graphOptimizationLevel: 'all' as const, intraOpNumThreads: 2};
 const cod = await ort.InferenceSession.create(join(pastaTr, 'encoder_model_quantized.onnx'), opc);
 const dec = await ort.InferenceSession.create(join(pastaTr, 'decoder_model_quantized.onnx'), opc);
-const tr: Tradutor = {ort: ort as any, codificador: cod as any, decodificador: dec as any, tok: new TokenizadorMarian(readFileSync(join(pastaTr, 'tokenizer.json'), 'utf8'))};
+const tr: Tradutor = {ort: ort as any, codificador: cod as any, decodificador: dec as any, tok: new TokenizadorMarian(new Uint8Array(readFileSync(join(pastaTr, 'source.spm'))), readFileSync(join(pastaTr, 'vocab.json'), 'utf8'))};
 relatorio.tradutor = {abrirSegundos: (Date.now() - t0) / 1000, rssAntesMB: antes, rssAbertoMB: rssMB()};
 const preparados: Record<string, string> = {};
 let picoTr = rssMB();
