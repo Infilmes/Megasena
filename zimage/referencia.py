@@ -5,9 +5,13 @@ import numpy as np
 from ai_edge_litert.interpreter import Interpreter
 from PIL import Image
 from tokenizers import Regex, Tokenizer, models, normalizers, pre_tokenizers
+def bpe(v, m):
+    if hasattr(models.BPE, 'from_file'):
+        return models.BPE.from_file(v, m)
+    return models.BPE(*models.BPE.read_file(v, m))
 TEXT, START, END, PADDING = 160, 151644, 151645, 151643
 folder, prompt, ruido, saida = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
-qwen = Tokenizer(models.BPE.from_file(str(folder / 'vocab.json'), str(folder / 'merges.txt')))
+qwen = Tokenizer(bpe(str(folder / 'vocab.json'), str(folder / 'merges.txt')))
 qwen.normalizer = normalizers.NFC()
 w = r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
 qwen.pre_tokenizer = pre_tokenizers.Sequence([pre_tokenizers.Split(Regex(w), 'isolated'), pre_tokenizers.ByteLevel(add_prefix_space=False, use_regex=False)])

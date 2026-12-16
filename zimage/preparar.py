@@ -31,7 +31,11 @@ print('manifesto', info.sha, sum(a['bytes'] for a in arquivos))
 # tokenizador de referência (igual ao run.py)
 sys.path.insert(0, str(pasta))
 from tokenizers import Regex, Tokenizer, models, normalizers, pre_tokenizers
-qwen = Tokenizer(models.BPE.from_file(str(pasta / 'vocab.json'), str(pasta / 'merges.txt')))
+def bpe(v, m):
+    if hasattr(models.BPE, 'from_file'):
+        return models.BPE.from_file(v, m)
+    return models.BPE(*models.BPE.read_file(v, m))
+qwen = Tokenizer(bpe(str(pasta / 'vocab.json'), str(pasta / 'merges.txt')))
 qwen.normalizer = normalizers.NFC()
 words = r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
 qwen.pre_tokenizer = pre_tokenizers.Sequence([pre_tokenizers.Split(Regex(words), 'isolated'), pre_tokenizers.ByteLevel(add_prefix_space=False, use_regex=False)])

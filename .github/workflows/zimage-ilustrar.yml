@@ -22,7 +22,7 @@ jobs:
           /tmp/tf/bin/python -c "import tensorflow as tf; print('TF', tf.__version__)"
           npm i --no-save fflate@0.8.2
       - name: Baixar, conferir, manifesto e referência run.py
-        run: /tmp/ref/bin/python zimage/preparar.py
+        run: /tmp/ref/bin/pip list 2>/dev/null | grep -iE "tokenizers|litert|numpy"; /tmp/ref/bin/python zimage/preparar.py; cat saida/manifesto.json
       - name: Testes do app (node --test) com o vocabulário real
         run: ZIMAGE_PASTA=modelo node --test --experimental-strip-types zimage/zimage.test.ts
       - name: Amostras pelo caminho TypeScript do app no TF Lite 2.17
