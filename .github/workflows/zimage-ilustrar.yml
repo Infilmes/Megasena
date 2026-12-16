@@ -1,0 +1,36 @@
+name: zimage-ilustrar
+on:
+  push:
+    branches: [ilustrar-zimage]
+permissions:
+  contents: read
+jobs:
+  amostras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - name: Ambientes
+        run: |
+          free -g; nproc; df -h .
+          python -m venv /tmp/ref && /tmp/ref/bin/pip install -q ai-edge-litert numpy pillow tokenizers huggingface_hub
+          python -m venv /tmp/tf && /tmp/tf/bin/pip install -q tensorflow-cpu==2.17.1
+          /tmp/tf/bin/python -c "import tensorflow as tf; print('TF', tf.__version__)"
+          npm i --no-save fflate@0.8.2
+      - name: Baixar, conferir, manifesto e referência run.py
+        run: /tmp/ref/bin/python zimage/preparar.py
+      - name: Testes do app (node --test) com o vocabulário real
+        run: ZIMAGE_PASTA=modelo node --test --experimental-strip-types zimage/zimage.test.ts
+      - name: Amostras pelo caminho TypeScript do app no TF Lite 2.17
+        run: node --experimental-strip-types zimage/gerar.ts modelo saida /tmp/tf/bin/python
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ilustrar-amostras
+          path: |
+            saida/*.png
+            saida/*.json
