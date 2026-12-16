@@ -15,7 +15,7 @@ export const legalData={
       "title": "Licença do Criador",
       "version": "2026.12-BR-R1",
       "summary": "Licença de uso do Estúdio e leitura gratuita independente da modalidade.",
-      "body": "LICENÇA DO CRIADOR — PDF ANIMADO (Versão 2026.12-BR-R1)\n\n1. Objeto: Concede acesso ao ambiente Estúdio do Criador e à exportação mediante assinatura vigente (referência atual R$ 79,90/mês ou R$ 399,00/ano), sem cobrança por quantidade de páginas ou armazenamento local.\n2. Leitura gratuita: compradores de obras exportadas pelo Plano Criador mensal ou anual podem ler sem assinatura adicional. O acesso ao Estúdio e à exportação exige assinatura vigente.\n3. Titularidade das Obras: A licença de software é estritamente separada dos direitos autorais sobre as obras produzidas pelo criador.\n4. Proteção Tecnológica: Os motores proprietários, algoritmos e estruturas binárias do PDF Animado constituem propriedade intelectual protegida (Lei 9.609/1998)."
+      "body": "LICENÇA DO CRIADOR — PDF ANIMADO (Versão 2026.12-BR-R1)\n\n1. Objeto: Concede acesso ao ambiente Estúdio do Criador e à exportação mediante assinatura vigente (referência atual R$ 79,90/mês ou R$ 399,90/ano), sem cobrança por quantidade de páginas ou armazenamento local.\n2. Leitura gratuita: compradores de obras exportadas pelo Plano Criador mensal ou anual podem ler sem assinatura adicional. O acesso ao Estúdio e à exportação exige assinatura vigente.\n3. Titularidade das Obras: A licença de software é estritamente separada dos direitos autorais sobre as obras produzidas pelo criador.\n4. Proteção Tecnológica: Os motores proprietários, algoritmos e estruturas binárias do PDF Animado constituem propriedade intelectual protegida (Lei 9.609/1998)."
     },
     {
       "id": "reader_license",
@@ -56,13 +56,13 @@ export const legalData={
   "consent": "Li e aceito os Termos de Uso, a Licença do Criador e a Política de Conteúdo. Reconheço que sou responsável pelas obras que criar e publicar, inclusive em nome da empresa que represento, e que o PDF Animado não é autor, coautor, editor, aprovador nem distribuidor automático das minhas publicações.",
   "firstExport": "Eu decidi o conteúdo e o destino desta obra. Sou responsável por sua publicação e não represento o PDF Animado.",
   "plan": {
-    "id": "PRICE-20261201-7990-39900",
+    "id": "PRICE-20261216-7990-39990",
     "monthlyCents": 7990,
-    "annualCents": 39900,
+    "annualCents": 39990,
     "channels": [
       "Apple App Store",
       "Google Play Store"
     ]
   }
 } as const;
-export const legalDigest='69f89ed5f0447011bb88c3c3b6bf2feeaf42648c2127881856622c3beefe953f';
+export const legalDigest='43ce16ba104d0ea2657a0a700c0eca96a950aa5500dfbaebf6f3c4a918ba03ee';

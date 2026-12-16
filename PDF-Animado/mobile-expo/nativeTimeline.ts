@@ -1,4 +1,4 @@
-import {validate,properties,layerKind,validateSettings,type Timeline,type Layer,type Property,type Easing,type Curve,type Effect,type Book3D,type Settings} from './timelineModel.ts';
+import {validate,properties,layerKind,validateSettings,type Timeline,type Layer,type Property,type Easing,type Curve,type Effect,type Book3D,type Settings,type Depth3D,depthMotions} from './timelineModel.ts';
 import {detectAudio,animarAudioDuration,type AnimarAudioFormat} from './animarAudio.ts';
 import {resourceReference,type Digest} from './nativePortableWriter.ts';
 import {validateTimedAudio,wavDuration,type TimedAudio} from './timedAudio.ts';
@@ -10,8 +10,10 @@ const validMime=(mime:unknown)=>mime==='image/png'||mime==='image/jpeg'||mime===
 const propertiesWire:Record<Property,string>={x:'X',y:'Y',scale:'SCALE',rotation:'ROTATION',opacity:'OPACITY'};
 const easeWire:Record<Easing,string>={linear:'LINEAR',in:'EASE_IN',out:'EASE_OUT',inout:'EASE_IN_OUT'};
 type WireKey={timeMs:number;value:number;easing:string;curve?:{x1:number;y1:number;x2:number;y2:number}};
-type WireKind='TEXT'|'IMAGE'|'EFFECT'|'BOOK3D';
-type WireLayer={id:string;name:string;kind:WireKind;text:string;imagePath?:string;effect?:Effect;book?:Book3D;visible:boolean;startMs:number;endMs:number;tracks:{property:string;keys:WireKey[]}[]};
+type WireKind='TEXT'|'IMAGE'|'EFFECT'|'BOOK3D'|'DEPTH3D';
+// 3D a olho nu: a foto vai em imagePath e o mapa de profundidade (PNG cinza) em depth3d.mapPath, ambos pelo SHA-256.
+type WireDepth3D={amount:number;motion:Depth3D['motion'];mapPath:string};
+type WireLayer={id:string;name:string;kind:WireKind;text:string;imagePath?:string;effect?:Effect;book?:Book3D;depth3d?:WireDepth3D;visible:boolean;startMs:number;endMs:number;tracks:{property:string;keys:WireKey[]}[]};
 // Áudio comprimido (MP3, AAC/ADTS, M4A) leva audioFormat; WAV e vídeo MP4 ficam como antes (sem o campo), então PDFs antigos continuam idênticos.
 export type CompressedAudio='mp3'|'aac'|'m4a';
 export type WireMedia=TimedAudio&{audioFormat?:CompressedAudio};
@@ -23,7 +25,7 @@ const sniffedAs:Record<CompressedAudio,string>={mp3:'audio/mpeg',aac:'audio/mpeg
 export const audioMime:Record<CompressedAudio,string>={mp3:'audio/mpeg',aac:'audio/aac',m4a:'audio/mp4'};
 /** Extensão do arquivo local para cada MIME de recurso da animação. */
 export function timelineResourceExtension(mime:string|null){switch(mime){case 'image/png':return 'png';case 'image/jpeg':return 'jpg';case 'image/webp':return 'webp';case 'audio/wav':return 'wav';case 'video/mp4':return 'mp4';case 'audio/mpeg':return 'mp3';case 'audio/aac':return 'aac';case 'audio/mp4':return 'm4a';default:throw Error('Formato de recurso da animação não suportado.')}}
-const wireKind:Record<ReturnType<typeof layerKind>,WireKind>={text:'TEXT',image:'IMAGE',effect:'EFFECT',book3d:'BOOK3D'};
+const wireKind:Record<ReturnType<typeof layerKind>,WireKind>={text:'TEXT',image:'IMAGE',effect:'EFFECT',book3d:'BOOK3D',depth3d:'DEPTH3D'};
 export type TimelineAttachment={timeline:PortableTimeline;assets:Uint8Array[]};
 export async function resolveTimelineAttachment(
   attached:TimelineAttachment|null, pending:Timeline|null, priorTimeline:unknown,
@@ -41,7 +43,9 @@ export async function buildTimelineAttachment(t:Timeline,pageIndex:number,pageCo
  for(const l of t.layers){requireLayer(l);let imagePath:string|undefined;
   if(l.image){if(!l.image.startsWith('file:///'))throw Error('Imagem não local.');const bytes=await readLocal(l.image);if(bytes.length<1||bytes.length>MAX_IMAGE||!validMime(sniffMime(bytes)))throw Error('Imagem de animação inválida.');imagePath=await resourceReference(bytes,digest);if(!assets.has(imagePath)){total+=bytes.length;if(total>MAX_TOTAL)throw Error('Limite de imagens da animação excedido.');assets.set(imagePath,Uint8Array.from(bytes))}}
   const kind=wireKind[layerKind(l)];if(kind==='EFFECT'&&imagePath)throw Error('Efeito não leva imagem.');
-  layers.push({id:l.id,name:l.name,kind:kind==='IMAGE'&&!imagePath?'TEXT':kind,text:l.text,...(imagePath?{imagePath}:{}),...(kind==='EFFECT'?{effect:{type:l.effect!.type,amount:l.effect!.amount}}:{}),...(kind==='BOOK3D'?{book:{turns:l.book!.turns}}:{}),visible:l.visible,startMs:l.start,endMs:l.end,tracks:properties.filter(p=>(l.tracks[p]?.length??0)>0).map(p=>({property:propertiesWire[p],keys:l.tracks[p]!.map(k=>({timeMs:k.time,value:k.value,easing:easeWire[k.ease],...(k.curve?{curve:{x1:k.curve[0],y1:k.curve[1],x2:k.curve[2],y2:k.curve[3]}}:{})}))}))});
+  let depth3d:WireDepth3D|undefined;
+  if(kind==='DEPTH3D'){const d=l.depth3d!,bytes=await readLocal(d.map);if(!imagePath||bytes.length<1||bytes.length>MAX_IMAGE||sniffMime(bytes)!=='image/png')throw Error('Mapa de profundidade inválido.');const mapPath=await resourceReference(bytes,digest);if(!assets.has(mapPath)){total+=bytes.length;if(total>MAX_TOTAL)throw Error('Limite de imagens da animação excedido.');assets.set(mapPath,Uint8Array.from(bytes))}depth3d={amount:d.amount,motion:d.motion,mapPath}}
+  layers.push({id:l.id,name:l.name,kind:kind==='IMAGE'&&!imagePath?'TEXT':kind,text:l.text,...(imagePath?{imagePath}:{}),...(kind==='EFFECT'?{effect:{type:l.effect!.type,amount:l.effect!.amount}}:{}),...(kind==='BOOK3D'?{book:{turns:l.book!.turns}}:{}),...(depth3d?{depth3d}:{}),visible:l.visible,startMs:l.start,endMs:l.end,tracks:properties.filter(p=>(l.tracks[p]?.length??0)>0).map(p=>({property:propertiesWire[p],keys:l.tracks[p]!.map(k=>({timeMs:k.time,value:k.value,easing:easeWire[k.ease],...(k.curve?{curve:{x1:k.curve[0],y1:k.curve[1],x2:k.curve[2],y2:k.curve[3]}}:{})}))}))});
  }
  const media:WireMedia[]=[];
  for(const clip of t.media??[]){const bytes=await readLocal(clip.localPath);if(bytes.length<1||bytes.length>MAX_IMAGE)throw Error('Áudio da timeline inválido.');
@@ -61,13 +65,18 @@ export async function restoreTimeline(raw:unknown,page:number,pageCount:number,r
  requirePage(page,pageCount);if(!timelineOnPage(raw,page,pageCount))throw Error('Animação não vinculada à página.');
  const t=raw as PortableTimeline;if(!Array.isArray(t.layers)||t.layers.length>200||!Array.isArray(t.media)||(!t.layers.length&&!t.media.length))throw Error('Composição inválida ou mídia temporal não suportada.');
  const layers:Layer[]=[],cache=new Map<string,string>();let total=0;
- for(const w of t.layers){if(!w||!['TEXT','IMAGE','EFFECT','BOOK3D'].includes(w.kind)||!Array.isArray(w.tracks)||w.tracks.length>5)throw Error('Camada portátil inválida.');const tracks:Layer['tracks']={};const used=new Set<Property>();
+ for(const w of t.layers){if(!w||!['TEXT','IMAGE','EFFECT','BOOK3D','DEPTH3D'].includes(w.kind)||!Array.isArray(w.tracks)||w.tracks.length>5)throw Error('Camada portátil inválida.');const tracks:Layer['tracks']={};const used=new Set<Property>();
   for(const tr of w.tracks){const prop=properties.find(p=>propertiesWire[p]===tr.property);if(!prop||used.has(prop)||!Array.isArray(tr.keys)||tr.keys.length>10000)throw Error('Trilha inválida.');used.add(prop);tracks[prop]=tr.keys.map(k=>{const easing=(Object.keys(easeWire) as Easing[]).find(e=>easeWire[e]===k.easing);if(!easing)throw Error('Interpolação inválida.');const c=k.curve;return {time:k.timeMs,value:k.value,ease:easing,...(c?{curve:[c.x1,c.y1,c.x2,c.y2] as Curve}:{})}})}
   const l:Layer={id:w.id,name:w.name,text:w.text,visible:w.visible,start:w.startMs,end:w.endMs,tracks};requireLayer(l);
   if(w.kind==='EFFECT'){const e=w.effect;if(!e||typeof e!=='object'||Object.keys(e).sort().join()!=='amount,type'||w.book!==undefined)throw Error('Efeito portátil inválido.');l.kind='effect';l.effect={type:e.type,amount:e.amount}}
   else if(w.kind==='BOOK3D'){const b=w.book;if(!b||typeof b!=='object'||Object.keys(b).join()!=='turns'||w.effect!==undefined)throw Error('Livro 3D portátil inválido.');l.kind='book3d';l.book={turns:b.turns}}
-  else if(w.effect!==undefined||w.book!==undefined)throw Error('Camada portátil inválida.');
-  if(w.kind==='IMAGE'||(w.kind==='BOOK3D'&&w.imagePath!==undefined)){const ref=w.imagePath;if(typeof ref!=='string'||!REF.test(ref))throw Error('Referência externa recusada.');let uri=cache.get(ref);if(!uri){const res=await read(ref);if(res.bytes.length<1||res.bytes.length>MAX_IMAGE||!validMime(res.mime)||sniffMime(res.bytes)!==res.mime||await resourceReference(res.bytes,digest)!==ref)throw Error('Imagem de animação corrompida.');total+=res.bytes.length;if(total>MAX_TOTAL)throw Error('Limite de imagens excedido.');uri=await localize(ref,res);if(!uri.startsWith('file:///'))throw Error('Cache não local.');cache.set(ref,uri)}l.image=uri}
+  else if(w.kind==='DEPTH3D'){const d=w.depth3d;if(!d||typeof d!=='object'||Object.keys(d).sort().join()!=='amount,mapPath,motion'||w.effect!==undefined||w.book!==undefined||typeof d.mapPath!=='string'||!REF.test(d.mapPath)||!(depthMotions as readonly string[]).includes(d.motion))throw Error('3D a olho nu portátil inválido.');
+   const res=await read(d.mapPath);if(res.bytes.length<1||res.bytes.length>MAX_IMAGE||res.mime!=='image/png'||sniffMime(res.bytes)!=='image/png'||await resourceReference(res.bytes,digest)!==d.mapPath)throw Error('Mapa de profundidade corrompido.');
+   let map=cache.get(d.mapPath);if(!map){total+=res.bytes.length;if(total>MAX_TOTAL)throw Error('Limite de imagens excedido.');map=await localize(d.mapPath,res);if(!map.startsWith('file:///'))throw Error('Cache não local.');cache.set(d.mapPath,map)}
+   l.kind='depth3d';l.depth3d={amount:d.amount,motion:d.motion,map}}
+  if(w.kind!=='DEPTH3D'&&w.depth3d!==undefined)throw Error('Camada portátil inválida.');
+  if(w.kind==='TEXT'||w.kind==='IMAGE'){if(w.effect!==undefined||w.book!==undefined)throw Error('Camada portátil inválida.')}
+  if(w.kind==='IMAGE'||w.kind==='DEPTH3D'||(w.kind==='BOOK3D'&&w.imagePath!==undefined)){const ref=w.imagePath;if(typeof ref!=='string'||!REF.test(ref))throw Error('Referência externa recusada.');let uri=cache.get(ref);if(!uri){const res=await read(ref);if(res.bytes.length<1||res.bytes.length>MAX_IMAGE||!validMime(res.mime)||sniffMime(res.bytes)!==res.mime||await resourceReference(res.bytes,digest)!==ref)throw Error('Imagem de animação corrompida.');total+=res.bytes.length;if(total>MAX_TOTAL)throw Error('Limite de imagens excedido.');uri=await localize(ref,res);if(!uri.startsWith('file:///'))throw Error('Cache não local.');cache.set(ref,uri)}l.image=uri}
   else if(w.imagePath!==undefined)throw Error('Referência de imagem inesperada.');
   layers.push(l);
  }

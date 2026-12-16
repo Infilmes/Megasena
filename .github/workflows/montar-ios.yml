@@ -29,12 +29,13 @@ jobs:
           ws="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"; scheme="$(basename "$ws" .xcworkspace)"
           xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { grep -E "error:|\*\* BUILD" "$SAIDA/build-simulador.log" | head -80; exit 1; }
           tail -3 "$SAIDA/build-simulador.log"
-      - name: Ferramenta de toque (idb)
+      - name: Ferramenta de toque (Maestro)
         continue-on-error: true
         run: |
-          brew tap facebook/fb >/dev/null && brew install idb-companion >/dev/null
-          python3 -m pip install --break-system-packages -q fb-idb || python3 -m pip install -q fb-idb
-          idb --help >/dev/null && echo idb-ok
+          export JAVA_HOME="${JAVA_HOME_17_arm64:-${JAVA_HOME_17_X64:-$JAVA_HOME}}"; echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
       - name: Abrir no simulador e fotografar as telas
         run: |
           set -uo pipefail
@@ -46,9 +47,8 @@ jobs:
             udid=${dev%% *}; echo "$family: $dev" | tee -a "$SAIDA/aparelhos.txt"
             xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
             xcrun simctl install "$udid" "$app"
-            if command -v idb >/dev/null; then idb connect "$udid" >/dev/null 2>&1 || true; fi
-            if command -v idb >/dev/null && set -o pipefail && python3 montagem/telas.py "$udid" "$bundle" "$SAIDA/telas-$family" 2>&1 | tee "$SAIDA/telas-$family.log"; then :; else
-              mkdir -p "$SAIDA/telas-$family"; xcrun simctl launch "$udid" "$bundle"; sleep 10; xcrun simctl io "$udid" screenshot "$SAIDA/telas-$family/00-Estudio.png"; fi
+            if command -v maestro >/dev/null && montagem/telas.sh "$udid" "$bundle" "$SAIDA/telas-$family" > "$SAIDA/telas-$family.log" 2>&1; then :; else
+              mkdir -p "$SAIDA/telas-$family"; xcrun simctl launch "$udid" "$bundle" || true; sleep 10; xcrun simctl io "$udid" screenshot "$SAIDA/telas-$family/00-Estudio-reserva.png"; fi
             xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "PDFAnimado" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-$family.txt" 2>&1 || true
             xcrun simctl shutdown "$udid" || true
           done
@@ -60,6 +60,8 @@ jobs:
           (cd "$SAIDA" && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} + > SHA256SUMS.txt) || true
           montagem/publicar.sh simulador
   aparelho:
+    needs: simulador
+    if: always()
     runs-on: macos-15
     timeout-minutes: 120
     env:

@@ -6,7 +6,8 @@
     "orientation": "default",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.aistudio.pdfanimado.ios"
+      "bundleIdentifier": "com.aistudio.pdfanimado.ios",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.aistudio.pdfanimado.k7m2vx"
@@ -20,6 +21,12 @@
         }
       ],
       "react-native-webgpu",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "O PDF Animado usa o movimento do aparelho para a foto em 3D a olho nu acompanhar a inclinação do celular."
+        }
+      ],
       "onnxruntime-react-native",
       [
         "expo-speech-recognition",
@@ -50,7 +57,9 @@
           "cameraPermission": "O PDF Animado só usa a câmera se você pedir para tirar uma foto para usar no app.",
           "microphonePermission": "O PDF Animado usa o microfone para você ditar o texto no Estúdio."
         }
-      ]
+      ],
+      "expo-apple-authentication",
+      "expo-iap"
     ]
   }
 }

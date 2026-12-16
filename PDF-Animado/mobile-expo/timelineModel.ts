@@ -9,8 +9,11 @@ export const effectTypes=['brilho','desfoque','vinheta','particulas'] as const;
 export type EffectType=typeof effectTypes[number];
 export type Effect={type:EffectType;amount:number};
 export type Book3D={turns:number};
-export type LayerKind='text'|'image'|'effect'|'book3d';
-export type Layer={id:string;name:string;text:string;image?:string;kind?:LayerKind;effect?:Effect;book?:Book3D;visible:boolean;start:number;end:number;tracks:Partial<Record<Property,Key[]>>};
+export type LayerKind='text'|'image'|'effect'|'book3d'|'depth3d';
+/** 3D a olho nu: foto (image) + mapa de profundidade em PNG cinza (map, file:///), intensidade e movimento automático. */
+export const depthMotions=['orbita','balanco','aproximar'] as const;
+export type Depth3D={amount:number;motion:typeof depthMotions[number];map:string};
+export type Layer={id:string;name:string;text:string;image?:string;kind?:LayerKind;effect?:Effect;book?:Book3D;depth3d?:Depth3D;visible:boolean;start:number;end:number;tracks:Partial<Record<Property,Key[]>>};
 export const aspects=['9:16','16:9','1:1','4:5'] as const;
 export type Aspect=typeof aspects[number];
 export const fpsOptions=[24,25,30,60] as const;
@@ -38,9 +41,10 @@ export function duplicate(t:Timeline,id:string,newId:string){const a=[...t.layer
 export function resize(t:Timeline,duration:number){const r=duration/t.duration;return validate({...t,duration,layers:t.layers.map(l=>({...l,start:Math.min(duration-1,Math.round(l.start*r)),end:Math.min(duration,Math.max(Math.round(l.start*r)+1,Math.round(l.end*r))),tracks:Object.fromEntries(properties.filter(p=>l.tracks[p]).map(p=>[p,[...new Map(l.tracks[p]!.map(k=>[Math.round(k.time*r),{...k,time:Math.round(k.time*r)}])).values()]]))}))})}
 
 export function validateSettings(c:Settings){if(!c||typeof c!=='object'||!(fpsOptions as readonly number[]).includes(c.fps)||typeof c.background!=='string'||!/^#[0-9a-fA-F]{6}$/.test(c.background)||!(aspects as readonly string[]).includes(c.aspect))throw Error('Ajustes do projeto inválidos.');return c}
-function validateExtras(l:Layer){const kind=l.kind??(l.image?'image':'text');if(!['text','image','effect','book3d'].includes(kind))throw Error('Tipo de camada inválido.');
+function validateExtras(l:Layer){const kind=l.kind??(l.image?'image':'text');if(!['text','image','effect','book3d','depth3d'].includes(kind))throw Error('Tipo de camada inválido.');
  if(kind==='effect'){const e=l.effect;if(!e||!(effectTypes as readonly string[]).includes(e.type)||!Number.isFinite(e.amount)||e.amount<0||e.amount>1)throw Error('Efeito inválido.')}else if(l.effect!==undefined)throw Error('Efeito fora de camada de efeito.');
- if(kind==='book3d'){const b=l.book;if(!b||!Number.isFinite(b.turns)||b.turns<.25||b.turns>10)throw Error('Livro 3D inválido.')}else if(l.book!==undefined)throw Error('Livro 3D fora da camada própria.')}
+ if(kind==='book3d'){const b=l.book;if(!b||!Number.isFinite(b.turns)||b.turns<.25||b.turns>10)throw Error('Livro 3D inválido.')}else if(l.book!==undefined)throw Error('Livro 3D fora da camada própria.');
+ if(kind==='depth3d'){const d=l.depth3d;if(!d||!l.image||!Number.isFinite(d.amount)||d.amount<0||d.amount>1.5||!(depthMotions as readonly string[]).includes(d.motion)||typeof d.map!=='string'||!d.map.startsWith('file:///'))throw Error('3D a olho nu inválido.')}else if(l.depth3d!==undefined)throw Error('3D a olho nu fora da camada própria.')}
 export const layerKind=(l:Layer):LayerKind=>l.kind??(l.image?'image':'text');
 export const settingsOf=(t:Timeline):Settings=>t.settings??defaultSettings();
 /** Tamanho de um quadro em ms para a taxa do projeto. */
