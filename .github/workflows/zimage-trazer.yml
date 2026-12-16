@@ -1,0 +1,22 @@
+name: zimage-trazer-amostras
+on:
+  push:
+    branches: [ilustrar-zimage-trazer]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  trazer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ilustrar-amostras
+          run-id: 49785230709
+          github-token: ${{ github.token }}
+          path: amostras
+      - run: |
+          ls -la amostras; sha256sum amostras/* > amostras/SHA256SUMS
+          cd amostras && git init -q && git checkout -q -b ilustrar-zimage-saida && git add . 
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "amostras do run 49785230709"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-zimage-saida
