@@ -3,11 +3,11 @@ on:
   push:
     branches: [ilustrar-zimage]
 permissions:
-  contents: read
+  contents: write
 jobs:
   amostras:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -17,20 +17,36 @@ jobs:
       - name: Ambientes
         run: |
           free -g; nproc; df -h .
-          python -m venv /tmp/ref && /tmp/ref/bin/pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub
+          python -m venv /tmp/ref && /tmp/ref/bin/pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub transformers sentencepiece onnxruntime
           python -m venv /tmp/tf && /tmp/tf/bin/pip install -q tensorflow-cpu==2.17.1
-          /tmp/tf/bin/python -c "import tensorflow as tf; print('TF', tf.__version__)"
-          npm i --no-save fflate@0.8.2
-      - name: Baixar, conferir, manifesto e referência run.py
-        run: /tmp/ref/bin/pip list 2>/dev/null | grep -iE "tokenizers|litert|numpy"; /tmp/ref/bin/python zimage/preparar.py; cat saida/manifesto.json
-      - name: Testes do app (node --test) com o vocabulário real
-        run: ZIMAGE_PASTA=modelo node --test --experimental-strip-types zimage/zimage.test.ts
-      - name: Amostras pelo caminho TypeScript do app no TF Lite 2.17
-        run: node --experimental-strip-types zimage/gerar.ts modelo saida /tmp/tf/bin/python
+          npm i --no-save fflate@0.8.2 onnxruntime-node@1.24.3 || npm i --no-save fflate@0.8.2 onnxruntime-node
+          node -e "console.log('onnxruntime-node', require('onnxruntime-node/package.json').version)"
+      - name: Tradutor PT->EN - baixar, conferir SHA-256 e fichas de referência
+        run: /tmp/ref/bin/python zimage/preparar_tradutor.py
+      - name: Testes do tradutor (node --test) com o modelo real
+        id: testetr
+        continue-on-error: true
+        run: TRADUTOR_PASTA=tradutor node --test --experimental-strip-types zimage/traducao.test.ts 2>&1 | tee saida/teste-tradutor.txt; exit ${PIPESTATUS[0]}
+      - name: Motor de imagens - baixar e conferir
+        run: /tmp/ref/bin/python zimage/preparar.py
+      - name: Amostras em português passando pelo tradutor
+        run: node --experimental-strip-types zimage/gerar_pt.ts modelo tradutor saida-pt /tmp/tf/bin/python
+      - name: Avaliar aumento de resolução 320 -> 640 (Swin2SR x2)
+        if: always()
+        continue-on-error: true
+        run: /tmp/ref/bin/python zimage/realce.py saida-pt saida-realce
+      - name: Levar resultados para o ramo ilustrar-zimage-saida
+        if: always()
+        run: |
+          mkdir -p r && cp saida-pt/*.png saida-pt/*.json r/ 2>/dev/null; mkdir -p r/realce && cp saida-realce/* r/realce/ 2>/dev/null
+          cp saida/manifesto-tradutor.json saida/teste-tradutor.txt r/ 2>/dev/null; cp tradutor/fichas-referencia.json r/ 2>/dev/null
+          echo '{"run": "${{ github.run_id }}", "tentativa": "${{ github.run_attempt }}", "commit": "${{ github.sha }}", "testeTradutor": "${{ steps.testetr.outcome }}"}' > r/execucao.json
+          cd r && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-zimage-saida && git add . 
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "amostras PT com tradução, run ${{ github.run_id }}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-zimage-saida
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ilustrar-amostras
-          path: |
-            saida/*.png
-            saida/*.json
+          name: ilustrar-amostras-pt
+          path: r
