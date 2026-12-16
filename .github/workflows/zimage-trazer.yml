@@ -1,22 +1,15 @@
-name: zimage-trazer-amostras
+name: zimage-trazer-licencas
 on:
   push:
     branches: [ilustrar-zimage-trazer]
 permissions:
   contents: write
-  actions: read
 jobs:
   trazer:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ilustrar-amostras
-          run-id: 49785230709
-          github-token: ${{ github.token }}
-          path: amostras
       - run: |
-          ls -la amostras; sha256sum amostras/* > amostras/SHA256SUMS
-          cd amostras && git init -q && git checkout -q -b ilustrar-zimage-saida && git add . 
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "amostras do run 49785230709"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-zimage-saida
+          git clone -q --depth 1 -b ilustrar-zimage-saida https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} s && cd s
+          mkdir -p licencas && for f in LICENSE.txt NOTICE.txt LICENSE-TAESD.txt; do curl -fsSL -o licencas/$f https://huggingface.co/EuMauricio80/pdfanimado-z-image-turbo-litert-int4/resolve/bce7f4484d1852b5d59dda4905e33e838a5983e6/$f; done
+          sha256sum licencas/*
+          git add licencas && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "licenças do modelo" && git push -q origin ilustrar-zimage-saida
