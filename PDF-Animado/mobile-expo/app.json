@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "PDF Animado",
+    "slug": "pdf-animado-reader-integration",
+    "version": "0.1.0",
+    "orientation": "default",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aistudio.pdfanimado.ios"
+    },
+    "android": {
+      "package": "com.aistudio.pdfanimado.k7m2vx"
+    },
+    "plugins": [
+      [
+        "react-native-pdf-jsi",
+        {
+          "ocr": false,
+          "iosFileSharing": true
+        }
+      ],
+      "react-native-webgpu",
+      "onnxruntime-react-native",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O PDF Animado usa o microfone para você ditar o texto no Estúdio.",
+          "speechRecognitionPermission": "O PDF Animado transforma sua fala em texto no campo do Estúdio.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "O PDF Animado abre suas fotos só quando você salva uma imagem ou vídeo nelas.",
+          "savePhotosPermission": "O PDF Animado salva em Fotos as imagens e vídeos que você pedir.",
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
+        }
+      ]
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {boundedPlaybackTime,playbackTimeLabel} from './playbackControls.ts';
+test('media and voice seek values are bounded and invalid metadata cannot produce NaN',()=>{assert.equal(boundedPlaybackTime(-10,50),0);assert.equal(boundedPlaybackTime(80,50),50);assert.equal(boundedPlaybackTime(12,50),12);assert.equal(boundedPlaybackTime(NaN,50),0);assert.equal(boundedPlaybackTime(5,Infinity),0);assert.equal(playbackTimeLabel(65.9),'1:05');assert.equal(playbackTimeLabel(NaN),'0:00')});

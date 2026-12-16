@@ -1,0 +1,97 @@
+name: montar-ios
+on:
+  push:
+    branches: [montar-ios]
+    paths: ['montagem/disparar']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: montar-ios-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  simulador:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      SAIDA: ${{ github.workspace }}/_saida
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24', package-manager-cache: false }
+      - run: mkdir -p "$SAIDA"
+      - name: Preparar (prebuild + pods)
+        run: montagem/preparar.sh 2>&1 | tee "$SAIDA/preparar.log"
+      - name: Compilar Release para Simulador
+        working-directory: PDF-Animado/mobile-expo
+        run: |
+          set -euo pipefail
+          ws="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"; scheme="$(basename "$ws" .xcworkspace)"
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { grep -E "error:|\*\* BUILD" "$SAIDA/build-simulador.log" | head -80; exit 1; }
+          tail -3 "$SAIDA/build-simulador.log"
+      - name: Ferramenta de toque (idb)
+        continue-on-error: true
+        run: |
+          brew tap facebook/fb >/dev/null && brew install idb-companion >/dev/null
+          python3 -m pip install --break-system-packages -q fb-idb || python3 -m pip install -q fb-idb
+          idb --help >/dev/null && echo idb-ok
+      - name: Abrir no simulador e fotografar as telas
+        run: |
+          set -uo pipefail
+          app="$(find "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -s "$app/main.jsbundle"
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
+          for family in iPhone iPad; do
+            dev=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const a=Object.entries(JSON.parse(s).devices).filter(([k])=>k.includes(".iOS-")).flatMap(([,v])=>v).filter(v=>v.isAvailable&&v.name.startsWith(process.argv[1]));console.log(a[a.length-1].udid+" "+a[a.length-1].name)})' "$family")
+            udid=${dev%% *}; echo "$family: $dev" | tee -a "$SAIDA/aparelhos.txt"
+            xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
+            xcrun simctl install "$udid" "$app"
+            if command -v idb >/dev/null; then idb connect "$udid" >/dev/null 2>&1 || true; fi
+            if command -v idb >/dev/null && python3 montagem/telas.py "$udid" "$bundle" "$SAIDA/telas-$family" 2>&1 | tee "$SAIDA/telas-$family.log"; then :; else
+              mkdir -p "$SAIDA/telas-$family"; xcrun simctl launch "$udid" "$bundle"; sleep 10; xcrun simctl io "$udid" screenshot "$SAIDA/telas-$family/00-Estudio.png"; fi
+            xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "PDFAnimado" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-$family.txt" 2>&1 || true
+            xcrun simctl shutdown "$udid" || true
+          done
+          (cd "$(dirname "$app")" && ditto -c -k --keepParent "$(basename "$app")" "$SAIDA/pdf-animado-simulador.app.zip")
+          echo 'Simulador apenas: não é aparelho físico nem aprovação funcional.' > "$SAIDA/ESCOPO.txt"
+      - name: Gravar saída no ramo
+        if: always()
+        run: |
+          (cd "$SAIDA" && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} + > SHA256SUMS.txt) || true
+          montagem/publicar.sh simulador
+  aparelho:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      SAIDA: ${{ github.workspace }}/_saida
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24', package-manager-cache: false }
+      - run: mkdir -p "$SAIDA"
+      - name: Preparar (prebuild + pods)
+        run: montagem/preparar.sh 2>&1 | tee "$SAIDA/preparar.log"
+      - name: Compilar Release para aparelho iOS sem assinatura
+        working-directory: PDF-Animado/mobile-expo
+        run: |
+          set -euo pipefail
+          ws="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"; scheme="$(basename "$ws" .xcworkspace)"
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > "$SAIDA/build-aparelho.log" 2>&1 || { grep -E "error:|\*\* BUILD" "$SAIDA/build-aparelho.log" | head -80; exit 1; }
+          tail -3 "$SAIDA/build-aparelho.log"
+      - name: Gerar .ipa (sem assinatura e com assinatura ad-hoc)
+        run: |
+          set -euo pipefail
+          app="$(find "$RUNNER_TEMP/DD/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -s "$app/main.jsbundle"
+          w="$RUNNER_TEMP/ipa"; mkdir -p "$w/Payload"; cp -R "$app" "$w/Payload/"
+          (cd "$w" && zip -qry "$SAIDA/pdf-animado-sem-assinatura.ipa" Payload)
+          codesign --force --deep --sign - "$w/Payload/$(basename "$app")"
+          codesign -dv "$w/Payload/$(basename "$app")" 2>&1 | tee "$SAIDA/assinatura-adhoc.txt"
+          (cd "$w" && zip -qry "$SAIDA/pdf-animado-adhoc.ipa" Payload)
+          /usr/libexec/PlistBuddy -c 'Print' "$app/Info.plist" > "$SAIDA/Info.plist.txt"
+          ls -la "$SAIDA"/*.ipa
+      - name: Gravar saída no ramo
+        if: always()
+        run: |
+          (cd "$SAIDA" && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} + > SHA256SUMS.txt) || true
+          montagem/publicar.sh aparelho

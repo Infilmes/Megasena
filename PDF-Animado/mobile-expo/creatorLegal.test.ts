@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {dirname,join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {legalData,legalDigest} from './creatorLegalData.ts';
+import {acceptCreatorTerms,validConsent} from './creatorLegal.ts';
+const root=dirname(fileURLToPath(import.meta.url));
+test('approved contract and plan match original sources; clause 17 is absent',()=>{const raw=readFileSync(join(root,'../docs/requirements/CREATOR_CONTRACT_R1.txt'),'utf8').trim();assert.equal(legalData.docs[0].body,raw);assert.equal(legalData.docs.length,7);assert.ok(!/Cláusula 17\./.test(raw));const plan=JSON.parse(readFileSync(join(root,'../../config/creator-plan.json'),'utf8'));assert.equal(legalData.plan.monthlyCents,plan.monthly_cents);assert.equal(legalData.plan.annualCents,plan.annual_cents);assert.equal(createHash('sha256').update(JSON.stringify(legalData)).digest('hex'),legalDigest);});
+test('acceptance is explicit and bound to the approved version, not subscription',()=>{assert.throws(()=>acceptCreatorTerms(false));const c=acceptCreatorTerms(true,new Date('2026-12-04T00:00:00Z'));assert.ok(validConsent(c));assert.ok(!validConsent({...c,version:'old'}));assert.ok(!validConsent({...c,documentSHA256:'wrong'}));assert.ok(!validConsent({...c,accepted:false}));assert.ok(!('subscription' in c));});

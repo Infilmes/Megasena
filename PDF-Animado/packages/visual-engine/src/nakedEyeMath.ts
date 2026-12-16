@@ -1,0 +1,7 @@
+export type DepthField={width:number;height:number;data:Uint8Array;origin:"neural"|"provided"|"editorial"};
+export function validateDepth(d:DepthField){if(!Number.isInteger(d.width)||!Number.isInteger(d.height)||d.width<2||d.height<2||d.data.length!==d.width*d.height)throw new Error("Mapa de profundidade inválido");let lo=255,hi=0;for(const v of d.data){lo=Math.min(lo,v);hi=Math.max(hi,v)}if(hi-lo<8)throw new Error("Mapa sem profundidade suficiente");return d;}
+export function coverRect(w:number,h:number,aspect:number){if(w<=0||h<=0||aspect<=0)throw new Error("Dimensões inválidas");const width=Math.min(w,h*aspect),height=width/aspect;return {x:(w-width)/2,y:(h-height)/2,width,height};}
+export function depthAt(d:DepthField,u:number,v:number){const x=Math.max(0,Math.min(d.width-1,u*(d.width-1))),y=Math.max(0,Math.min(d.height-1,v*(d.height-1)));const x0=Math.floor(x),y0=Math.floor(y),x1=Math.min(x0+1,d.width-1),y1=Math.min(y0+1,d.height-1);const f=x-x0,g=y-y0;return ((d.data[y0*d.width+x0]*(1-f)+d.data[y0*d.width+x1]*f)*(1-g)+(d.data[y1*d.width+x0]*(1-f)+d.data[y1*d.width+x1]*f)*g)/255;}
+export function motionAt(seconds:number,intensity:number){const i=Math.max(0,Math.min(1,intensity));const phase=(seconds%7+7)%7/7;const pulse=Math.pow(Math.sin(Math.PI*phase),4);return {advance:i*(.035+.34*pulse),x:i*.044*Math.sin(2*Math.PI*phase),y:i*.018*Math.sin(4*Math.PI*phase)};}
+export function projectedScale(depth:number,advance:number){return 1/(1-Math.max(0,Math.min(.65,depth*advance)));}
+
