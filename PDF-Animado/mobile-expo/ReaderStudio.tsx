@@ -16,7 +16,7 @@ import {completeVoices,reviewVoices} from '../packages/visual-engine/src/embedde
 import {prepareLocalDocument,verifyNativePage} from './nativeReaderIdentity';
 import {loadIllustration,selectIllustration,type NativeIllustration} from './nativeIllustration';
 import {NativeDepthOverlay} from './NativeDepthOverlay';
-import NativePageMedia from './NativePageMedia';
+import NativePageMedia from './NativePageMediaView';
 import NativePageAnimation from './NativePageAnimation';
 import PageEffectSurface from './PageEffectSurface';
 import {pageEffectFor} from './pageEffects';

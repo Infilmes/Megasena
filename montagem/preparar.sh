@@ -1,6 +1,7 @@
 #!/bin/bash
 # Prepara o projeto nativo (mesmos passos do workflow privado pdf-animado-expo-native-apple.yml).
 set -euo pipefail
+RAIZ=$(pwd)
 cd PDF-Animado/mobile-expo
 xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
 test -n "$xcode" || { echo 'Xcode 26 with Swift 6.2 is required'; exit 1; }
@@ -20,4 +21,5 @@ else { if(source.split(before).length!==2 || source.includes(after)) throw Error
 NODE
 npx tsc --noEmit -p . > "$SAIDA/typecheck.log" 2>&1 || echo "tsc com erros (ver typecheck.log)"
 npx expo prebuild --platform ios --no-install
+bash "$RAIZ/montagem/ort-pod.sh" "$(pwd)/ios"
 cd ios && pod install

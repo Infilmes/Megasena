@@ -21,7 +21,7 @@ jobs:
         with: { node-version: '24', package-manager-cache: false }
       - run: mkdir -p "$SAIDA"
       - name: Preparar (prebuild + pods)
-        run: montagem/preparar.sh 2>&1 | tee "$SAIDA/preparar.log"
+        run: set -o pipefail; montagem/preparar.sh 2>&1 | tee "$SAIDA/preparar.log"
       - name: Compilar Release para Simulador
         working-directory: PDF-Animado/mobile-expo
         run: |
@@ -47,7 +47,7 @@ jobs:
             xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
             xcrun simctl install "$udid" "$app"
             if command -v idb >/dev/null; then idb connect "$udid" >/dev/null 2>&1 || true; fi
-            if command -v idb >/dev/null && python3 montagem/telas.py "$udid" "$bundle" "$SAIDA/telas-$family" 2>&1 | tee "$SAIDA/telas-$family.log"; then :; else
+            if command -v idb >/dev/null && set -o pipefail && python3 montagem/telas.py "$udid" "$bundle" "$SAIDA/telas-$family" 2>&1 | tee "$SAIDA/telas-$family.log"; then :; else
               mkdir -p "$SAIDA/telas-$family"; xcrun simctl launch "$udid" "$bundle"; sleep 10; xcrun simctl io "$udid" screenshot "$SAIDA/telas-$family/00-Estudio.png"; fi
             xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "PDFAnimado" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-$family.txt" 2>&1 || true
             xcrun simctl shutdown "$udid" || true
@@ -70,7 +70,7 @@ jobs:
         with: { node-version: '24', package-manager-cache: false }
       - run: mkdir -p "$SAIDA"
       - name: Preparar (prebuild + pods)
-        run: montagem/preparar.sh 2>&1 | tee "$SAIDA/preparar.log"
+        run: set -o pipefail; montagem/preparar.sh 2>&1 | tee "$SAIDA/preparar.log"
       - name: Compilar Release para aparelho iOS sem assinatura
         working-directory: PDF-Animado/mobile-expo
         run: |
