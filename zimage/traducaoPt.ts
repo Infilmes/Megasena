@@ -19,7 +19,7 @@ export function lerSpm(b: Uint8Array) {
   const pecas: {peca: string; nota: number; tipo: number}[] = [];
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), dec = new TextDecoder();
   const varint = (o: {i: number}) => { let r = 0, m = 1, x: number; do { x = b[o.i++]; r += (x & 127) * m; m *= 128; } while (x & 128); return r; };
-  const pular = (o: {i: number}, wt: number) => { if (wt === 0) varint(o); else if (wt === 1) o.i += 8; else if (wt === 5) o.i += 4; else if (wt === 2) o.i += varint(o); else throw Error('source.spm inválido.'); };
+  const pular = (o: {i: number}, wt: number) => { if (wt === 0) varint(o); else if (wt === 1) o.i += 8; else if (wt === 5) o.i += 4; else if (wt === 2) { const n = varint(o); o.i += n; } else throw Error('source.spm inválido.'); };
   const o = {i: 0};
   while (o.i < b.length) {
     const chave = varint(o), campo = Math.floor(chave / 8), wt = chave & 7;

@@ -17,7 +17,7 @@ function spmBrinquedo() {
   };
   peca('<unk>', 0, 2); peca('<s>', 0, 3); peca('</s>', 0, 3);
   for (const [p, n] of PECAS) peca(p, n, 1);
-  bytes.push(18, 2, 8, 1); // outro campo (trainer_spec) que deve ser pulado
+  bytes.push(18, 5, 8, 1, 16, 10, 10); // outro campo (trainer_spec) que deve ser pulado inteiro (o 10 no fim pareceria uma peça)
   return new Uint8Array(bytes);
 }
 function vocabBrinquedo() {
