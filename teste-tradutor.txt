@@ -1,0 +1,51 @@
+TAP version 13
+# Subtest: tokenizador Unigram: escolhe a divisão de maior nota, marca início de palavra e termina com </s>
+ok 1 - tokenizador Unigram: escolhe a divisão de maior nota, marca início de palavra e termina com </s>
+  ---
+  duration_ms: 6.144242
+  type: 'test'
+  ...
+# Subtest: busca em feixe com sessões falsas: segue o caminho mais provável e para no </s>
+ok 2 - busca em feixe com sessões falsas: segue o caminho mais provável e para no </s>
+  ---
+  duration_ms: 196.599008
+  type: 'test'
+  ...
+# Subtest: frases curtas, termos do dicionário (o mais longo vence) e reforço do que faltou
+ok 3 - frases curtas, termos do dicionário (o mais longo vence) e reforço do que faltou
+  ---
+  duration_ms: 7.838003
+  type: 'test'
+  ...
+# Subtest: reconhece pedido já em inglês e não traduz; sem tradutor usa o dicionário
+ok 4 - reconhece pedido já em inglês e não traduz; sem tradutor usa o dicionário
+  ---
+  duration_ms: 0.796775
+  type: 'test'
+  ...
+# Subtest: manifesto do tradutor: 4 arquivos com SHA-256, revisão fixa, endereços com o caminho do repositório
+ok 5 - manifesto do tradutor: 4 arquivos com SHA-256, revisão fixa, endereços com o caminho do repositório
+  ---
+  duration_ms: 0.206652
+  type: 'test'
+  ...
+# [0;93m2026-12-20 15:53:17.536443774 [W:onnxruntime:onnxruntime-node, device_discovery.cc:131 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename ""5620e0c7-8062-4dce-aeb7-520c7ef76171"" dit not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+# Um farol num penhasco ao pôr do sol, com ondas batendo nas pedras => A lighthouse on a cliff at sunset, with waves hitting the rocks
+# Uma raposa-vermelha sentada na neve na beira de uma floresta de pinheiros => A red fox sitting in the snow on the edge of a pine forest
+# Uma cidade futurista à noite, com luzes de neon refletidas na rua molhada => A futuristic city at night, with neon lights reflected on the wet street
+# Um homem em pé num palco de teatro, como uma marionete => A man standing on a stage like a puppet
+# Subtest: modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste
+ok 6 - modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste
+  ---
+  duration_ms: 1873.270178
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2240.545109
