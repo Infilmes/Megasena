@@ -127,7 +127,7 @@ export async function lerTexto(motor: Motor, tok: TokenizadorQwen, texto: string
   const {linhas, escalas} = await motor.lerPalavras(f.ids);
   const t = new Float32Array(TEXTO * LARGURA_TEXTO);
   for (let i = 0; i < TEXTO; i++) for (let j = 0; j < LARGURA_TEXTO; j++) t[i * LARGURA_TEXTO + j] = linhas[i * LARGURA_TEXTO + j] * escalas[i];
-  let atual = {forma: [1, TEXTO, LARGURA_TEXTO], dados: t};
+  let atual: {forma: number[]; dados: Float32Array} = {forma: [1, TEXTO, LARGURA_TEXTO], dados: t};
   for (let k = 0; k < 4; k++) {
     avisar({fase: 'texto', parte: 'te' + k, feito: k, total: 6});
     atual = (await usar(motor, 'te' + k, [atual]))[0];
@@ -164,7 +164,7 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
     const [oculto0, ajustes, ultimo] = await usar(motor, 'cond', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: imagem}, {forma: [1], dados: Float32Array.of(1 - agora)}]);
     avisar({fase: 'passo', parte: 'x0', feito: 7 + p * 9, total, passo: p + 1, passos});
     const x0 = (await usar(motor, 'x0', [oculto0, fatias(ajustes.dados, ajustes.forma, 0, 8)]))[0];
-    let oculto = juntar(x0, lido.texto);
+    let oculto: {forma: number[]; dados: Float32Array} = juntar(x0, lido.texto);
     for (let k = 0; k < 6; k++) {
       parar();
       avisar({fase: 'passo', parte: 's' + k, feito: 8 + p * 9 + k, total, passo: p + 1, passos});
@@ -184,7 +184,8 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
   return {rgb, fichasUsadas: lido.usadas, cortadas: lido.cortadas, segundos: (Date.now() - t0) / 1000};
 }
 
-/** Imagem 320x320 RGB (0..1) -> latente pelo codificador "enc", para Editar uma imagem existente. */
+/** Imagem 320x320 RGB (0..1) -> latente pelo codificador "enc". NÃO usado no app: no arquivo enc.tflite o
+ *  subgrafo principal recebe 576x576 (run 49785230709) e o fast-tflite não escolhe assinatura. */
 export async function codificarImagem(motor: Motor, rgb: Float32Array) {
   if (rgb.length !== PIXELS * PIXELS * 3) throw Error('A imagem precisa ter 320 x 320 pontos.');
   const lat = (await usar(motor, 'enc', [{forma: [1, PIXELS, PIXELS, 3], dados: rgb}]))[0];
