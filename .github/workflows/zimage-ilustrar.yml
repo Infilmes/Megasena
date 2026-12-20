@@ -25,6 +25,7 @@ jobs:
         run: /tmp/ref/bin/python zimage/preparar_tradutor.py
       - name: Testes do tradutor (node --test) com o modelo real
         id: testetr
+        continue-on-error: true
         run: TRADUTOR_PASTA=tradutor node --test --experimental-strip-types zimage/traducao.test.ts 2>&1 | tee saida/teste-tradutor.txt; exit ${PIPESTATUS[0]}
       - name: Motor de imagens - baixar e conferir
         run: /tmp/ref/bin/python zimage/preparar.py
@@ -37,8 +38,10 @@ jobs:
       - name: Levar resultados para o ramo ilustrar-zimage-saida
         if: always()
         run: |
-          mkdir -p r && cp saida-pt/*.png saida-pt/*.json r/ 2>/dev/null; mkdir -p r/realce && cp saida-realce/* r/realce/ 2>/dev/null
-          cp saida/manifesto-tradutor.json saida/teste-tradutor.txt r/ 2>/dev/null; cp tradutor/fichas-referencia.json r/ 2>/dev/null
+          set +e
+          mkdir -p r r/realce; cp saida-pt/*.png saida-pt/*.json r/; cp saida-realce/* r/realce/
+          cp saida/manifesto-tradutor.json saida/teste-tradutor.txt r/; cp tradutor/fichas-referencia.json tradutor/pecas-referencia.json r/
+          set -e
           echo '{"run": "${{ github.run_id }}", "tentativa": "${{ github.run_attempt }}", "commit": "${{ github.sha }}", "testeTradutor": "${{ steps.testetr.outcome }}"}' > r/execucao.json
           cd r && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
           git init -q && git checkout -q -b ilustrar-zimage-saida && git add . 

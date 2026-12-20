@@ -102,7 +102,12 @@ const pasta = process.env.TRADUTOR_PASTA;
 test('modelo real: fichas iguais ao MarianTokenizer de referência e tradução dos pedidos de teste', {skip: !pasta || !existsSync(join(pasta ?? '', 'source.spm'))}, async () => {
   const tok = new TokenizadorMarian(new Uint8Array(readFileSync(join(pasta!, 'source.spm'))), readFileSync(join(pasta!, 'vocab.json'), 'utf8'));
   const ref = join(pasta!, 'fichas-referencia.json');
-  if (existsSync(ref)) for (const r of JSON.parse(readFileSync(ref, 'utf8')) as {texto: string; ids: number[]}[]) assert.deepEqual(tok.codificar(r.texto), r.ids, r.texto);
+  const diferentes: string[] = [];
+  if (existsSync(ref)) for (const r of JSON.parse(readFileSync(ref, 'utf8')) as {texto: string; ids: number[]}[]) {
+    const nosso = tok.codificar(r.texto);
+    if (JSON.stringify(nosso) !== JSON.stringify(r.ids)) diferentes.push(r.texto + '\n  nosso: ' + nosso.join(' ') + '\n  ref:   ' + r.ids.join(' '));
+  }
+  if (diferentes.length) console.log('FICHAS DIFERENTES\n' + diferentes.join('\n'));
   const ort = await import('onnxruntime-node' as string);
   const abrir = (n: string) => ort.InferenceSession.create(join(pasta!, n));
   const t: Tradutor = {ort, codificador: await abrir('encoder_model_quantized.onnx'), decodificador: await abrir('decoder_model_quantized.onnx'), tok};
@@ -113,4 +118,5 @@ test('modelo real: fichas iguais ao MarianTokenizer de referência e tradução 
     ['Um homem em pé num palco de teatro, como uma marionete', /puppet|marionette/i],
   ];
   for (const [pt, re] of casos) { const en = await traduzir(t, pt); console.log(pt, '=>', en); assert.match(en, re); }
+  assert.deepEqual(diferentes, [], 'fichas iguais ao MarianTokenizer');
 });

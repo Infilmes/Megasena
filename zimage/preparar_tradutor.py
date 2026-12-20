@@ -32,5 +32,6 @@ for n in ['source.spm', 'target.spm', 'vocab.json', 'tokenizer_config.json', 'sp
     hf_hub_download(REPO, n, revision=REV, local_dir='tradutor-ref')
 tok = MarianTokenizer.from_pretrained('tradutor-ref')
 textos = json.load(open('zimage/pedidos-pt.json'))['textos'] + ['Café  com pão — disse ela… “olá”', 'raposa-vermelha, beija-flor e guarda-chuva!', 'Ação, emoção e coração 123']
+json.dump([{'texto': t, 'pecas': tok.spm_source.encode(t, out_type=str)} for t in textos], open(DEST / 'pecas-referencia.json', 'w'), ensure_ascii=False)
 json.dump([{'texto': t, 'ids': tok(t).input_ids} for t in textos], open(DEST / 'fichas-referencia.json', 'w'), ensure_ascii=False)
 print('fichas de referência', len(textos))
