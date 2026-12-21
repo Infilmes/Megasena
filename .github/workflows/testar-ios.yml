@@ -26,7 +26,7 @@ jobs:
           run=$(head -1 montagem/testar | tr -dc '0-9')
           git fetch -q --depth 1 origin "saida-$run-simulador"
           mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
-          git --work-tree=. checkout FETCH_HEAD -- .
+          git -C "$GITHUB_WORKSPACE" --work-tree="$RUNNER_TEMP/app" checkout FETCH_HEAD -- . && git -C "$GITHUB_WORKSPACE" reset -q
           if ls pdf-animado-simulador.app.zip.parte-* >/dev/null 2>&1; then cat pdf-animado-simulador.app.zip.parte-* > pdf-animado-simulador.app.zip; fi
           ditto -x -k pdf-animado-simulador.app.zip .
           app="$(find . -maxdepth 1 -name '*.app' -print -quit)"; test -n "$app"
