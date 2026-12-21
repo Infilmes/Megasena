@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "PDF Animado",
+    "slug": "pdf-animado-reader-integration",
+    "version": "0.1.0",
+    "orientation": "default",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aistudio.pdfanimado.ios",
+      "usesAppleSignIn": true
+    },
+    "android": {
+      "package": "com.aistudio.pdfanimado.k7m2vx"
+    },
+    "plugins": [
+      [
+        "react-native-pdf-jsi",
+        {
+          "ocr": false,
+          "iosFileSharing": true
+        }
+      ],
+      "react-native-webgpu",
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "O PDF Animado usa o movimento do aparelho para a foto em 3D a olho nu acompanhar a inclinação do celular."
+        }
+      ],
+      "onnxruntime-react-native",
+      "./plugins/withOnnxruntimeCNuGet",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "O PDF Animado usa o microfone para gravar a sua voz (narração no Narrar, no Criar meu PDF Animado e no Animar) e para você ditar o texto no Estúdio.",
+          "speechRecognitionPermission": "O PDF Animado transforma sua fala em texto no campo do Estúdio.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "O PDF Animado abre suas fotos quando você escolhe uma imagem para usar no app e quando salva nelas uma imagem ou vídeo que pediu.",
+          "savePhotosPermission": "O PDF Animado salva em Fotos as imagens e vídeos que você pedir.",
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O PDF Animado abre suas fotos quando você escolhe uma imagem para usar no app e quando salva nelas uma imagem ou vídeo que pediu.",
+          "cameraPermission": "O PDF Animado só usa a câmera se você pedir para tirar uma foto para usar no app.",
+          "microphonePermission": "O PDF Animado usa o microfone para gravar a sua voz (narração no Narrar, no Criar meu PDF Animado e no Animar) e para você ditar o texto no Estúdio."
+        }
+      ],
+      "expo-apple-authentication",
+      "expo-iap",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O PDF Animado usa o microfone para gravar a sua voz (narração no Narrar, no Criar meu PDF Animado e no Animar) e para você ditar o texto no Estúdio.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ]
+  }
+}

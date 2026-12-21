@@ -1,0 +1,5 @@
+export type StudioRoute='reader'|'media'|'ebook'|'animation'|'voices'|'account'|'animatedPDF'|'spatial'|'studio'|'illustrate'|'narrate';
+export type CreatorRoute='ebook'|'animation'|'animatedPDF'|'spatial'|'illustrate';
+export const studioEntries:readonly {route:StudioRoute;label:string}[]=[{route:'studio',label:'Estúdio'},{route:'reader',label:'Leitor'},{route:'media',label:'Reprodutor de áudio e vídeo'},{route:'ebook',label:'Criar meu e-book'},{route:'animatedPDF',label:'Criar meu PDF Animado'},{route:'illustrate',label:'Ilustrar'},{route:'spatial',label:'Criar em 3D'},{route:'animation',label:'Animar'},{route:'narrate',label:'Narrar'},{route:'voices',label:'Vozes'},{route:'account',label:'Conta'}];
+export function isCreatorRoute(route:StudioRoute):route is CreatorRoute{return route==='ebook'||route==='animation'||route==='animatedPDF'||route==='spatial'||route==='illustrate'}
+export function studioDestination(route:StudioRoute,consent:boolean):{route:StudioRoute;pending:CreatorRoute|null}{return isCreatorRoute(route)&&!consent?{route:'account',pending:route}:{route,pending:null}}

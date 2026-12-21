@@ -1,0 +1,16 @@
+#!/bin/bash
+# Prepara o projeto nativo (mesmos passos do workflow privado pdf-animado-expo-native-apple.yml).
+set -euo pipefail
+RAIZ=$(pwd)
+cd PDF-Animado/mobile-expo
+xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1)
+test -n "$xcode" || { echo 'Xcode 26 with Swift 6.2 is required'; exit 1; }
+sudo xcode-select --switch "$xcode/Contents/Developer"
+xcodebuild -version; swift --version
+npm install --no-audit --no-fund
+grep -q 'Swift.abs(value) < 1_000_000_000.0' node_modules/react-native-pdf-jsi/ios/RNPDFPdf/HybridPdfDocument.swift  # postinstall do projeto aplicou as correções
+grep -q installJSIBindingsWithRuntime node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm
+npx tsc --noEmit -p . > "$SAIDA/typecheck.log" 2>&1 || echo "tsc com erros (ver typecheck.log)"
+npx expo prebuild --platform ios --no-install
+grep -q "pod 'onnxruntime-c'" ios/Podfile  # plugin withOnnxruntimeCNuGet
+cd ios && pod install

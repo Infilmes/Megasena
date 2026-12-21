@@ -1,0 +1,18 @@
+// Correções de compilação iOS em dependências (rodam depois do npm install; cada uma é idempotente
+// e recusa aplicar se o arquivo de origem mudou). Ver PDF-Animado/artifacts/montagem-ios/LEIA-ME.md.
+import {existsSync,readFileSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const run=f=>execFileSync(process.execPath,[f],{stdio:'inherit'});
+if(!existsSync('node_modules')){console.log('sem node_modules; nada a corrigir');process.exit(0)}
+if(existsSync('node_modules/expo-modules-jsi')) run('patch-expo-jsi-apple.mjs');
+if(existsSync('node_modules/onnxruntime-react-native')) run('scripts/patch-onnxruntime-rn.mjs');
+if(existsSync('node_modules/react-native-webgpu/scripts/apple-binaries-utils.sh')) run('scripts/patch-webgpu-variant.mjs');
+// react-native-pdf-jsi: abs() ambíguo no Swift 6.2 (correção do próprio projeto upstream).
+const pdf='node_modules/react-native-pdf-jsi/ios/RNPDFPdf/HybridPdfDocument.swift';
+if(existsSync(pdf)){
+  const s=readFileSync(pdf,'utf8');
+  const before='guard value.isFinite, value.rounded() == value, abs(value) < 1e9 else {';
+  const after='guard value.isFinite, value.rounded() == value, Swift.abs(value) < 1_000_000_000.0 else {';
+  if(s.includes(after)&&!s.includes(before)) console.log('pdf-jsi já corrigido');
+  else { if(s.split(before).length!==2) throw Error('pdf-jsi inesperado; correção recusada'); writeFileSync(pdf,s.replace(before,after)); console.log('pdf-jsi: Swift.abs'); }
+}

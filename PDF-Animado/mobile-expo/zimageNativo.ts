@@ -1,0 +1,178 @@
+// Parte do aparelho do motor de imagens: baixa os arquivos sob demanda (com progresso e cancelamento),
+// confere o SHA-256 de cada um, e roda as partes .tflite com react-native-fast-tflite (LiteRT 2.17 no CPU).
+// Depois de baixado, nada usa a internet: a geração é toda no celular.
+import {Directory, File, FileMode, Paths} from 'expo-file-system';
+import {createDownloadResumable, type DownloadResumable} from 'expo-file-system/legacy';
+import * as Device from 'expo-device';
+import {loadTensorflowModel} from 'react-native-fast-tflite';
+import {Sha256} from './zimageArquivos';
+import {TokenizadorQwen} from './zimageTokenizer';
+import {LARGURA_TEXTO, type Motor, type Parte} from './zimagePipeline';
+import {MANIFESTO_ZIMAGE, enderecos, espacoNecessario, gb, planoDeBaixa, type ArquivoModelo, type RegistroFalhas} from './zimageModelo';
+
+const pasta = () => { const d = new Directory(Paths.document, 'zimage-turbo-int4-v1'); d.create({idempotent: true, intermediates: true}); return d; };
+const arquivo = (nome: string) => new File(pasta(), nome);
+const BLOCO = 8 * 1024 * 1024;
+
+type Conferidos = Record<string, string>;
+function lerConferidos(): Conferidos { const f = arquivo('conferidos.json'); try { return f.exists ? JSON.parse(f.textSync()) : {}; } catch { return {}; } }
+function gravarConferidos(c: Conferidos) { const f = arquivo('conferidos.json'); if (!f.exists) f.create(); f.write(JSON.stringify(c)); }
+
+/** Arquivos já baixados e conferidos (pelo tamanho e pelo SHA-256 registrado quando foram conferidos). */
+export function arquivosProntos() {
+  const c = lerConferidos(), prontos = new Set<string>();
+  for (const a of MANIFESTO_ZIMAGE.arquivos) {
+    const f = arquivo(a.nome);
+    if (f.exists && f.size === a.bytes && c[a.nome] === a.sha256) prontos.add(a.nome);
+  }
+  return prontos;
+}
+export function modeloPronto() { return arquivosProntos().size === MANIFESTO_ZIMAGE.arquivos.length; }
+export function memoriaDoAparelho() { return Device.totalMemory ?? null; }
+
+export async function conferirSha(f: File, bytes: number, avisar: (feito: number) => void, cancelado: () => boolean) {
+  const h = new Sha256(), leitura = f.open(FileMode.ReadOnly);
+  try {
+    let feito = 0;
+    while (feito < bytes) {
+      if (cancelado()) throw Error('Cancelado.');
+      const parte = await leitura.readBytes(Math.min(BLOCO, bytes - feito));
+      if (!parte.length) throw Error('Leitura incompleta de ' + f.name);
+      h.atualizar(parte); feito += parte.length; avisar(feito);
+    }
+  } finally { leitura.close(); }
+  return h.hex();
+}
+
+export type Progresso = {arquivo: string; indice: number; total: number; bytesFeitos: number; bytesTotal: number; fase: 'baixando' | 'conferindo'};
+let atual: DownloadResumable | null = null;
+let cancelar = false;
+export function cancelarBaixa() { cancelar = true; void atual?.pauseAsync().catch(() => {}); }
+
+/** Baixa o que falta. Cada arquivo vai para ".parte", é conferido pelo SHA-256 e só então recebe o nome final. */
+export async function baixarModelo(avisar: (p: Progresso) => void) {
+  cancelar = false;
+  const prontos = arquivosProntos(), falta = planoDeBaixa(MANIFESTO_ZIMAGE, prontos);
+  const precisa = espacoNecessario(MANIFESTO_ZIMAGE, prontos), livre = Paths.availableDiskSpace;
+  if (falta.length && Number.isFinite(livre) && livre < precisa) throw Error('Espaço livre insuficiente: precisa de ' + gb(precisa) + ', há ' + gb(livre) + '. Libere espaço em Ajustes > Geral > Armazenamento.');
+  const bytesTotal = falta.reduce((s, a) => s + a.bytes, 0);
+  let antes = 0;
+  for (let i = 0; i < falta.length; i++) {
+    const a = falta[i];
+    await baixarUm(a, (feito, fase) => avisar({arquivo: a.nome, indice: i + 1, total: falta.length, bytesFeitos: antes + (fase === 'baixando' ? feito : a.bytes), bytesTotal, fase}));
+    antes += a.bytes;
+  }
+}
+
+async function baixarUm(a: ArquivoModelo, avisar: (feito: number, fase: Progresso['fase']) => void) {
+  const parte = arquivo(a.nome + '.parte'), final = arquivo(a.nome);
+  let erro: unknown = null;
+  for (const url of enderecos(MANIFESTO_ZIMAGE, a.nome)) {
+    if (cancelar) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
+    try {
+      if (parte.exists) parte.delete();
+      atual = createDownloadResumable(url, parte.uri, {}, p => avisar(p.totalBytesWritten, 'baixando'));
+      const r = await atual.downloadAsync();
+      atual = null;
+      if (cancelar) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
+      if (!r || r.status < 200 || r.status >= 300) throw Error('Servidor respondeu ' + (r?.status ?? 'sem resposta'));
+      const baixado = new File(parte.uri);
+      if (baixado.size !== a.bytes) throw Error(a.nome + ' veio com tamanho errado (' + baixado.size + ' de ' + a.bytes + ').');
+      const sha = await conferirSha(baixado, a.bytes, f => avisar(f, 'conferindo'), () => cancelar);
+      if (sha !== a.sha256) throw Error(a.nome + ' não confere (SHA-256 diferente). Arquivo descartado.');
+      if (final.exists) final.delete();
+      baixado.move(final);
+      const c = lerConferidos(); c[a.nome] = sha; gravarConferidos(c);
+      return;
+    } catch (e) {
+      atual = null; erro = e;
+      try { if (parte.exists) parte.delete(); } catch { /* segue */ }
+      if (cancelar || /cancelad/i.test(String(e))) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
+    }
+  }
+  throw Error('Não foi possível baixar ' + a.nome + ': ' + String(erro));
+}
+
+/** Confere de novo todos os arquivos já baixados (SHA-256 completo). Apaga os que não conferem. */
+export async function conferirTudo(avisar: (nome: string, feito: number, total: number) => void) {
+  const c: Conferidos = {};
+  for (const a of MANIFESTO_ZIMAGE.arquivos) {
+    const f = arquivo(a.nome);
+    if (!f.exists) continue;
+    const sha = await conferirSha(f, a.bytes, x => avisar(a.nome, x, a.bytes), () => false).catch(() => '');
+    if (sha === a.sha256 && f.size === a.bytes) c[a.nome] = sha; else f.delete();
+  }
+  gravarConferidos(c);
+  return Object.keys(c).length;
+}
+export function apagarModelo() { const d = pasta(); if (d.exists) d.delete(); }
+
+// ---------- marca de geração em andamento (falta de memória fecha o app sem aviso) ----------
+const marca = () => arquivo('gerando.json'), falhas = () => arquivo('falhas.json');
+export function lerFalhas(): RegistroFalhas {
+  try {
+    const f = falhas(), r: RegistroFalhas = f.exists ? JSON.parse(f.textSync()) : {falhas: 0};
+    const m = marca();
+    if (m.exists) { const g = JSON.parse(m.textSync()); m.delete(); const n = {falhas: (r?.falhas ?? 0) + 1, ultimaParte: g.parte, em: g.em}; if (!f.exists) f.create(); f.write(JSON.stringify(n)); return n; }
+    return r;
+  } catch { return {falhas: 0}; }
+}
+export function marcarParte(parte: string) { const m = marca(); if (!m.exists) m.create(); m.write(JSON.stringify({parte, em: new Date().toISOString()})); }
+export function terminouGeracao(ok: boolean) {
+  const m = marca(); if (m.exists) m.delete();
+  if (ok) { const f = falhas(); if (f.exists) f.delete(); }
+}
+
+// ---------- motor ----------
+let tokenizador: TokenizadorQwen | null = null;
+export function lerTokenizador() {
+  if (!tokenizador) tokenizador = new TokenizadorQwen(arquivo('vocab.json').textSync(), arquivo('merges.txt').textSync());
+  return tokenizador;
+}
+
+export function motorDoAparelho(): Motor {
+  let escalas: Float32Array | null = null;
+  return {
+    async carregar(nome) {
+      marcarParte(nome);
+      const f = arquivo(nome + '.tflite');
+      if (!f.exists) throw Error('Falta o arquivo ' + nome + '.tflite. Baixe o motor de novo.');
+      const m = await loadTensorflowModel({url: f.uri}, []);
+      for (const t of [...m.inputs, ...m.outputs]) if (t.dataType !== 'float32') throw Error('Parte ' + nome + ' usa ' + t.dataType + ', esperado float32.');
+      const parte: Parte = {
+        entradas: m.inputs.map(t => ({nome: t.name, forma: t.shape})),
+        saidas: m.outputs.map(t => ({nome: t.name, forma: t.shape})),
+        async rodar(v) {
+          const buffers = v.map(x => (x.byteOffset === 0 && x.byteLength === x.buffer.byteLength ? x.buffer : x.slice().buffer) as ArrayBuffer);
+          const out = await m.run(buffers);
+          return out.map(b => new Float32Array(b));
+        },
+        liberar() { try { (m as unknown as {dispose?: () => void}).dispose?.(); } catch { /* o coletor libera */ } },
+      };
+      return parte;
+    },
+    async lerPalavras(ids) {
+      if (!escalas) { const b = await arquivo('embed_scale.bin').bytes(); escalas = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); }
+      const linhas = new Int8Array(ids.length * LARGURA_TEXTO), esc = new Float32Array(ids.length), h = arquivo('embed_i8.bin').open(FileMode.ReadOnly);
+      try {
+        ids.forEach((id, i) => {
+          if (id < 0 || id >= escalas!.length) throw Error('Ficha fora da tabela: ' + id);
+          h.offset = id * LARGURA_TEXTO;
+          const b = h.readBytesSync(LARGURA_TEXTO);
+          if (b.length !== LARGURA_TEXTO) throw Error('Tabela de palavras incompleta.');
+          linhas.set(new Int8Array(b.buffer, b.byteOffset, LARGURA_TEXTO), i * LARGURA_TEXTO);
+          esc[i] = escalas![id];
+        });
+      } finally { h.close(); }
+      return {linhas, escalas: esc};
+    },
+  };
+}
+
+/** Avisos de licença (lidos dos arquivos baixados, funcionam sem internet). */
+export function textoLicencas() {
+  const ler = (n: string) => { try { const f = arquivo(n); return f.exists ? f.textSync() : ''; } catch { return ''; } };
+  const notice = ler('NOTICE.txt'), apache = ler('LICENSE.txt'), taesd = ler('LICENSE-TAESD.txt');
+  return 'Z-Image Turbo (Alibaba Tongyi Lab) e Qwen3 4B (Alibaba Cloud): Apache License 2.0. Versão em 4 bits para LiteRT por lightbyte (não oficial). Decodificador TAEF1: Copyright (c) 2024 Ollin Boer Bohan, licença MIT.\n\n'
+    + (notice ? 'NOTICE:\n' + notice + '\n\n' : '') + (taesd ? taesd + '\n\n' : '') + (apache || 'Texto integral da Apache License 2.0: baixe o motor para ler aqui sem internet.');
+}

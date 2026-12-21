@@ -1,0 +1,227 @@
+// Geração de imagem com Z-Image Turbo (LiteRT 4 bits, lightbyte/z-image-turbo-litert-int4, Apache-2.0)
+// no próprio aparelho. Esta parte é TypeScript puro: o "motor" que roda cada arquivo .tflite é injetado
+// (react-native-fast-tflite no celular; um intérprete TFLite 2.17 no teste do computador).
+// Ordem das partes e cronograma de ruído iguais ao run.py de referência. Cada parte é carregada,
+// usada e liberada antes da próxima, para caber na memória de um iPhone 14.
+import {TokenizadorQwen} from './zimageTokenizer.ts';
+
+export const TEXTO = 160;          // fichas que o leitor de texto recebe, com as marcas de conversa
+export const LADO = 20;            // 20 x 20 blocos latentes -> 320 px
+export const PIXELS = 320;
+export const CANAIS_LATENTES = 64;
+export const LARGURA_TEXTO = 2560; // largura da tabela de palavras do Qwen3 4B
+const INICIO = 151644, FIM = 151645, VAZIO = 151643;
+
+export type Tensor = {nome: string; forma: number[]};
+export interface Parte {
+  entradas: Tensor[];
+  saidas: Tensor[];
+  /** Entradas na ordem de índice do arquivo (a mesma do react-native-fast-tflite). */
+  rodar(entradas: Float32Array[]): Promise<Float32Array[]>;
+  liberar(): void;
+}
+export interface Motor {
+  carregar(nome: string): Promise<Parte>;
+  /** Linhas int8 [ids.length x 2560] e escalas float32 de embed_i8.bin / embed_scale.bin. */
+  lerPalavras(ids: number[]): Promise<{linhas: Int8Array; escalas: Float32Array}>;
+}
+export type Etapa = {fase: 'texto' | 'passo' | 'decodificar' | 'pronto'; parte: string; feito: number; total: number; passo?: number; passos?: number};
+
+const tamanho = (f: number[]) => f.reduce((a, b) => a * Math.max(1, b), 1);
+const igual = (a: number[], b: number[]) => a.length === b.length && a.every((x, i) => x === b[i] || x === -1 || b[i] === -1);
+const sufixo = (nome: string) => { const m = /(\d+)(?::\d+)?$/.exec(nome); return m ? Number(m[1]) : -1; };
+
+/**
+ * Liga os valores às entradas do arquivo. Primeiro pela forma (única em todas as partes do Z-Image);
+ * se duas entradas tiverem a mesma forma, pelo número no fim do nome, como o run.py faz.
+ */
+export function ordenarEntradas(entradas: Tensor[], valores: {forma: number[]; dados: Float32Array}[]): Float32Array[] {
+  if (entradas.length !== valores.length) throw Error('Número de entradas diferente do esperado: ' + entradas.length + ' x ' + valores.length);
+  const livres = valores.map((v, i) => i), saida: Float32Array[] = new Array(entradas.length);
+  const porSufixo = entradas.map((e, i) => ({e, i})).sort((a, b) => sufixo(a.e.nome) - sufixo(b.e.nome));
+  const posicaoNome = new Map(porSufixo.map((x, k) => [x.i, k]));
+  entradas.forEach((e, i) => {
+    const candidatos = livres.filter(k => igual(e.forma, valores[k].forma));
+    let k = candidatos.length === 1 ? candidatos[0] : candidatos.find(c => c === posicaoNome.get(i));
+    if (k === undefined) throw Error('Entrada sem par: ' + e.nome + ' [' + e.forma.join(',') + ']');
+    if (valores[k].dados.length !== tamanho(e.forma)) throw Error('Tamanho errado para ' + e.nome);
+    saida[i] = valores[k].dados;
+    livres.splice(livres.indexOf(k), 1);
+  });
+  return saida;
+}
+
+/** Saídas na ordem do número no fim do nome (output_0, output_1...). */
+export function ordenarSaidas(saidas: Tensor[], dados: Float32Array[]) {
+  return saidas.map((s, i) => ({s, d: dados[i], i})).sort((a, b) => sufixo(a.s.nome) - sufixo(b.s.nome) || a.i - b.i);
+}
+
+async function usar(motor: Motor, nome: string, valores: {forma: number[]; dados: Float32Array}[]) {
+  const parte = await motor.carregar(nome);
+  try {
+    const saidas = await parte.rodar(ordenarEntradas(parte.entradas, valores));
+    return ordenarSaidas(parte.saidas, saidas).map(x => ({forma: x.s.forma, dados: x.d}));
+  } finally { parte.liberar(); }
+}
+
+/** Pedido como mensagem de conversa, do jeito que o leitor de texto foi treinado. */
+export function fichas(tok: TokenizadorQwen, pedido: string) {
+  const cabeca = [INICIO, ...tok.codificar('user\n')], cauda = [FIM, ...tok.codificar('\n'), INICIO, ...tok.codificar('assistant\n')];
+  const palavras = tok.codificar(pedido), espaco = TEXTO - cabeca.length - cauda.length;
+  const usadas = [...cabeca, ...palavras.slice(0, espaco), ...cauda];
+  const ids = [...usadas, ...new Array(TEXTO - usadas.length).fill(VAZIO)];
+  return {ids, usadas: usadas.length, cortadas: Math.max(0, palavras.length - espaco)};
+}
+
+/** Níveis de ruído do run.py: linspace(1,0) remapeado por 3l/(1+2l). */
+export function niveis(passos: number, inicio = 1) {
+  const l: number[] = [];
+  for (let i = 0; i <= passos; i++) { const x = inicio * (1 - i / passos); l.push(3 * x / (1 + 2 * x)); }
+  return l;
+}
+
+/** Gerador repetível (mulberry32) com distribuição normal por Box-Muller. */
+export function ruido(semente: number, n: number) {
+  let s = (semente ^ 0x9e3779b9) >>> 0;
+  const prox = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((((t ^ (t >>> 14)) >>> 0)) + 0.5) / 4294967296;
+  };
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i += 2) {
+    const u = prox(), v = prox(), r = Math.sqrt(-2 * Math.log(u));
+    out[i] = r * Math.cos(2 * Math.PI * v);
+    if (i + 1 < n) out[i + 1] = r * Math.sin(2 * Math.PI * v);
+  }
+  return out;
+}
+
+function fatias(dados: Float32Array, forma: number[], de: number, ate: number) {
+  const largura = tamanho(forma.slice(2));
+  return {forma: [forma[0], ate - de, ...forma.slice(2)], dados: dados.slice(de * largura, ate * largura)};
+}
+function juntar(a: {forma: number[]; dados: Float32Array}, b: {forma: number[]; dados: Float32Array}) {
+  const d = new Float32Array(a.dados.length + b.dados.length);
+  d.set(a.dados); d.set(b.dados, a.dados.length);
+  return {forma: [1, a.forma[1] + b.forma[1], ...a.forma.slice(2)], dados: d};
+}
+
+export type Pedido = {
+  texto: string;
+  passos?: number;
+  semente?: number;
+  /** Latente inicial (de outra imagem, pelo codificador "enc") para Editar/Variar a partir de uma imagem. */
+  partida?: Float32Array;
+  /** 0..1: quanto refazer a partir da imagem de partida (1 = do zero). */
+  forca?: number;
+  /** Ruído inicial exato (usado no teste de equivalência com o run.py). */
+  ruidoInicial?: Float32Array;
+};
+export type Resultado = {rgb: Float32Array; fichasUsadas: number; cortadas: number; segundos: number};
+
+export async function lerTexto(motor: Motor, tok: TokenizadorQwen, texto: string, avisar: (e: Etapa) => void = () => {}) {
+  const f = fichas(tok, texto);
+  const {linhas, escalas} = await motor.lerPalavras(f.ids);
+  const t = new Float32Array(TEXTO * LARGURA_TEXTO);
+  for (let i = 0; i < TEXTO; i++) for (let j = 0; j < LARGURA_TEXTO; j++) t[i * LARGURA_TEXTO + j] = linhas[i * LARGURA_TEXTO + j] * escalas[i];
+  let atual: {forma: number[]; dados: Float32Array} = {forma: [1, TEXTO, LARGURA_TEXTO], dados: t};
+  for (let k = 0; k < 4; k++) {
+    avisar({fase: 'texto', parte: 'te' + k, feito: k, total: 6});
+    atual = (await usar(motor, 'te' + k, [atual]))[0];
+  }
+  const mascara = new Float32Array(TEXTO);
+  for (let i = 0; i < f.usadas; i++) mascara[i] = 1;
+  avisar({fase: 'texto', parte: 'words', feito: 4, total: 6});
+  const palavras = (await usar(motor, 'words', [atual, {forma: [1, TEXTO], dados: mascara}]))[0];
+  avisar({fase: 'texto', parte: 'text2', feito: 5, total: 6});
+  const texto2 = (await usar(motor, 'text2', [palavras]))[0];
+  return {texto: texto2, usadas: f.usadas, cortadas: f.cortadas};
+}
+
+export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, avisar: (e: Etapa) => void = () => {}, cancelado: () => boolean = () => false): Promise<Resultado> {
+  const t0 = Date.now(), passos = Math.max(1, Math.min(12, Math.round(pedido.passos ?? 4)));
+  const forca = pedido.partida ? Math.max(0.05, Math.min(1, pedido.forca ?? 0.6)) : 1;
+  const parar = () => { if (cancelado()) throw Error('Geração cancelada.'); };
+  const lido = await lerTexto(motor, tok, pedido.texto, avisar);
+  parar();
+  const n = LADO * LADO * CANAIS_LATENTES;
+  const eps = pedido.ruidoInicial ?? ruido(pedido.semente ?? 0, n);
+  if (eps.length !== n) throw Error('Ruído inicial com tamanho errado.');
+  const l = niveis(passos, 1);
+  // Com imagem de partida, começa no meio do caminho: x = (1-s)·imagem + s·ruído.
+  const corte = pedido.partida ? niveis(passos, forca) : l;
+  let imagem = new Float32Array(n);
+  const s0 = corte[0];
+  for (let i = 0; i < n; i++) imagem[i] = pedido.partida ? (1 - s0) * pedido.partida[i] + s0 * eps[i] : eps[i];
+  const total = 6 + passos * 9 + 1;
+  for (let p = 0; p < passos; p++) {
+    const agora = corte[p], depois = corte[p + 1];
+    parar();
+    avisar({fase: 'passo', parte: 'cond', feito: 6 + p * 9, total, passo: p + 1, passos});
+    const [oculto0, ajustes, ultimo] = await usar(motor, 'cond', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: imagem}, {forma: [1], dados: Float32Array.of(1 - agora)}]);
+    avisar({fase: 'passo', parte: 'x0', feito: 7 + p * 9, total, passo: p + 1, passos});
+    const x0 = (await usar(motor, 'x0', [oculto0, fatias(ajustes.dados, ajustes.forma, 0, 8)]))[0];
+    let oculto: {forma: number[]; dados: Float32Array} = juntar(x0, lido.texto);
+    for (let k = 0; k < 6; k++) {
+      parar();
+      avisar({fase: 'passo', parte: 's' + k, feito: 8 + p * 9 + k, total, passo: p + 1, passos});
+      oculto = (await usar(motor, 's' + k, [oculto, fatias(ajustes.dados, ajustes.forma, 8 + k * 20, 28 + k * 20)]))[0];
+    }
+    const v = (await usar(motor, 'final', [oculto, ultimo]))[0];
+    const dt = agora - depois;
+    const prox = new Float32Array(n);
+    for (let i = 0; i < n; i++) prox[i] = imagem[i] + dt * v.dados[i];
+    imagem = prox;
+  }
+  parar();
+  avisar({fase: 'decodificar', parte: 'dec', feito: total - 1, total});
+  const rgb = (await usar(motor, 'dec', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: imagem}]))[0].dados;
+  if (rgb.length !== PIXELS * PIXELS * 3) throw Error('Decodificador devolveu tamanho inesperado.');
+  avisar({fase: 'pronto', parte: '', feito: total, total});
+  return {rgb, fichasUsadas: lido.usadas, cortadas: lido.cortadas, segundos: (Date.now() - t0) / 1000};
+}
+
+/** Imagem 320x320 RGB (0..1) -> latente pelo codificador "enc". NÃO usado no app: no arquivo enc.tflite o
+ *  subgrafo principal recebe 576x576 (run 49785230709) e o fast-tflite não escolhe assinatura. */
+export async function codificarImagem(motor: Motor, rgb: Float32Array) {
+  if (rgb.length !== PIXELS * PIXELS * 3) throw Error('A imagem precisa ter 320 x 320 pontos.');
+  const lat = (await usar(motor, 'enc', [{forma: [1, PIXELS, PIXELS, 3], dados: rgb}]))[0];
+  if (lat.dados.length !== LADO * LADO * CANAIS_LATENTES) throw Error('Codificador devolveu tamanho inesperado.');
+  return lat.dados;
+}
+
+/** Estilos da tela (aprovados) -> complemento em inglês, idioma em que o modelo foi ajustado. */
+export const COMPLEMENTO_ESTILO: Record<string, string> = {
+  'Realista': 'photorealistic photograph, natural light, sharp detail',
+  'Cinemático': 'cinematic film still, dramatic lighting, shallow depth of field',
+  '3D': '3D render, soft studio lighting, detailed materials',
+  'Ilustração': 'illustration, clean lines, rich colors',
+  'Arte Digital': 'digital art, vivid colors, highly detailed',
+  'Arte digital': 'digital art, vivid colors, highly detailed',
+  'Aquarela': 'watercolor painting, soft washes of color on paper',
+};
+export function montarPedido(texto: string, estilo: string) {
+  const t = texto.trim().replace(/\s+/g, ' ');
+  if (!t) throw Error('Escreva o que a imagem deve mostrar.');
+  const c = COMPLEMENTO_ESTILO[estilo];
+  return c ? t + '. ' + c : t;
+}
+
+/** Recorte central na proporção escolhida (o motor desenha quadrado de 320 px). */
+export function recortar(rgb: Float32Array, lado: number, proporcao: string) {
+  const [a, b] = proporcao.split(':').map(Number);
+  if (!(a > 0 && b > 0)) throw Error('Proporção inválida.');
+  const w = a >= b ? lado : Math.round(lado * a / b), h = a >= b ? Math.round(lado * b / a) : lado;
+  const x0 = Math.floor((lado - w) / 2), y0 = Math.floor((lado - h) / 2), out = new Uint8Array(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) {
+    const v = rgb[((y0 + y) * lado + (x0 + x)) * 3 + c];
+    out[(y * w + x) * 3 + c] = Math.round(Math.max(0, Math.min(1, v)) * 255);
+  }
+  return {largura: w, altura: h, rgb: out};
+}
+
+/** PNG RGB 8 bits -> 320x320 float 0..1 (para Editar uma imagem gerada). */
+export function paraFloat(rgb: Uint8Array) { const f = new Float32Array(rgb.length); for (let i = 0; i < rgb.length; i++) f[i] = rgb[i] / 255; return f; }
