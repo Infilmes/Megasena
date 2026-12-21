@@ -23,7 +23,7 @@ jobs:
       - name: Baixar o .app montado
         run: |
           set -euo pipefail
-          run=$(tr -dc '0-9' < montagem/testar)
+          run=$(head -1 montagem/testar | tr -dc '0-9')
           git fetch -q --depth 1 origin "saida-$run-simulador"
           mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
           git --work-tree=. checkout FETCH_HEAD -- .
