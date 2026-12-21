@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "Abrir tela ${TELA} pelo Menu lateral"
+---
+# Abre a tela TELA pelo Menu lateral do Estúdio (rótulos de acessibilidade de studioNavigation.ts).
+- tapOn:
+    text: Menu lateral
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: ${TELA}
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: ${TELA}
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000

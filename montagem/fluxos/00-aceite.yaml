@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "00 Aceite dos termos na Conta"
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 00-estudio
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Conta
+# Caixa "☐ ..." (AccountStudio) e botão "Concordar e continuar". Se já aceito, aparece "Aceite local da versão vigente registrado." e os toques são pulados.
+- scrollUntilVisible:
+    element:
+      text: ☐.*
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- tapOn:
+    text: ☐.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Concordar e continuar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Concordar e continuar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 00-conta-aceite-registrado

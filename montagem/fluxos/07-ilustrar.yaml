@@ -1,0 +1,89 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "07 Ilustrar"
+---
+# "Gerar imagem" pede para baixar o motor (vários GB): o fluxo fotografa o pedido e toca "Agora não". Imagem de referência abre o seletor (fora).
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Ilustrar
+- takeScreenshot: 07-ilustrar-aberto
+- scrollUntilVisible:
+    element:
+      text: Descreva sua imagem
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Descreva sua imagem
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: um farol azul ao entardecer, estilo aquarela
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Cinemático
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Cinemático
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: '16:9'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: '16:9'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 07-ilustrar-estilo-e-proporcao
+- scrollUntilVisible:
+    element:
+      text: Gerar imagem
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Gerar imagem
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 07-ilustrar-gerar-pede-motor
+- tapOn:
+    text: Agora não
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Ajuda
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ajuda
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 07-ilustrar-ajuda
+- tapOn:
+    text: OK
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000

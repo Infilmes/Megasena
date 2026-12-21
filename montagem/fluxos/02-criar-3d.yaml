@@ -1,0 +1,309 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "02 Criar em 3D"
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Criar em 3D
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 02-3d-aberto
+# Hierarquia da cena: adicionar objetos (cubo e esfera) e selecionar.
+- scrollUntilVisible:
+    element:
+      text: \+ Adicionar objeto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+ Adicionar objeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Cubo
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Cubo
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-hierarquia-cubo-adicionado
+- scrollUntilVisible:
+    element:
+      text: \+ Adicionar objeto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+ Adicionar objeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Esfera
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Esfera
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-hierarquia-esfera-adicionada
+# Giro do viewport com o dedo e zoom.
+- swipe:
+    from:
+      text: Viewport 3D.*
+    direction: LEFT
+    duration: 500
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: \+
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-viewport-girado-zoom
+# Agrupar (aba Modelagem, objeto selecionado = a esfera recém-adicionada).
+- scrollUntilVisible:
+    element:
+      text: Modelagem
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Modelagem
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Criar grupo com este objeto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Criar grupo com este objeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-agrupado
+# Desfazer e refazer.
+- scrollUntilVisible:
+    element:
+      text: Desfazer
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Desfazer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-desfeito
+- tapOn:
+    text: Refazer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-refeito
+# Materiais: seleciona o cubo na hierarquia e muda cor e mapa de imagem.
+- scrollUntilVisible:
+    element:
+      text: Cubo .*
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Cubo .*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Materiais
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Materiais
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 'Cor #ff4444'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Cor #ff4444'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Capa do livro
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Capa do livro
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-materiais-cor-e-textura
+# Iluminação: cores da luz ambiente e da Luz Principal.
+- scrollUntilVisible:
+    element:
+      text: Iluminação
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Iluminação
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 'Cor da luz ambiente #ffd19a'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Cor da luz ambiente #ffd19a'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 'Cor da Luz Principal #9ec9ff'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Cor da Luz Principal #9ec9ff'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-iluminacao
+# Câmera: aba Cena, mirar no centro.
+- scrollUntilVisible:
+    element:
+      text: Câmera
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Câmera
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Mirar no centro
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Mirar no centro
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 02-3d-camera
+# Giro 360°: aba Animação.
+- scrollUntilVisible:
+    element:
+      text: Animação
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Animação
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Iniciar órbita 360°
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Iniciar órbita 360°
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 4000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 4000
+    optional: true
+- takeScreenshot: 02-3d-giro-360
+- scrollUntilVisible:
+    element:
+      text: Parar órbita
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Parar órbita
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 36 quadros
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 36 quadros
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Gravar órbita 360°
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Gravar órbita 360°
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 6000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 6000
+    optional: true
+- takeScreenshot: 02-3d-gravando-orbita-360
+- tapOn:
+    text: Interromper gravação
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000

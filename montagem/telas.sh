@@ -1,23 +1,65 @@
 #!/bin/bash
-# Um único fluxo Maestro por aparelho: aceita os termos na Conta (libera as telas de criação) e abre cada tela
-# principal pelo menu lateral (rótulos de acessibilidade reais), fotografando cada uma.
+# Grava em vídeo (simctl recordVideo) a execução dos fluxos Maestro de fluxos/: 00-aceite aceita os termos na Conta
+# e cada fluxo seguinte abre uma tela pelo "Menu lateral" e toca de verdade os controles dela, fotografando cada grupo.
+# Uso: telas.sh <udid> <bundle> <pasta-de-saída> [família]   (família padrão: nome do simulador, ex.: iPhone_16_Pro)
+# Saída: video-<família>.mp4, os PNGs, log-<fluxo>.txt e relato.txt (rc de cada fluxo).
 set -uo pipefail
-udid="$1"; bundle="$2"; out="$3"; mkdir -p "$out"; cd "$out"
-telas=("Leitor" "Reprodutor de áudio e vídeo" "Criar meu e-book" "Criar meu PDF Animado" "Ilustrar" "Criar em 3D" "Animar" "Vozes" "Conta")
-{
-printf 'appId: %s\n---\n' "$bundle"
-printf -- '- launchApp:\n    stopApp: true\n- waitForAnimationToEnd:\n    timeout: 10000\n- takeScreenshot: "00-Estudio"\n'
-printf -- '- tapOn:\n    text: "Menu lateral"\n    optional: true\n- tapOn:\n    text: "Conta"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000\n'
-printf -- '- scrollUntilVisible:\n    element: "☐.*"\n    timeout: 20000\n    optional: true\n- tapOn:\n    text: "☐.*"\n    optional: true\n'
-printf -- '- scrollUntilVisible:\n    element: "Concordar e continuar"\n    timeout: 10000\n    optional: true\n- tapOn:\n    text: "Concordar e continuar"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 5000\n- takeScreenshot: "00b-Conta-aceite"\n'
-i=0
-for t in "${telas[@]}"; do
-  i=$((i+1)); n=$(printf '%02d-%s' "$i" "$(echo "$t" | tr ' /' '__')")
-  printf -- '- launchApp:\n    stopApp: true\n- waitForAnimationToEnd:\n    timeout: 10000\n- tapOn:\n    text: "Menu lateral"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 3000\n- scrollUntilVisible:\n    element: "%s"\n    timeout: 6000\n    optional: true\n- tapOn:\n    text: "%s"\n    optional: true\n- waitForAnimationToEnd:\n    timeout: 10000\n- takeScreenshot: "%s"\n' "$t" "$t" "$n"
+udid="$1"; bundle="$2"; out="$3"
+raiz="$(pwd)"; aqui="$(cd "$(dirname "$0")" && pwd)"; fluxos="$aqui/fluxos"
+mkdir -p "$out"; out="$(cd "$out" && pwd)"; cd "$out"
+nome=$(xcrun simctl list devices | grep -F "$udid" | head -1 | sed -E 's/^[[:space:]]*(.*) \([0-9A-Fa-f-]{36}\).*/\1/')
+familia="${4:-$(printf '%s' "${nome:-simulador}" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')}"
+marca="$out/.inicio"; : > "$marca"; relato="$out/relato.txt"
+{ echo "aparelho: ${nome:-?} ($udid)"; echo "bundle: $bundle"; echo "início: $(date -u)"; } > "$relato"
+
+# Microfone liberado de antemão (os fluxos ainda tocam "Allow"/"Permitir" se o diálogo aparecer).
+xcrun simctl privacy "$udid" grant microphone "$bundle" >/dev/null 2>&1 || echo "aviso: não consegui liberar o microfone pelo simctl" >> "$relato"
+
+# Reprodutor: o seletor de arquivos do iOS não é automatizável, então coloca amostras na biblioteca do app
+# (Documents/pdfanimado-media-library-v1, formato de mediaLibrary.ts) só se ela ainda estiver vazia.
+semear_midia(){
+  local amostras="" d dados lib
+  for d in "${AMOSTRAS:-}" "$raiz/PDF-Animado/mobile-expo/midiaAmostras" "$aqui/../PDF-Animado/mobile-expo/midiaAmostras"; do
+    [ -n "$d" ] && [ -f "$d/rapido.mp4" ] && { amostras="$d"; break; }
+  done
+  [ -n "$amostras" ] || { echo "mídia: amostras não encontradas (defina AMOSTRAS)"; return; }
+  xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
+  dados=$(xcrun simctl get_app_container "$udid" "$bundle" data 2>/dev/null) || { echo "mídia: app não instalado"; return; }
+  lib="$dados/Documents/pdfanimado-media-library-v1"
+  if [ -f "$lib/slot-0.json" ] || [ -f "$lib/slot-1.json" ]; then echo "mídia: biblioteca já tinha itens (mantida)"; return; fi
+  mkdir -p "$lib"
+  local itens="" sep="" arq tipo rotulo id ext
+  for par in "rapido.mp4:video:amostra-video.mp4" "clip.mov:video:amostra-clipe.mov" "cbr.mp3:audio:amostra-audio.mp3"; do
+    IFS=: read -r arq tipo rotulo <<< "$par"; [ -f "$amostras/$arq" ] || continue
+    id=$(uuidgen | tr 'A-F' 'a-f'); ext="${arq##*.}"
+    cp "$amostras/$arq" "$lib/$id.$ext"
+    itens="$itens$sep{\"id\":\"$id\",\"name\":\"$rotulo\",\"kind\":\"$tipo\",\"file\":\"$id.$ext\"}"; sep=","
+  done
+  printf '{"version":1,"revision":1,"items":[%s]}' "$itens" > "$lib/slot-1.json"
+  echo "mídia: biblioteca semeada com amostras de $amostras"
+}
+semear_midia >> "$relato" 2>&1
+
+video="$out/video-$familia.mp4"
+xcrun simctl io "$udid" recordVideo --codec=h264 --force "$video" > "$out/gravacao.log" 2>&1 &
+grav=$!; sleep 3
+
+echo "--- fluxos" >> "$relato"
+for f in "$fluxos"/[0-9]*.yaml; do
+  n=$(basename "$f" .yaml)
+  MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 maestro --device "$udid" test -e APP_ID="$bundle" \
+    --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+  echo "$n rc=$rc" >> "$relato"
+  [ $rc -ne 0 ] && grep -E 'FAILED|Failed|Error|❌' "$out/log-$n.txt" | tail -3 | sed 's/^/    /' >> "$relato"
 done
-} > fluxo.yaml
-MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 maestro --device "$udid" test --test-output-dir "$out/maestro" fluxo.yaml > fluxo.log 2>&1; rc=$?
-find "$out/maestro" "$out" -maxdepth 4 -name '*.png' -newer fluxo.yaml ! -path "$out/[0-9]*" -exec cp {} "$out/" \; 2>/dev/null
-find . -maxdepth 1 -name '*.png' | sort > relato.txt; echo "maestro rc=$rc" >> relato.txt
-rm -rf "$out/maestro"
-cat relato.txt
+
+kill -INT "$grav" 2>/dev/null; wait "$grav" 2>/dev/null
+
+# takeScreenshot grava na pasta de artefatos (versões novas) ou na pasta atual/dos fluxos (antigas): junta tudo aqui.
+find "$out/maestro" "$fluxos" -name '*.png' -newer "$marca" -exec mv -f {} "$out/" \; 2>/dev/null
+rm -rf "$out/maestro" "$marca"
+echo "--- fotos" >> "$relato"; find "$out" -maxdepth 1 -name '*.png' -exec basename {} \; | sort >> "$relato"
+echo "--- vídeo" >> "$relato"
+if [ -s "$video" ]; then echo "$(basename "$video") $(du -h "$video" | cut -f1)" >> "$relato"; else echo "vídeo não gerado (ver gravacao.log)" >> "$relato"; fi
+echo "fim: $(date -u)" >> "$relato"
+cat "$relato"

@@ -1,0 +1,370 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "05 Animar"
+---
+# Rótulos lidos de AnimationStudio.tsx/TimelineStrip.tsx; outro agente está mexendo nesses arquivos, por isso tudo é opcional.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Animar
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: 05-animar-aberto
+- scrollUntilVisible:
+    element:
+      text: Novo projeto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Novo projeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 3000
+# Camadas: adicionar duas camadas de texto, renomear, travar/destravar, ordenar.
+- scrollUntilVisible:
+    element:
+      text: \+ Texto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+ Texto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Nome da camada
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Nome da camada
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 30
+- inputText: Fundo
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: \+ Texto
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+ Texto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Nome da camada
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Nome da camada
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 30
+- inputText: Título
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Texto da camada
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Texto da camada
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 30
+- inputText: Olá, PDF Animado
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 05-animar-camadas-adicionadas
+- scrollUntilVisible:
+    element:
+      text: Travar
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Travar
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-animar-camada-travada
+- tapOn:
+    text: Destravar
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Levar Título para trás
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-animar-camadas-ordenadas
+- tapOn:
+    text: Trazer Título para a frente
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Linha do tempo: duração, avançar quadros, selecionar a faixa.
+- scrollUntilVisible:
+    element:
+      text: Duração \+1 s
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Duração \+1 s
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Próximo quadro
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Próximo quadro
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Próximo quadro
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Próximo quadro
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Posição temporal .*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Posição temporal .*
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-animar-linha-do-tempo
+- scrollUntilVisible:
+    element:
+      text: Reiniciar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Reiniciar
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Predefinições de movimento.
+- scrollUntilVisible:
+    element:
+      text: Entrar pela esquerda
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Entrar pela esquerda
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-animar-predefinicao-entrar-pela-esquerda
+- tapOn:
+    text: Pulsar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Transformação e quadros-chave: Escala -> Inserir chave; Rotação -> Inserir chave.
+- scrollUntilVisible:
+    element:
+      text: Escala( ✓)?
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Escala( ✓)?
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Inserir chave
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Inserir chave
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Rotação( ✓)?
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Rotação( ✓)?
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Inserir chave
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Inserir chave
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-animar-transformacao-chaves
+# Curva de easing.
+- scrollUntilVisible:
+    element:
+      text: Suave \(ease in out\)
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Suave \(ease in out\)
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Aplicar na chave do cursor
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Aplicar na chave do cursor
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 05-animar-easing
+# IA Motion: pedido em português.
+- scrollUntilVisible:
+    element:
+      text: Pedido de movimento para a IA Motion
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Pedido de movimento para a IA Motion
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: entra pela esquerda girando e depois pulsa duas vezes
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Criar movimento
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Criar movimento
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 05-animar-ia-motion
+# Reproduzir a animação.
+- scrollUntilVisible:
+    element:
+      text: Reproduzir
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Reproduzir
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 4000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 4000
+    optional: true
+- takeScreenshot: 05-animar-reproduzindo
+- tapOn:
+    text: Pausar
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Desfazer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Refazer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Pré-visualizar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Pré-visualizar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- takeScreenshot: 05-animar-pre-visualizar
+- tapOn:
+    text: Fechar prévia
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000

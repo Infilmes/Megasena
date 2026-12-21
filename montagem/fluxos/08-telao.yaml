@@ -1,0 +1,164 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "08 Telão 3D"
+---
+# O Telão 3D não está no menu: abre por Criar em 3D -> aba Cena -> "Telão 3D (bicho que sai da tela)".
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Criar em 3D
+- waitForAnimationToEnd:
+    timeout: 6000
+- scrollUntilVisible:
+    element:
+      text: Cena
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Cena
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Telão 3D \(bicho que sai da tela\)
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Telão 3D \(bicho que sai da tela\)
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 08-telao-aberto
+- scrollUntilVisible:
+    element:
+      text: Dragão
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Dragão
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 08-telao-dragao
+- scrollUntilVisible:
+    element:
+      text: Pausar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Pausar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Continuar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 'Som: .*'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Som: .*'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: 'Giroscópio: .*'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Full HD 1080p
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Full HD 1080p
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 08-telao-controles
+- scrollUntilVisible:
+    element:
+      text: Exportar vídeo MP4
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Exportar vídeo MP4
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 6000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 6000
+    optional: true
+- takeScreenshot: 08-telao-exportando-mp4
+- tapOn:
+    text: Cancelar exportação
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Criar meu Telão 3D pela descrição.
+- scrollUntilVisible:
+    element:
+      text: 'Criar meu Telão 3D: descreva qualquer coisa ou escolha fotos'
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Criar meu Telão 3D: descreva qualquer coisa ou escolha fotos'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Descrição da cena
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Descrição da cena
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: um dragão saindo de dentro de um livro aberto
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Entender a descrição
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Entender a descrição
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 08-telao-criar-pela-descricao

@@ -1,0 +1,636 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "01 Criar meu PDF Animado"
+---
+- launchApp:
+    stopApp: true
+    permissions:
+      microphone: allow
+- waitForAnimationToEnd:
+    timeout: 10000
+# O seletor de arquivos do iOS não é automatizável: em vez de "Importar PDF", o PDF é criado pelo próprio app
+# (e-book -> Pré-visualizar -> "Transformar este e-book em PDF Animado"), que abre esta tela já com o PDF.
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Criar meu e-book
+- scrollUntilVisible:
+    element:
+      text: Pré-visualizar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Pré-visualizar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      text: Transformar este e-book em PDF Animado
+    timeout: 30000
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: Transformar este e-book em PDF Animado
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Transformar este e-book em PDF Animado
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- extendedWaitUntil:
+    visible:
+      text: Páginas \(.*\)
+    timeout: 40000
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-pdf-animado-pdf-importado
+# Páginas: miniaturas, ampliar a página.
+- tapOn:
+    text: Selecionar página 2
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-paginas-pagina-2
+- tapOn:
+    text: Selecionar página 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Ampliar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ampliar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-paginas-ampliada
+- tapOn:
+    text: Fechar ampliação
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Linha do tempo ▶: reproduz o PDF página a página.
+- scrollUntilVisible:
+    element:
+      text: Reproduzir o PDF página a página
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Reproduzir o PDF página a página
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 4000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 4000
+    optional: true
+- takeScreenshot: 01-pdf-animado-linha-do-tempo-tocando
+- tapOn:
+    text: Pausar reprodução do PDF
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-linha-do-tempo-pausada
+# As abas ficam numa fileira que rola para o lado (o nome do PDF é comprido): arrasta a fileira para a esquerda.
+- swipe:
+    from:
+      text: ebook.*\.pdf
+    direction: LEFT
+    duration: 500
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+# Efeitos por página: Zoom, Parallax, Revelar, Deslizar, Fade, Folhear 3D, velocidade.
+- scrollUntilVisible:
+    element:
+      text: Efeitos
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Efeitos
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Zoom
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Zoom
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1200 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-zoom
+- scrollUntilVisible:
+    element:
+      text: Parallax
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Parallax
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1200 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-parallax
+- scrollUntilVisible:
+    element:
+      text: Revelar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Revelar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1200 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-revelar
+- scrollUntilVisible:
+    element:
+      text: Deslizar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Deslizar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1200 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-deslizar
+- scrollUntilVisible:
+    element:
+      text: Fade
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Fade
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1200 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-fade
+- scrollUntilVisible:
+    element:
+      text: Folhear 3D
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Folhear 3D
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1200 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-folhear-3d
+- scrollUntilVisible:
+    element:
+      text: Lento
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Lento
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Ver efeito na página
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ver efeito na página
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1500 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1500
+    optional: true
+- takeScreenshot: 01-pdf-animado-efeito-velocidade-lento
+# Transições: mesmo efeito em todas as páginas.
+- scrollUntilVisible:
+    element:
+      text: Transições
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Transições
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Folhear 3D
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Folhear 3D
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-transicao-folhear-3d-todas
+- scrollUntilVisible:
+    element:
+      text: Fade
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Fade
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Ver transição na página .*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ver transição na página .*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 1500 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1500
+    optional: true
+- takeScreenshot: 01-pdf-animado-transicao-fade-todas
+# Áudio/Voz: "Adicionar áudio/vídeo MP4 à página" abrem o seletor de arquivos (não automatizável) e ficam de fora.
+# Gravação da própria voz: Minha voz -> Gravar, Pausar, Continuar, Parar, Ouvir, Salvar e anexar à página.
+- scrollUntilVisible:
+    element:
+      text: Ampliar
+    direction: UP
+    timeout: 8000
+    optional: true
+- swipe:
+    from:
+      text: Efeitos
+    direction: LEFT
+    duration: 500
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Áudio/Voz
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Áudio/Voz
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Minha voz
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Minha voz
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-audio-voz-minha-voz
+- scrollUntilVisible:
+    element:
+      text: Gravar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Gravar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Diálogo de permissão do iOS (microfone/fala): tenta os dois idiomas; não falha se não aparecer.
+- tapOn:
+    text: Allow|Permitir|OK
+    optional: true
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- takeScreenshot: 01-pdf-animado-voz-gravando
+- tapOn:
+    text: Pausar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-voz-pausado
+- tapOn:
+    text: Continuar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 2000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 2000
+    optional: true
+- tapOn:
+    text: Parar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Ouvir
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ouvir
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- takeScreenshot: 01-pdf-animado-voz-ouvindo
+- scrollUntilVisible:
+    element:
+      text: Salvar e anexar à página .*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Salvar e anexar à página .*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-pdf-animado-voz-anexada
+# Links interativos (botão da coluna direita) -> aba Configurações em modo links.
+- scrollUntilVisible:
+    element:
+      text: Links interativos
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Links interativos
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Texto do link
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Texto do link
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: Site do livro
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Endereço do link
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Endereço do link
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: https://pdfanimado.com.br
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Adicionar link
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Adicionar link
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-link-interativo-adicionado
+# Botões de navegação.
+- scrollUntilVisible:
+    element:
+      text: Botões
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Botões
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Texto do botão
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Texto do botão
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: Ir para o início
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Página para abrir
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Página para abrir
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: '1'
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Adicionar botão à página selecionada
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Adicionar botão à página selecionada
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-botao-adicionado
+- scrollUntilVisible:
+    element:
+      text: Editar botão
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Editar botão
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-botao-editando
+- tapOn:
+    text: Cancelar edição do botão
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Configurações (passo "4 Exportar"): título do PDF Animado.
+- scrollUntilVisible:
+    element:
+      text: 4 Exportar
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 4 Exportar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Título
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Título
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 80
+- inputText: Meu PDF Animado de teste
+- hideKeyboard
+- takeScreenshot: 01-pdf-animado-configuracoes
+- scrollUntilVisible:
+    element:
+      text: Salvar Projeto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Salvar Projeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 01-pdf-animado-projeto-salvo
+- scrollUntilVisible:
+    element:
+      text: Abrir projeto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Abrir projeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 01-pdf-animado-projetos-salvos
+- tapOn:
+    text: Fechar projetos
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Pré-visualizar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Pré-visualizar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: 01-pdf-animado-pre-visualizar
+- tapOn:
+    text: Voltar ao projeto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000

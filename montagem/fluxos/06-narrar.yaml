@@ -1,0 +1,175 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "06 Narrar com Minha voz e gravador"
+---
+# "Baixar vozes" (42 vozes, download grande) e "Escolher PDF" (seletor de arquivos) ficam de fora.
+- launchApp:
+    stopApp: true
+    permissions:
+      microphone: allow
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Narrar
+- takeScreenshot: 06-narrar-aberto
+- scrollUntilVisible:
+    element:
+      text: Texto para narrar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Texto para narrar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: Era uma vez uma casa no alto do morro.
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Velocidade 1\.15 vezes
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Velocidade 1\.15 vezes
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 06-narrar-texto-e-velocidade
+# Minha voz -> gravador: Gravar, Pausar, Continuar, Parar, Ouvir, Salvar.
+- scrollUntilVisible:
+    element:
+      text: Escolher Minha voz \(gravar a própria voz\)
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Escolher Minha voz \(gravar a própria voz\)
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 06-narrar-minha-voz
+- scrollUntilVisible:
+    element:
+      text: Gravar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Gravar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Diálogo de permissão do iOS (microfone/fala): tenta os dois idiomas; não falha se não aparecer.
+- tapOn:
+    text: Allow|Permitir|OK
+    optional: true
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- takeScreenshot: 06-narrar-gravando
+- tapOn:
+    text: Pausar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 06-narrar-pausado
+- tapOn:
+    text: Continuar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 2000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 2000
+    optional: true
+- takeScreenshot: 06-narrar-continuando
+- tapOn:
+    text: Parar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 06-narrar-parado
+- scrollUntilVisible:
+    element:
+      text: Ouvir
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ouvir
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- takeScreenshot: 06-narrar-ouvindo
+- tapOn:
+    text: Parar de ouvir
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Nome da gravação
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Nome da gravação
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 60
+- inputText: Teste da minha voz
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Salvar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Salvar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 06-narrar-gravacao-salva
+- scrollUntilVisible:
+    element:
+      text: Ouvir
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Ouvir
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 2000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 2000
+    optional: true
+- takeScreenshot: 06-narrar-ouvindo-gravacao-salva

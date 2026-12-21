@@ -1,0 +1,271 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "03 Criar meu e-book"
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Criar meu e-book
+- takeScreenshot: 03-ebook-aberto
+# Capítulos: adicionar, renomear, escrever texto, subir/descer.
+- scrollUntilVisible:
+    element:
+      text: Adicionar capítulo
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Adicionar capítulo
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-ebook-capitulo-adicionado
+- scrollUntilVisible:
+    element:
+      text: Nome do capítulo
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Nome do capítulo
+    index: 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- eraseText: 40
+- inputText: A Chegada
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Texto
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Texto
+    index: 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- inputText: Era uma vez uma casa no alto do morro. Este texto prova que o salvamento automático funciona.
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 2000
+- takeScreenshot: 03-ebook-capitulo-texto-digitado
+- scrollUntilVisible:
+    element:
+      text: Subir
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Subir
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-ebook-capitulo-subiu
+- tapOn:
+    text: Descer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-ebook-capitulo-desceu
+# Tipografia (Livro inteiro): letra, tamanho, cor dos títulos, cor do texto, justificar.
+- scrollUntilVisible:
+    element:
+      text: Tipografia
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Tipografia
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Sem serifa.*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Sem serifa.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: \+
+    rightOf:
+      text: Tamanho da letra do livro.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      text: Cor dos títulos .*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Cor dos títulos .*
+    index: 1
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 'Cor do texto do livro #000080'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Cor do texto do livro #000080'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Justificar o livro inteiro
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Justificar o livro inteiro
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-ebook-tipografia-livro-inteiro
+# Layout: margens e espaçamentos (botões + ao lado de cada valor).
+- scrollUntilVisible:
+    element:
+      text: Layout
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Layout
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Margens.*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+
+    rightOf:
+      text: Margens.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    text: \+
+    rightOf:
+      text: Margens.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: 03-ebook-layout-margens
+- scrollUntilVisible:
+    element:
+      text: Espaço entre linhas.*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+
+    rightOf:
+      text: Espaço entre linhas.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    text: \+
+    rightOf:
+      text: Espaço entre linhas.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: 03-ebook-layout-espaco-entre-linhas
+- scrollUntilVisible:
+    element:
+      text: Espaço entre parágrafos.*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: \+
+    rightOf:
+      text: Espaço entre parágrafos.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- tapOn:
+    text: \+
+    rightOf:
+      text: Espaço entre parágrafos.*
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 1500
+- takeScreenshot: 03-ebook-layout-espaco-entre-paragrafos
+# Salvamento automático: espera gravar e fotografa o aviso; fecha o app, reabre e fotografa o texto ainda lá.
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: Salvamento automático.*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- takeScreenshot: 03-ebook-salvamento-automatico
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Criar meu e-book
+- scrollUntilVisible:
+    element:
+      text: Editor
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Editor
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: .*A Chegada
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: .*A Chegada
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 03-ebook-reaberto-capitulo-continua
+- scrollUntilVisible:
+    element:
+      text: Era uma vez.*
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- takeScreenshot: 03-ebook-reaberto-texto-continua

@@ -1,0 +1,279 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "04 Reprodutor de áudio e vídeo"
+---
+# "Importar arquivos locais" abre o seletor do iOS (não automatizável). O telas.sh coloca amostras na biblioteca do app antes.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Reprodutor de áudio e vídeo
+- takeScreenshot: 04-reprodutor-aberto
+- scrollUntilVisible:
+    element:
+      text: .*amostra-video\.mp4
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: .*amostra-video\.mp4
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      text: Reproduzir
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Reproduzir
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# pausa de 3000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 3000
+    optional: true
+- takeScreenshot: 04-reprodutor-tocando-video
+- tapOn:
+    text: \+10 s
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: −10 s
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: Pausar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Legendas.
+- scrollUntilVisible:
+    element:
+      text: Legendas
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Legendas
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Gerar legenda pela fala
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Gerar legenda pela fala
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Diálogo de permissão do iOS (microfone/fala): tenta os dois idiomas; não falha se não aparecer.
+- tapOn:
+    text: Allow|Permitir|OK
+    optional: true
+# pausa de 5000 ms (espera um texto que não existe, sem falhar)
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 5000
+    optional: true
+- takeScreenshot: 04-reprodutor-legendas
+- scrollUntilVisible:
+    element:
+      text: Desativar legendas
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Desativar legendas
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Legendas
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Legendas
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Áudio: faixas de áudio do vídeo.
+- scrollUntilVisible:
+    element:
+      text: Áudio
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Áudio
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-faixas-de-audio
+- scrollUntilVisible:
+    element:
+      text: Áudio
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Áudio
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Velocidade.
+- scrollUntilVisible:
+    element:
+      text: Velocidade .*×
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Velocidade .*×
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: 1\.5×
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 1\.5×
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-velocidade-1-5
+- scrollUntilVisible:
+    element:
+      text: Velocidade .*×
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Velocidade .*×
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+# Repetir: desligado -> todas -> esta.
+- scrollUntilVisible:
+    element:
+      text: 'Repetir: desligado'
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: 'Repetir: desligado'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-repetir-todas
+- tapOn:
+    text: 'Repetir: todas'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-repetir-esta
+# Playlist: próximo/anterior, reordenar.
+- scrollUntilVisible:
+    element:
+      text: Playlist
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Playlist
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-playlist
+- scrollUntilVisible:
+    element:
+      text: Opções
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Opções
+    index: 0
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Descer
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Descer
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-playlist-reordenada
+- tapOn:
+    text: Fechar opções
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      text: Próximo
+    direction: UP
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Próximo
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 04-reprodutor-proximo
+- tapOn:
+    text: Anterior
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- waitForAnimationToEnd:
+    timeout: 4000
+# Volume: silenciar e voltar.
+- scrollUntilVisible:
+    element:
+      text: Silenciar
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- tapOn:
+    text: Silenciar
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 04-reprodutor-silenciado
+- tapOn:
+    text: Ativar som
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
