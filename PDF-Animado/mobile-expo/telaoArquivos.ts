@@ -14,7 +14,7 @@ export function gravarSomTelao(p: Personagem): string {
   const pasta = new Directory(Paths.document, 'telao-3d');
   pasta.create({idempotent: true, intermediates: true});
   const f = new File(pasta, 'som-' + p + '-v1.wav');
-  if (!f.exists || f.size < 1000) { if (f.exists) f.delete(); f.create(); f.write(somDoTelao(p)); }
+  if (!f.exists || f.size < 1000) { if (f.exists) f.delete(); f.create(); f.writeSync(somDoTelao(p)); }
   return f.uri;
 }
 
@@ -28,7 +28,7 @@ export async function exportarVideoTelao(c: TelaoController, p: Personagem, comS
       if (cancelado()) throw Error('Exportação cancelada.');
       const px = await c.capture(largura, altura, tempos[i]);
       const f = new File(pasta, 'q-' + String(i + 1).padStart(5, '0') + '.png');
-      f.create(); f.write(encodePNG(largura, altura, px));
+      f.create(); f.writeSync(encodePNG(largura, altura, px));
       quadros.push(f.uri);
       if (i % 10 === 0) aoProgredir('Desenhando os quadros: ' + (i + 1) + ' de ' + tempos.length);
     }

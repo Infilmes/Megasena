@@ -44,7 +44,7 @@ export async function abrirVoz(id: string, nucleos?: number): Promise<Voz> {
       const lista = frases(texto), arquivos: File[] = [];
       for (let i = 0; i < lista.length; i++) {
         const f = new File(saida, `fala-${Date.now()}-${i}.wav`);
-        f.create(); f.write(wav16(await sintetizar(lista[i]), taxa));
+        f.create(); f.writeSync(wav16(await sintetizar(lista[i]), taxa));
         arquivos.push(f); await aoFrase?.(f, i, lista.length);   // toca a frase enquanto a próxima é gerada
       }
       return arquivos;

@@ -9,8 +9,8 @@ const indice=()=>new File(pasta(),'indice.json');
 
 function gravarIndice(lista:readonly Gravacao[]){
  // Escreve num temporário e troca, para um corte no meio não apagar a lista.
- const tmp=new File(pasta(),'indice.tmp.json');if(tmp.exists)tmp.delete();tmp.create();tmp.write(escreverIndice(lista));
- const atual=indice();if(atual.exists)atual.delete();tmp.move(atual);
+ const tmp=new File(pasta(),'indice.tmp.json');if(tmp.exists)tmp.delete();tmp.create();tmp.writeSync(escreverIndice(lista));
+ const atual=indice();if(atual.exists)atual.delete();tmp.moveSync(atual);
 }
 
 /** Gravações salvas que ainda têm o arquivo no aparelho, mais recentes primeiro. */
@@ -28,7 +28,7 @@ export async function salvarGravacao(uriTemporaria:string,nome:string,sugerido:s
  const info=conferirGravacao(await origem.bytes());
  const id=Crypto.randomUUID(),nomeFinal=limparNome(nome,sugerido),arquivo=arquivoDaGravacao(nomeFinal,id,info.formato),destino=new File(pasta(),arquivo);
  if(destino.exists)throw Error('Já existe um arquivo com esse nome.');
- origem.copy(destino);if(destino.size!==info.bytes){try{destino.delete()}catch{}throw Error('Cópia da gravação incompleta.')}
+ origem.copySync(destino);if(destino.size!==info.bytes){try{destino.delete()}catch{}throw Error('Cópia da gravação incompleta.')}
  const g:Gravacao={id,nome:nomeFinal,arquivo,formato:info.formato,duracaoMs:info.duracaoMs,bytes:info.bytes,criadoEm:Date.now()};
  try{gravarIndice(acrescentarGravacao(listarGravacoes(),g))}catch(e){try{destino.delete()}catch{}throw e}
  try{origem.delete()}catch{/* o cache se limpa sozinho */}

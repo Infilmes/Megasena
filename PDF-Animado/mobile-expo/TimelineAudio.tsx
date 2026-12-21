@@ -26,7 +26,7 @@ export function GravarNarracaoAnimar({tempoMs,desligado,aoCriar}:{tempoMs:number
  async function usar(g:Gravacao){
   const origem=arquivoDe(g);if(!origem.exists)throw Error('O arquivo da gravação não está mais no aparelho.');
   const id=Crypto.randomUUID(),destino=new File(Paths.document,'animation-media-'+id+'.'+g.formato);
-  if(destino.exists)throw Error('Preserve o original.');origem.copy(destino);if(destino.size!==origem.size)throw Error('Cópia da gravação incompleta.');
+  if(destino.exists)throw Error('Preserve o original.');origem.copySync(destino);if(destino.size!==origem.size)throw Error('Cópia da gravação incompleta.');
   aoCriar(clipeAnimar(g,id,destino.uri,tempoMs));setAberto(false);
  }
  return <><Pressable accessibilityRole="button" accessibilityLabel="Gravar minha voz para a linha do tempo" disabled={desligado} onPress={()=>setAberto(true)} style={[a.botao,desligado&&{opacity:.4}]}><Text style={a.texto}>🎙 Gravar minha voz (narração)</Text></Pressable>

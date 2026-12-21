@@ -25,7 +25,7 @@ export default function AnimarTelao({layer,time,height,aspecto=9/16,exportando=f
  useEffect(()=>{if(!exportando||!pronto){setFoto(null);return}let vivo=true;let fim:()=>void=()=>{};const espera=new Promise<void>(r=>{fim=r});pendentes.add(espera);
   (async()=>{try{if(!pasta.current){pasta.current=new Directory(Paths.cache,'telao-quadros-'+layer.id);pasta.current.create({idempotent:true,intermediates:true})}
    const w=Math.round(h*aspecto/2)*2,hh=Math.round(h/2)*2,px=await c.current!.capture(w,hh,ms);if(!vivo)return;
-   const f=new File(pasta.current,'q-'+Math.round(ms)+'.png');if(f.exists)f.delete();f.create();f.write(encodePNG(w,hh,px));
+   const f=new File(pasta.current,'q-'+Math.round(ms)+'.png');if(f.exists)f.delete();f.create();f.writeSync(encodePNG(w,hh,px));
    aoCarregar.current=()=>{aoCarregar.current=null;fim()};setFoto(f.uri+'?v='+Math.round(ms))}catch(e){setErro(String(e));fim()}})();
   const t=setTimeout(fim,6000);return()=>{vivo=false;clearTimeout(t);fim();pendentes.delete(espera)}},[exportando,pronto,ms,h,aspecto,layer.id]);
  useEffect(()=>()=>{try{if(pasta.current?.exists)pasta.current.delete()}catch{/* cache */}},[]);

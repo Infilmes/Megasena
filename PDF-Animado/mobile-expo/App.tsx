@@ -20,7 +20,7 @@ import {studioDestination,type StudioRoute,type CreatorRoute} from './studioNavi
 import {avisar,ligarGuarda} from './studioNotifications';
 import {tituloDoArquivo} from './readerLibrary';
 // Avisos do sino gravados no aparelho (Documents/pdfanimado-avisos-v1/avisos.json).
-function guardaDeAvisos(){const dir=new Directory(Paths.document,'pdfanimado-avisos-v1');dir.create({idempotent:true,intermediates:true});const f=new File(dir,'avisos.json');return {ler:()=>f.exists?f.textSync():null,gravar:(t:string)=>{if(!f.exists)f.create();f.write(t)}}}
+function guardaDeAvisos(){const dir=new Directory(Paths.document,'pdfanimado-avisos-v1');dir.create({idempotent:true,intermediates:true});const f=new File(dir,'avisos.json');return {ler:()=>f.exists?f.textSync():null,gravar:(t:string)=>{if(!f.exists)f.create();f.writeSync(t)}}}
 export default function App(){
  const [preview,setPreview]=useState<CreatorPreview|null>(null);
  const [route,setRoute]=useState<StudioRoute>('studio');

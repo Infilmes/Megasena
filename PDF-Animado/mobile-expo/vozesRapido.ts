@@ -66,7 +66,7 @@ export async function instalarRapido(origem: string = origemConfigurada(), aoPro
     const temp = new File(dir, nome + '.baixando'); if (temp.exists) temp.delete();
     await File.downloadFileAsync(urlArquivo(origem, nome), temp, { idempotent: true });
     if (final.exists) final.delete();
-    temp.move(final);
+    temp.moveSync(final);
     if (!emPartes.has(nome)) await conferir(final, somas.get(nome)!);
   }
   for (const m of plano.montar) {
@@ -81,7 +81,7 @@ export async function instalarRapido(origem: string = origemConfigurada(), aoPro
     for (const p of partes) p.delete();
   }
   aoProgresso?.('Conferindo…', passo / total);
-  marca().write(JSON.stringify({ versao: VERSAO, somas: Object.fromEntries(somas), em: new Date().toISOString() }));
+  marca().writeSync(JSON.stringify({ versao: VERSAO, somas: Object.fromEntries(somas), em: new Date().toISOString() }));
   aoProgresso?.('Vozes instaladas.', 1);
 }
 
@@ -110,7 +110,7 @@ export function lerVozEscolhida(): number {
 export function guardarVozEscolhida(voz: number) {
   falanteDaVoz(voz);
   const dir = pasta(); if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  new File(dir, 'escolha.json').write(JSON.stringify({ voz }));
+  new File(dir, 'escolha.json').writeSync(JSON.stringify({ voz }));
 }
 
 function tocarAteOFim(player: AudioPlayer, uri: string, ativo: () => boolean): Promise<void> {
@@ -141,7 +141,7 @@ export function lerEmVozAlta(texto: string, voz: number, opc: { velocidade?: num
         opc.aoEstado?.(`Gerando frase ${i + 1} de ${lista.length}…`);
         const audio = await motor.frase(lista[i], falante, { velocidade: opc.velocidade, semente: i });
         if (!audio.length) return null;
-        const f = new File(saida, `fala-${marca}-${i}.wav`); f.create({ overwrite: true }); f.write(wav16(audio, motor.taxa)); feitos.push(f);
+        const f = new File(saida, `fala-${marca}-${i}.wav`); f.create({ overwrite: true }); f.writeSync(wav16(audio, motor.taxa)); feitos.push(f);
         return f;
       }, async (f, i) => { opc.aoEstado?.(`Lendo frase ${i + 1} de ${lista.length}`); await tocarAteOFim(player, f.uri, () => ativo); }, () => ativo);
     } finally {
@@ -165,7 +165,7 @@ export function ouvirAmostra(voz: number, aoEstado?: (msg: string) => void): Lei
       for (const [i, f] of frases(FRASE_AMOSTRA).entries()) { if (!ativo) return 0; pedacos.push(await motor.frase(f, falante, { semente: i })); }
       const junto = new Float32Array(pedacos.reduce((s, p) => s + p.length, 0)); let o = 0;
       for (const p of pedacos) { junto.set(p, o); o += p.length; }
-      arq.create({ overwrite: true }); arq.write(wav16(junto, motor.taxa));
+      arq.create({ overwrite: true }); arq.writeSync(wav16(junto, motor.taxa));
     }
     if (!ativo) return 0;
     await setAudioModeAsync({ playsInSilentMode: true });

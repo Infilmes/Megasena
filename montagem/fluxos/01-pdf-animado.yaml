@@ -15,6 +15,38 @@ name: "01 Criar meu PDF Animado"
     file: comum/abrir-tela.yaml
     env:
       TELA: Criar meu e-book
+# Rodada 50837896410: "Exportação recusada: Escreva título e conteúdo" (e-book novo vazio).
+# Caminho novo: preencher título (aba Configurações) e o texto do capítulo antes de Pré-visualizar.
+- scrollUntilVisible:
+    element:
+      text: Configurações
+    direction: RIGHT
+    timeout: 6000
+    optional: true
+- tapOn:
+    text: Configurações
+    optional: true
+- tapOn:
+    id: Título
+    optional: true
+- tapOn:
+    text: Título
+    index: 1
+    optional: true
+- inputText: Livro de teste
+- hideKeyboard:
+    optional: true
+- tapOn:
+    text: Editor
+    optional: true
+- tapOn:
+    text: Texto
+    index: 1
+    optional: true
+- inputText: Era uma vez uma casa no alto do morro.
+- hideKeyboard:
+    optional: true
+- takeScreenshot: 01-pdf-animado-ebook-preenchido
 - scrollUntilVisible:
     element:
       text: Pré-visualizar

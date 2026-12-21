@@ -20,7 +20,7 @@ async function montar(fotoUri:string,mapaUri:string):Promise<CamadasProntas>{
  if(!dir.exists)dir.create({intermediates:true,idempotent:true});
  const inteira=decodificarImagem(await f.bytes()),foto=recortar(inteira,recorteSeguro(inteira));
  const cena=montarCena(foto,lerMapaPng(await m.bytes()),{camadas:6,lado:900}),camadas:{uri:string;z:number}[]=[];
- cena.camadas.forEach((c,k)=>{const arq=new File(dir,`camada-${k}.png`);if(arq.exists)arq.delete();arq.create();arq.write(encodePNG(cena.width,cena.height,c.rgba,{opaque:k===0}));camadas.push({uri:arq.uri,z:c.z})});
- const r={width:cena.width,height:cena.height,camadas};if(meta.exists)meta.delete();meta.create();meta.write(JSON.stringify(r));return r;
+ cena.camadas.forEach((c,k)=>{const arq=new File(dir,`camada-${k}.png`);if(arq.exists)arq.delete();arq.create();arq.writeSync(encodePNG(cena.width,cena.height,c.rgba,{opaque:k===0}));camadas.push({uri:arq.uri,z:c.z})});
+ const r={width:cena.width,height:cena.height,camadas};if(meta.exists)meta.delete();meta.create();meta.writeSync(JSON.stringify(r));return r;
 }
 export function prepararCamadas(fotoUri:string,mapaUri:string){const k=fotoUri+'|'+mapaUri;let p=memoria.get(k);if(!p){p=montar(fotoUri,mapaUri);p.catch(()=>memoria.delete(k));memoria.set(k,p)}return p}

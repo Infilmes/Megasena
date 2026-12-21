@@ -71,7 +71,7 @@ export function narrar(texto: string, voz: number, opc: { velocidade?: number; o
         if (!ativo || !audio.length) return null;
         await gravador.acrescentar(audio); geradas++;
         if (!player) return null;
-        const f = new File(temp, `frase-${marca}-${i}.wav`); f.create({ overwrite: true }); f.write(wav16(audio, motor.taxa)); feitos.push(f);
+        const f = new File(temp, `frase-${marca}-${i}.wav`); f.create({ overwrite: true }); f.writeSync(wav16(audio, motor.taxa)); feitos.push(f);
         return f;
       }, async (f, i) => {
         if (!player) return;

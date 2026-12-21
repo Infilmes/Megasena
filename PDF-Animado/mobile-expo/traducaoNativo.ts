@@ -44,8 +44,8 @@ export async function baixarTradutor(avisar: (p: Progresso) => void) {
         const sha = await conferirSha(baixado, a.bytes, f => aviso(f, 'conferindo'), () => cancelar);
         if (sha !== a.sha256) throw Error(a.nome + ' não confere (SHA-256 diferente). Arquivo descartado.');
         if (final.exists) final.delete();
-        baixado.move(final);
-        const n = conferidos(); n[a.nome] = sha; const f = arquivo('conferidos.json'); if (!f.exists) f.create(); f.write(JSON.stringify(n));
+        baixado.moveSync(final);
+        const n = conferidos(); n[a.nome] = sha; const f = arquivo('conferidos.json'); if (!f.exists) f.create(); f.writeSync(JSON.stringify(n));
         ok = true; break;
       } catch (e) { atual = null; erro = e; try { if (parte.exists) parte.delete(); } catch { /* segue */ } }
     }

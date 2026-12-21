@@ -16,7 +16,7 @@ const BLOCO = 8 * 1024 * 1024;
 
 type Conferidos = Record<string, string>;
 function lerConferidos(): Conferidos { const f = arquivo('conferidos.json'); try { return f.exists ? JSON.parse(f.textSync()) : {}; } catch { return {}; } }
-function gravarConferidos(c: Conferidos) { const f = arquivo('conferidos.json'); if (!f.exists) f.create(); f.write(JSON.stringify(c)); }
+function gravarConferidos(c: Conferidos) { const f = arquivo('conferidos.json'); if (!f.exists) f.create(); f.writeSync(JSON.stringify(c)); }
 
 /** Arquivos já baixados e conferidos (pelo tamanho e pelo SHA-256 registrado quando foram conferidos). */
 export function arquivosProntos() {
@@ -81,7 +81,7 @@ async function baixarUm(a: ArquivoModelo, avisar: (feito: number, fase: Progress
       const sha = await conferirSha(baixado, a.bytes, f => avisar(f, 'conferindo'), () => cancelar);
       if (sha !== a.sha256) throw Error(a.nome + ' não confere (SHA-256 diferente). Arquivo descartado.');
       if (final.exists) final.delete();
-      baixado.move(final);
+      baixado.moveSync(final);
       const c = lerConferidos(); c[a.nome] = sha; gravarConferidos(c);
       return;
     } catch (e) {
@@ -113,11 +113,11 @@ export function lerFalhas(): RegistroFalhas {
   try {
     const f = falhas(), r: RegistroFalhas = f.exists ? JSON.parse(f.textSync()) : {falhas: 0};
     const m = marca();
-    if (m.exists) { const g = JSON.parse(m.textSync()); m.delete(); const n = {falhas: (r?.falhas ?? 0) + 1, ultimaParte: g.parte, em: g.em}; if (!f.exists) f.create(); f.write(JSON.stringify(n)); return n; }
+    if (m.exists) { const g = JSON.parse(m.textSync()); m.delete(); const n = {falhas: (r?.falhas ?? 0) + 1, ultimaParte: g.parte, em: g.em}; if (!f.exists) f.create(); f.writeSync(JSON.stringify(n)); return n; }
     return r;
   } catch { return {falhas: 0}; }
 }
-export function marcarParte(parte: string) { const m = marca(); if (!m.exists) m.create(); m.write(JSON.stringify({parte, em: new Date().toISOString()})); }
+export function marcarParte(parte: string) { const m = marca(); if (!m.exists) m.create(); m.writeSync(JSON.stringify({parte, em: new Date().toISOString()})); }
 export function terminouGeracao(ok: boolean) {
   const m = marca(); if (m.exists) m.delete();
   if (ok) { const f = falhas(); if (f.exists) f.delete(); }

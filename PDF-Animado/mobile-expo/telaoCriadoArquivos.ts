@@ -39,7 +39,7 @@ export function ferramentasDoAparelho(avisar: (t: string) => void, cancelado: ()
     },
     async profundidade(img: Imagem) {
       const f = new File(temporaria(), 'elemento-' + Date.now().toString(36) + '.png');
-      f.create(); f.write(encodePNG(img.width, img.height, img.data));
+      f.create(); f.writeSync(encodePNG(img.width, img.height, img.data));
       try { const r = await calcularProfundidade(f.uri, (_, t) => avisar(t)); return {width: r.profundidade.width, height: r.profundidade.height, normal: r.profundidade.normal}; }
       finally { try { f.delete(); } catch { /* cache */ } }
     },
@@ -54,8 +54,8 @@ export async function lerFotoDaGaleria(uri: string): Promise<Imagem> { return ca
 export function salvarCenaCriada(cena: CenaCriada, folha: Imagem): {folha: string; cena: string} {
   validarCenaCriada(cena);
   const id = 'criado-' + new Date().toISOString().replace(/[:.]/g, '-');
-  const fp = new File(pastaTelao(), id + '.png'); fp.create(); fp.write(encodePNG(folha.width, folha.height, folha.data, {opaque: false}));
-  const fc = new File(pastaTelao(), id + '.json'); fc.create(); fc.write(JSON.stringify(cena));
+  const fp = new File(pastaTelao(), id + '.png'); fp.create(); fp.writeSync(encodePNG(folha.width, folha.height, folha.data, {opaque: false}));
+  const fc = new File(pastaTelao(), id + '.json'); fc.create(); fc.writeSync(JSON.stringify(cena));
   return {folha: fp.uri, cena: fc.uri};
 }
 /** Lê a folha de imagens de uma camada (Animar, PDF) e confere com a cena. */
@@ -68,7 +68,7 @@ export async function lerFolha(uri: string, cena: CenaCriada): Promise<Imagem> {
 /** WAV da cena (um laço), em Documentos/telao-3d. */
 export function gravarSomCriado(cena: CenaCriada, nomeBase: string): string {
   const f = new File(pastaTelao(), nomeBase.replace(/\.png$/, '') + '-som.wav');
-  if (!f.exists) { f.create(); f.write(somDaCenaCriada(cena)); }
+  if (!f.exists) { f.create(); f.writeSync(somDaCenaCriada(cena)); }
   return f.uri;
 }
 
@@ -82,7 +82,7 @@ export async function exportarVideoCriado(c: TelaoController, cena: CenaCriada, 
       if (cancelado()) throw Error('Exportação cancelada.');
       const px = await c.capture(largura, altura, tempos[i]);
       const f = new File(pasta, 'q-' + String(i + 1).padStart(5, '0') + '.png');
-      f.create(); f.write(encodePNG(largura, altura, px));
+      f.create(); f.writeSync(encodePNG(largura, altura, px));
       quadros.push(f.uri);
       if (i % 10 === 0) aoProgredir('Desenhando os quadros: ' + (i + 1) + ' de ' + tempos.length);
     }

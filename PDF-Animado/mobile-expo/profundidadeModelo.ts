@@ -33,8 +33,8 @@ export async function instalarModelo(aoProgresso?:(f:number,texto:string)=>void)
   }catch(e){ultimo=e;if(temp.exists)temp.delete()}
  }
  if(ultimo)throw Error('Não foi possível baixar o modelo de profundidade: '+(ultimo instanceof Error?ultimo.message:String(ultimo))+' Confira a internet e tente de novo.');
- const final=arquivoModelo();if(final.exists)final.delete();temp.move(final);
- if(marca().exists)marca().delete();marca().create();marca().write(JSON.stringify({sha256:MODELO.sha256,revisao:MODELO.revisao,em:new Date().toISOString()}));
+ const final=arquivoModelo();if(final.exists)final.delete();temp.moveSync(final);
+ if(marca().exists)marca().delete();marca().create();marca().writeSync(JSON.stringify({sha256:MODELO.sha256,revisao:MODELO.revisao,em:new Date().toISOString()}));
  aoProgresso?.(1,'Modelo de profundidade instalado.');
 }
 
@@ -58,8 +58,8 @@ export async function calcularProfundidade(uri:string,aoProgresso?:(f:number,tex
  const dir=new Directory(Paths.document,'profundidade-'+fotoSha256.slice(0,16));if(!dir.exists)dir.create({idempotent:true});
  const dj=new File(dir,'depth.json'),png=new File(dir,'mapa.png');
  for(const f of [dj,png])if(f.exists)f.delete();
- dj.create();dj.write(depthJson(profundidade,fotoSha256));
- png.create();png.write(encodePNG(profundidade.width,profundidade.height,mapaEmCinza({width:profundidade.width,height:profundidade.height,data:profundidade.normal})));
+ dj.create();dj.writeSync(depthJson(profundidade,fotoSha256));
+ png.create();png.writeSync(encodePNG(profundidade.width,profundidade.height,mapaEmCinza({width:profundidade.width,height:profundidade.height,data:profundidade.normal})));
  aoProgresso?.(1,`Profundidade pronta em ${(ms/1000).toFixed(1)} s.`);
  return {recortada,foto,fotoSha256,profundidade,depthJsonUri:dj.uri,mapaPngUri:png.uri,ms};
 }

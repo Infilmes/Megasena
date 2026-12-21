@@ -30,7 +30,7 @@ function copiaComNome(a: ArquivoParaSair) {
   pasta.create({idempotent: true, intermediates: true});
   const destino = new File(pasta, nome);
   if (destino.exists) destino.delete();
-  origem.copy(destino);
+  origem.copySync(destino);
   if (!destino.exists || destino.size !== origem.size) throw Error('Cópia para compartilhar incompleta.');
   return destino;
 }

@@ -82,10 +82,10 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8);
       const corte = recortar(r.rgb, PIXELS, prop), dir = pastaResultados();
       const fq = new File(dir, id + '-quadrado.png'), fi = new File(dir, id + '.png');
-      fq.create(); fq.write(codificarPng(PIXELS, PIXELS, recortar(r.rgb, PIXELS, '1:1').rgb));
-      fi.create(); fi.write(codificarPng(corte.largura, corte.altura, corte.rgb));
+      fq.create(); fq.writeSync(codificarPng(PIXELS, PIXELS, recortar(r.rgb, PIXELS, '1:1').rgb));
+      fi.create(); fi.writeSync(codificarPng(corte.largura, corte.altura, corte.rgb));
       const img: ImagemGerada = {id, uri: fi.uri, nome: 'ilustracao-' + id.slice(0, 10) + '.png', largura: corte.largura, altura: corte.altura, pedido: texto, estilo: est, proporcao: prop, semente, passos, segundos: r.segundos, quadrado: fq.uri};
-      const meta = new File(dir, id + '.json'); meta.create(); meta.write(JSON.stringify(img));
+      const meta = new File(dir, id + '.json'); meta.create(); meta.writeSync(JSON.stringify(img));
       setResultados(l => [img, ...l.filter(x => x.id !== img.id)].slice(0, 4)); setSel(0); setAberto(img);
       setMensagem(r.cortadas ? 'A descrição era longa: as últimas ' + r.cortadas + ' partes não couberam.' : '');
       avisar({titulo: 'Ilustração pronta', texto: texto.slice(0, 80), tipo: 'sucesso'});

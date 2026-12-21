@@ -41,7 +41,7 @@ export type ReaderProps={preview?:CreatorPreview;onClosePreview?:()=>void;onNavi
 const pastaLeitor=()=>{const d=new Directory(Paths.document,'pdfanimado-leitor-v1');d.create({idempotent:true,intermediates:true});return d};
 const pastaSub=(nome:string)=>{const d=new Directory(pastaLeitor(),nome);d.create({idempotent:true,intermediates:true});return d};
 function lerTexto(nome:string){try{const f=new File(pastaLeitor(),nome);return f.exists?f.textSync():null}catch{return null}}
-function gravarTexto(nome:string,texto:string){const f=new File(pastaLeitor(),nome);if(!f.exists)f.create();f.write(texto)}
+function gravarTexto(nome:string,texto:string){const f=new File(pastaLeitor(),nome);if(!f.exists)f.create();f.writeSync(texto)}
 const digest=async(bytes:Uint8Array)=>Array.from(new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256,Uint8Array.from(bytes))),b=>b.toString(16).padStart(2,'0')).join('');
 async function identidadeDoArquivo(path:string){const f=new File('file://'+path.split('/').map(encodeURIComponent).join('/')),size=f.size;return readingIdentity(size,async(start,n)=>{const h=f.open();try{h.offset=start;return await h.readBytes(n)}finally{await h.close()}},digest)}
 /** Guarda uma cópia do PDF na biblioteca (o cache do sistema pode ser apagado) e a capa da 1ª página. */
