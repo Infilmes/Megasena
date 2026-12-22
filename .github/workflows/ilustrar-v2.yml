@@ -5,19 +5,39 @@ on:
 permissions:
   contents: write
 jobs:
-  sonda:
+  traducao:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q ai-edge-litert numpy huggingface_hub
-      - run: python sondar.py
-      - name: Gravar saída
+      - run: pip install -q huggingface_hub transformers sentencepiece torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir -p saida && python trad_comparar.py saida/traducao.json
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: |
-          mkdir /tmp/s && cp -r saida/. /tmp/s/ || true
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan ilustrar-v2-sonda && git rm -rqf . && cp -r /tmp/s/. . && echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > RUN.txt
-          git add -A && git commit -qm "sonda run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-v2-sonda
+        with: { name: traducao, path: saida }
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub
+      - run: python motor_teste.py saida
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: motor, path: saida }
+  juntar:
+    needs: [traducao, motor]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: r }
+      - run: |
+          cd r && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && find . -type f | sort
+          git init -q && git checkout -q -b ilustrar-v2-saida && git add . 
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-v2-saida
