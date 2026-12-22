@@ -1,0 +1,23 @@
+name: ilustrar-v2-estilos
+on:
+  push:
+    branches: [ilustrar-v2-estilos]
+permissions:
+  contents: write
+jobs:
+  estilos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub
+      - run: python estilos_teste.py saida
+      - name: Gravar
+        if: always()
+        run: |
+          mkdir -p /tmp/s && cp -r saida/. /tmp/s/ || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ilustrar-v2-estilos-saida && git rm -rqf . && cp -r /tmp/s/. . && echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > RUN.txt
+          git add -A && git commit -qm "estilos run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-v2-estilos-saida
