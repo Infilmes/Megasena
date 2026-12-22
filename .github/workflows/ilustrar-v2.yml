@@ -1,0 +1,23 @@
+name: ilustrar-v2
+on:
+  push:
+    branches: [ilustrar-v2]
+permissions:
+  contents: write
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q ai-edge-litert numpy huggingface_hub
+      - run: python sondar.py
+      - name: Gravar saída
+        if: always()
+        run: |
+          mkdir /tmp/s && cp -r saida/. /tmp/s/ || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ilustrar-v2-sonda && git rm -rqf . && cp -r /tmp/s/. . && echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > RUN.txt
+          git add -A && git commit -qm "sonda run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-v2-sonda
