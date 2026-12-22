@@ -40,7 +40,7 @@ import onnxruntime as ort
 from huggingface_hub import snapshot_download
 from transformers import MarianTokenizer
 t0 = time.time()
-TR = snapshot_download('EuMauricio80/pdfanimado-opus-mt-romance-en-onnx', revision='7011a41b',
+TR = snapshot_download('EuMauricio80/pdfanimado-opus-mt-romance-en-onnx', revision='7011a41b3198a2ae617ef441fe0cad39f7404c2f',
                        allow_patterns=['*.json', '*.spm', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_quantized.onnx'])
 tk = MarianTokenizer.from_pretrained(TR)
 cfg = json.load(open(Path(TR) / 'config.json'))
