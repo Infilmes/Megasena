@@ -7,17 +7,27 @@ permissions:
 jobs:
   traducao:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install -q huggingface_hub transformers sentencepiece "optimum[onnxruntime]" torch --extra-index-url https://download.pytorch.org/whl/cpu
-      - run: mkdir -p saida && python trad_comparar.py saida/traducao.json
+        with: { python-version: '3.11' }
+      - run: pip install -q "transformers==4.46.3" "optimum[exporters]==1.23.3" onnx onnxruntime sentencepiece huggingface_hub torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Converter tc-bible-big para ONNX e INT8
+        run: |
+          optimum-cli export onnx --model Helsinki-NLP/opus-mt-tc-bible-big-itc-deu_eng_fra_por_spa --task text2text-generation grande-fp32
+          mkdir -p grande && cp grande-fp32/*.json grande-fp32/*.spm grande/
+          python -c "
+          from onnxruntime.quantization import quantize_dynamic, QuantType
+          for n in ['encoder_model','decoder_model']: quantize_dynamic(f'grande-fp32/{n}.onnx', f'grande/{n}_quantized.onnx', weight_type=QuantType.QInt8)
+          "
+          ls -la grande
+      - run: python trad_onnx.py saida grande
       - name: Gravar
         if: always()
         run: |
           mkdir -p /tmp/s && cp -r saida/. /tmp/s/ || true
+          cd grande && for f in *.onnx; do split -b 90m -d $f /tmp/s/grande-$f.parte; done; cp *.json *.spm /tmp/s/ ; cd ..
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan ilustrar-v2-trad-saida && git rm -rqf . && cp -r /tmp/s/. . && echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > RUN.txt
           git add -A && git commit -qm "trad run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-v2-trad-saida
