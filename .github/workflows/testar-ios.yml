@@ -13,7 +13,56 @@ concurrency:
   cancel-in-progress: false
 jobs:
   simulador:
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      SAIDA: ${{ github.workspace }}/_saida
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir -p "$SAIDA"
+      - name: Baixar o .app montado
+        run: |
+          set -euo pipefail
+          run=$(head -1 montagem/testar | tr -dc '0-9')
+          git fetch -q --depth 1 origin "saida-$run-simulador"
+          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          git -C "$GITHUB_WORKSPACE" --work-tree="$RUNNER_TEMP/app" checkout FETCH_HEAD -- . && git -C "$GITHUB_WORKSPACE" reset -q
+          if ls pdf-animado-simulador.app.zip.parte-* >/dev/null 2>&1; then cat pdf-animado-simulador.app.zip.parte-* > pdf-animado-simulador.app.zip; fi
+          ditto -x -k pdf-animado-simulador.app.zip .
+          app="$(find . -maxdepth 1 -name '*.app' -print -quit)"; test -n "$app"
+          echo "APP=$RUNNER_TEMP/app/$app" >> "$GITHUB_ENV"
+          echo "montagem testada: $run" > "$SAIDA/origem.txt"
+      - name: Ferramenta de toque (Maestro)
+        run: |
+          export JAVA_HOME="${JAVA_HOME_17_arm64:-${JAVA_HOME_17_X64:-$JAVA_HOME}}"; echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
+      - name: Tocar as telas no iPhone simulado (com vídeo)
+        run: |
+          set -uo pipefail
+          bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          dev=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const a=Object.entries(JSON.parse(s).devices).filter(([k])=>k.includes(".iOS-")).flatMap(([,v])=>v).filter(v=>v.isAvailable&&v.name.startsWith("iPhone"));console.log(a[a.length-1].udid+" "+a[a.length-1].name)})')
+          udid=${dev%% *}; echo "iPhone: $dev" | tee -a "$SAIDA/aparelhos.txt"
+          xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$APP"
+          montagem/telas.sh "$udid" "$bundle" "$SAIDA/telas-iPhone" iPhone > "$SAIDA/telas-iPhone.log" 2>&1 || true
+          xcrun simctl spawn "$udid" log show --last 90m --predicate 'process == "PDFAnimado" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-iPhone.txt" 2>&1 || true
+          xcrun simctl shutdown "$udid" || true
+          v="$SAIDA/telas-iPhone/video-iPhone.mp4"
+          if [ -s "$v" ]; then
+            ffmpeg -v error -y -i "$v" -vf "scale=-2:960" -c:v libx264 -preset veryfast -crf 30 -an "$SAIDA/video-iPhone-leve.mp4" || true
+          fi
+          echo 'Simulador apenas: não é aparelho físico nem aprovação funcional.' > "$SAIDA/ESCOPO.txt"
+      - name: Gravar saída no ramo
+        if: always()
+        run: |
+          (cd "$SAIDA" && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} + > SHA256SUMS.txt) || true
+          montagem/publicar.sh teste
+  simulador-reserva:
+    needs: simulador
+    if: ${{ always() && needs.simulador.result != 'success' }}
+    runs-on: macos-15
     timeout-minutes: 180
     env:
       SAIDA: ${{ github.workspace }}/_saida
