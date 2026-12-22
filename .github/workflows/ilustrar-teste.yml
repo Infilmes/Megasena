@@ -1,0 +1,31 @@
+name: ilustrar-teste
+on:
+  push:
+    branches: [ilustrar-teste]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Ambiente
+        run: |
+          free -g; nproc; df -h .
+          pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub psutil sentencepiece transformers
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Gerar 3 imagens (um farol azul ao entardecer)
+        run: python gerar.py saida
+      - name: Gravar imagens no ramo ilustrar-teste-saida
+        if: always()
+        run: |
+          ls -la saida || exit 0
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir /tmp/s && cp -r saida/. /tmp/s/
+          git checkout --orphan ilustrar-teste-saida && git rm -rqf . && cp -r /tmp/s/. .
+          echo "run ${GITHUB_RUN_ID}, commit ${GITHUB_SHA}" > RUN.txt
+          git add -A && git commit -qm "Imagens geradas: run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-teste-saida
