@@ -44,6 +44,9 @@ video="$out/video-$familia.mp4"
 xcrun simctl io "$udid" recordVideo --codec=h264 --force "$video" > "$out/gravacao.log" 2>&1 &
 grav=$!; sleep 3
 
+# Aceite dos termos gravado direto nos Documentos do app (o toque na aba Conta falhou em 3 rodadas, conforme o aparelho).
+cont="$(xcrun simctl get_app_container "$udid" "$bundle" data 2>/dev/null || true)"
+if [ -n "$cont" ] && [ -s "$aqui/consentimento-teste.json" ]; then mkdir -p "$cont/Documents" && cp "$aqui/consentimento-teste.json" "$cont/Documents/pdfanimado-legal-consent.json" && echo "aceite: gravado nos Documentos do app" >> "$relato"; fi
 echo "--- fluxos" >> "$relato"
 for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
