@@ -2,7 +2,7 @@
 
 Mesmo modelo e mesma quantização que o app baixa (cópia EuMauricio80/pdfanimado-z-image-turbo-litert-int4,
 revisão fixa, SHA-256 conferido). Ordem das partes e cronograma iguais ao run.py de lightbyte.
-Pedido em português traduzido no próprio runner pelo Marian opus-mt-ROMANCE-en (Helsinki-NLP, Apache-2.0).
+Pedido em português traduzido no runner pelo Marian opus-mt-ROMANCE-en ONNX INT8 (os mesmos arquivos do app).
 Mede a memória de cada parte carregada uma de cada vez (como o app faz): RSS e USS (memória privada,
 o que mais se aproxima do limite de memória do iOS).
 """
@@ -34,13 +34,29 @@ for a in man['arquivos']:
     print(a['nome'], 'SHA-256 ok' if ok else 'DIFERENTE', flush=True)
     if not ok: sys.exit('arquivo não confere: ' + a['nome'])
 
-# 2) traduzir (português -> inglês) no próprio runner
-from transformers import MarianMTModel, MarianTokenizer
+# 2) traduzir (português -> inglês) no runner com os MESMOS arquivos ONNX INT8 que o app baixa
+#    (EuMauricio80/pdfanimado-opus-mt-romance-en-onnx, cópia de Xenova/opus-mt-ROMANCE-en), decodificação gulosa.
+import onnxruntime as ort
+from huggingface_hub import snapshot_download
+from transformers import MarianTokenizer
 t0 = time.time()
-tk = MarianTokenizer.from_pretrained('Helsinki-NLP/opus-mt-ROMANCE-en')
-mt = MarianMTModel.from_pretrained('Helsinki-NLP/opus-mt-ROMANCE-en')
-ingles = tk.decode(mt.generate(**tk([PEDIDO_PT], return_tensors='pt'), num_beams=4, max_new_tokens=64)[0], skip_special_tokens=True)
-del mt, tk; gc.collect()
+TR = snapshot_download('EuMauricio80/pdfanimado-opus-mt-romance-en-onnx', revision='7011a41b',
+                       allow_patterns=['*.json', '*.spm', 'onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_quantized.onnx'])
+tk = MarianTokenizer.from_pretrained(TR)
+cfg = json.load(open(Path(TR) / 'config.json'))
+enc = ort.InferenceSession(str(Path(TR) / 'onnx/encoder_model_quantized.onnx'))
+dec = ort.InferenceSession(str(Path(TR) / 'onnx/decoder_model_quantized.onnx'))
+x = tk([PEDIDO_PT], return_tensors='np')
+ids_, mask_ = x['input_ids'].astype(np.int64), x['attention_mask'].astype(np.int64)
+oculto = enc.run(None, {'input_ids': ids_, 'attention_mask': mask_})[0]
+saida_ids = [cfg['decoder_start_token_id']]
+for _ in range(64):
+    log_ = dec.run(None, {'input_ids': np.array([saida_ids], np.int64), 'encoder_attention_mask': mask_, 'encoder_hidden_states': oculto})[0]
+    logits = log_[0, -1]; logits[cfg['pad_token_id']] = -1e9
+    prox = int(logits.argmax()); saida_ids.append(prox)
+    if prox == cfg['eos_token_id']: break
+ingles = tk.decode(saida_ids, skip_special_tokens=True)
+del enc, dec; gc.collect()
 prompt = ingles.rstrip('. ') + '. ' + ESTILO
 print('tradução:', ingles, '| pedido final:', prompt, '| %.1fs' % (time.time() - t0), flush=True)
 

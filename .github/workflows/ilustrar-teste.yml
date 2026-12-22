@@ -16,8 +16,7 @@ jobs:
       - name: Ambiente
         run: |
           free -g; nproc; df -h .
-          pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub psutil sentencepiece transformers
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub psutil sentencepiece transformers onnxruntime
       - name: Gerar 3 imagens (um farol azul ao entardecer)
         run: python gerar.py saida
       - name: Gravar imagens no ramo ilustrar-teste-saida
