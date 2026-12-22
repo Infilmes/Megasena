@@ -15,26 +15,23 @@ name: "01 Criar meu PDF Animado"
     file: comum/abrir-tela.yaml
     env:
       TELA: Criar meu e-book
-# Rodada 50837896410: "Escreva título e conteúdo". Rodada 50889253090: a aba Configurações não aparece
-# na tela estreita, o preenchimento falhou. Caminho novo: campo "Título do livro" no painel Capa do Editor.
+# Rodadas 50837896410 e 50889253090 e 50916036670: o texto nunca entrou (toque por texto não focava o campo).
+# Caminho novo: campos com testID no app (campo-Título do livro, campo-texto-paragrafo), tocados por id.
 - tapOn:
-    text: Título do livro
-    index: 1
-    optional: true
+    id: "campo-Título do livro"
 - inputText: Livro de teste
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - scrollUntilVisible:
     element:
-      text: Texto
+      id: campo-texto-paragrafo
     direction: DOWN
-    timeout: 8000
-    optional: true
+    timeout: 10000
 - tapOn:
-    text: Texto
-    index: 1
-    optional: true
+    id: campo-texto-paragrafo
 - inputText: Era uma vez uma casa no alto do morro.
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - takeScreenshot: 01-pdf-animado-ebook-preenchido
 - scrollUntilVisible:
     element:
@@ -477,7 +474,8 @@ name: "01 Criar meu PDF Animado"
 - waitForAnimationToEnd:
     timeout: 3000
 - inputText: Site do livro
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000
 - scrollUntilVisible:
@@ -492,7 +490,8 @@ name: "01 Criar meu PDF Animado"
 - waitForAnimationToEnd:
     timeout: 3000
 - inputText: https://pdfanimado.com.br
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000
 - scrollUntilVisible:
@@ -531,7 +530,8 @@ name: "01 Criar meu PDF Animado"
 - waitForAnimationToEnd:
     timeout: 3000
 - inputText: Ir para o início
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000
 - scrollUntilVisible:
@@ -546,7 +546,8 @@ name: "01 Criar meu PDF Animado"
 - waitForAnimationToEnd:
     timeout: 3000
 - inputText: '1'
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - waitForAnimationToEnd:
     timeout: 2000
 - scrollUntilVisible:
@@ -603,7 +604,8 @@ name: "01 Criar meu PDF Animado"
     timeout: 3000
 - eraseText: 80
 - inputText: Meu PDF Animado de teste
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - takeScreenshot: 01-pdf-animado-configuracoes
 - scrollUntilVisible:
     element:

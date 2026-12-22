@@ -47,6 +47,7 @@ grav=$!; sleep 3
 echo "--- fluxos" >> "$relato"
 for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
+  if [ -s "$aqui/fluxos-filtro" ] && ! echo "$n" | grep -Eq "$(cat "$aqui/fluxos-filtro")"; then continue; fi
   MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 maestro --device "$udid" test -e APP_ID="$bundle" \
     --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
   echo "$n rc=$rc" >> "$relato"

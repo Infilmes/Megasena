@@ -43,7 +43,7 @@ jobs:
           app="$(find "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
           test -s "$app/main.jsbundle"
           bundle=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")
-          for family in iPhone iPad; do
+          for family in $(cat montagem/familias 2>/dev/null || echo iPhone iPad); do
             dev=$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",d=>s+=d);process.stdin.on("end",()=>{const a=Object.entries(JSON.parse(s).devices).filter(([k])=>k.includes(".iOS-")).flatMap(([,v])=>v).filter(v=>v.isAvailable&&v.name.startsWith(process.argv[1]));console.log(a[a.length-1].udid+" "+a[a.length-1].name)})' "$family")
             udid=${dev%% *}; echo "$family: $dev" | tee -a "$SAIDA/aparelhos.txt"
             xcrun simctl boot "$udid" || true; xcrun simctl bootstatus "$udid" -b
