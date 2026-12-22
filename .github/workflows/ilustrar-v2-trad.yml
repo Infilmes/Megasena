@@ -1,0 +1,23 @@
+name: ilustrar-v2-trad
+on:
+  push:
+    branches: [ilustrar-v2-trad]
+permissions:
+  contents: write
+jobs:
+  traducao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q huggingface_hub transformers sentencepiece "optimum[onnxruntime]" torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir -p saida && python trad_comparar.py saida/traducao.json
+      - name: Gravar
+        if: always()
+        run: |
+          mkdir -p /tmp/s && cp -r saida/. /tmp/s/ || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan ilustrar-v2-trad-saida && git rm -rqf . && cp -r /tmp/s/. . && echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > RUN.txt
+          git add -A && git commit -qm "trad run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-v2-trad-saida
