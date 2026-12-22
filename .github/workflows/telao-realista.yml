@@ -1,0 +1,24 @@
+name: telao-realista
+on:
+  push:
+    branches: [telao-realista]
+permissions:
+  contents: write
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub
+      - run: python gerar_realista.py saida
+      - name: Gravar no ramo telao-realista-saida
+        if: always()
+        run: |
+          cd saida || exit 0
+          echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt
+          git init -q && git checkout -q -b telao-realista-saida && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} telao-realista-saida
