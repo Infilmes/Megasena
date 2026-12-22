@@ -57,7 +57,12 @@ for _ in range(64):
     if prox == cfg['eos_token_id']: break
 ingles = tk.decode(saida_ids, skip_special_tokens=True)
 del enc, dec; gc.collect()
-prompt = ingles.rstrip('. ') + '. ' + ESTILO
+# Reforço do dicionário do app (traducaoPt.reforcar, calculado fora daqui para este pedido): termos importantes
+# do pedido que a tradução perdeu entram em inglês no fim. farol -> lighthouse, entardecer -> dusk.
+REFORCO = [('lighthouse', 'farol'), ('dusk', 'entardecer')]
+faltando = [en for en, pt in REFORCO if pt in PEDIDO_PT and en not in ingles.lower()]
+reforcado = ingles.rstrip('. ') + ('. ' + ', '.join(faltando) if faltando else '')
+prompt = reforcado.rstrip('. ') + '. ' + ESTILO
 print('tradução:', ingles, '| pedido final:', prompt, '| %.1fs' % (time.time() - t0), flush=True)
 
 # 3) gerar (cópia do run.py, com medição de memória por parte)
