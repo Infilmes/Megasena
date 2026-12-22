@@ -20,7 +20,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/s && cp -r saida/. /tmp/s/ || true
-          cd grande && for f in *.onnx; do split -b 90m -d $f /tmp/s/grande-$f.parte; done; cp *.json *.spm /tmp/s/ ; cd ..
+          (cd grande && for f in *.onnx; do split -b 90m -d $f /tmp/s/grande-$f.parte; done; cp *.json *.spm /tmp/s/) || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan ilustrar-v2-trad-saida && git rm -rqf . && cp -r /tmp/s/. . && echo "run ${GITHUB_RUN_ID} ${GITHUB_SHA}" > RUN.txt
           git add -A && git commit -qm "trad run ${GITHUB_RUN_ID}" && git push -f origin ilustrar-v2-trad-saida
