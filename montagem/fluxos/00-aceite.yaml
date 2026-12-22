@@ -10,9 +10,20 @@ name: "00 Aceite dos termos na Conta"
 - takeScreenshot: 00-estudio
 # O "Conta" do Menu lateral não abriu na rodada 50827392492 (o toque caiu atrás da janela do menu).
 # Caminho novo: a aba "Conta" da barra inferior do Estúdio, com o menu fechado.
+# Rodada 50993027993: o toque pelo texto "Conta" não abriu a aba (as telas de criar caíram na Conta).
+# Caminho novo: toque pela posição da aba Conta na barra inferior, conferindo que a tela Conta abriu.
 - tapOn:
-    text: Conta
-    index: 0
+    point: "82%,90%"
+- waitForAnimationToEnd:
+    timeout: 4000
+- runFlow:
+    when:
+      notVisible: "Plano Criador"
+    commands:
+      - tapOn:
+          text: Conta
+          index: 1
+          optional: true
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: 00-conta-aberta
