@@ -20,8 +20,11 @@ name: "01 Criar meu PDF Animado"
 - tapOn:
     id: "campo-Título do livro"
 - inputText: Livro de teste
-- hideKeyboard:
-    optional: true
+# Rodada 51004569846: o teclado ficou aberto (Hide Keyboard WARNED) e o toque no campo Texto caiu no teclado.
+# Caminho novo: Enter (o campo de uma linha fecha o teclado ao enviar).
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 2000
 - scrollUntilVisible:
     element:
       id: campo-texto-paragrafo
