@@ -39,7 +39,7 @@ export default function SceneStudio({onBack,onDepth,onTelao,activeScreen=true}:{
  const pendentes=naoLidos(avisos);
  useEffect(()=>assinarAvisos(setAvisos),[]);
  // Pedido digitado no Estúdio para o 3D chega aqui uma vez.
- useEffect(()=>{const p=retirarPedido('spatial');if(p){setPedido(p.trim().slice(0,2000));setStatus('Pedido do Estúdio recebido. Crie no Telão 3D ou transforme em texto 3D.')}},[]);
+ useEffect(()=>{const p=retirarPedido('spatial');if(p){setPedido(p.trim().slice(0,2000));setStatus(onTelao?'Pedido do Estúdio recebido. Crie no Telão 3D ou transforme em texto 3D.':'Pedido do Estúdio recebido. Transforme em texto 3D.')}},[]);
  function abrirAba(name:SceneTab){setTab(name);setTimeout(()=>rolagem.current?.scrollTo({y:Math.max(0,painelY.current-12),animated:true}),80)}
  function escolherFerramenta(f:Ferramenta3D){setTool(f);setHandMode(false);setStatus(f==='selecionar'?'Selecionar: toque num objeto. Arrastar gira a vista.':NOME_FERRAMENTA[f]+': toque no objeto e arraste no viewport.'+(selectedRef.current?'':' Escolha um objeto primeiro.'))}
  const active=draft.objects.find(o=>o.id===selected);

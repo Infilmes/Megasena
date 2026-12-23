@@ -36,6 +36,16 @@ import {lerPreferencias,passo,podeMudar,rotulo,coresDoTema,PADRAO_LEITOR,type Pr
 import {sentidoFolhear,usarFolhear,quadroFolhear,duracaoFolhear} from './pageFlip';
 import {estaInstalado,lerEmVozAlta,lerVozEscolhida,type Leitura} from './vozesRapido';
 import {avisar} from './studioNotifications';
+import Svg,{Path,Circle,Rect} from 'react-native-svg';
+import {PDFDocument} from 'pdf-lib';
+import AssinarDedo from './AssinarDedo';
+import PosicionarAssinatura,{BotoesTamanho,retanguloPagina} from './PosicionarAssinatura';
+import {assinarPdf,dataBrasil,proporcao,limitarLugar,type Lugar,type Traco} from './documentoPdf';
+import {escanearParaPdf,gravarAssinado} from './escanearDocumento';
+import {compartilharArquivo} from './compartilhar';
+
+/** Ícone de máquina fotográfica do botão Escanear. */
+function IconeCamera({cor}:{cor:string}){return <Svg width={46} height={38} viewBox="0 0 46 38"><Rect x={2} y={8} width={42} height={28} rx={6} fill="none" stroke={cor} strokeWidth={3}/><Path d="M14 8 L18 2 H28 L32 8" fill="none" stroke={cor} strokeWidth={3} strokeLinejoin="round"/><Circle cx={23} cy={22} r={8} fill="none" stroke={cor} strokeWidth={3}/><Circle cx={37} cy={14} r={1.8} fill={cor}/></Svg>}
 
 export type ReaderProps={preview?:CreatorPreview;onClosePreview?:()=>void;onNavigate:(route:StudioRoute)=>void;onMedia:()=>void;onEbook:()=>void;onAnimation:()=>void;onVoices:()=>void;onAccount:()=>void;onAnimatedPDF:()=>void;onSpatial:()=>void;initialPDF:string|null;onConsumedPDF:()=>void};
 
@@ -101,6 +111,33 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
   finally{importing.current=false;if(alive.current)setBusy(false)}
  }
  const nomeImportado=useRef<string|null>(null);
+
+ // Escanear documento e assinar com o dedo
+ const [assinarAberto,setAssinarAberto]=useState(false),[tracos,setTracos]=useState<Traco[]|null>(null),[lugar,setLugar]=useState<Lugar>({pagina:0,x:0.5,y:0.72,largura:0.35});
+ const [areaPapel,setAreaPapel]=useState({w:300,h:400}),[aspecto,setAspecto]=useState(1.414),[ultimoAssinado,setUltimoAssinado]=useState<string|null>(null);
+ const bytesAtuais=useRef<Uint8Array|null>(null);
+ async function escanear(){
+  if(importing.current)return;importing.current=true;setBusy(true);
+  try{const uri=await escanearParaPdf();if(uri&&alive.current){nomeImportado.current=tituloDoArquivo(uri);irPara.current=null;setStatus('Documento escaneado e salvo em PDF.');await openDocument(uri)}}
+  catch(e){if(alive.current)setStatus('Escanear: '+(e instanceof Error?e.message:String(e)))}
+  finally{importing.current=false;if(alive.current)setBusy(false)}
+ }
+ async function prepararAssinatura(t:Traco[]){
+  setAssinarAberto(false);if(!path)return;
+  try{const b=await new File(path.startsWith('file:')?path:'file://'+path).bytes();const doc=await PDFDocument.load(b);const pg=doc.getPage(page);
+   if(pg.getRotation().angle%180!==0)throw Error('esta página está girada; a assinatura ainda não pode ser posta nela.');
+   const {width,height}=pg.getSize();bytesAtuais.current=b;const asp=height/width;setAspecto(asp);
+   const l={pagina:page,x:0.5,y:0.72,largura:0.35};const r=retanguloPagina(areaPapel,asp);setLugar(limitarLugar(l,l.largura*r.w*proporcao(t)/r.h));setTracos(t);
+   setStatus('Arraste a assinatura até o lugar certo e toque em Assinar aqui.')}
+  catch(e){setStatus('Assinar: '+(e instanceof Error?e.message:String(e)))}
+ }
+ async function carimbar(){
+  if(!tracos||!bytesAtuais.current||!path)return;setBusy(true);
+  try{const out=await assinarPdf(bytesAtuais.current,tracos,lugar,dataBrasil());const uri=gravarAssinado(nomeImportado.current??tituloDoArquivo(path),out);
+   setTracos(null);bytesAtuais.current=null;setUltimoAssinado(uri);nomeImportado.current=tituloDoArquivo(uri);irPara.current=lugar.pagina;await openDocument(uri);setStatus('PDF assinado salvo. O original não foi alterado.')}
+  catch(e){setStatus('Assinar: '+(e instanceof Error?e.message:String(e)))}
+  finally{if(alive.current)setBusy(false)}
+ }
  useEffect(()=>{if(!initialPDF||importing.current)return;importing.current=true;setBusy(true);onConsumedPDF();irPara.current=null;nomeImportado.current=null;void openDocument(initialPDF).finally(()=>{importing.current=false;if(alive.current)setBusy(false)})},[initialPDF]);
  async function listen(track:Track){if(!pub||!verified)return;resetNarration();const token=++revision.current;const current=()=>alive.current&&token===revision.current;setPreparing(true);try{const sequence=contiguousNarration(tracks[0]??[],track);const uris=await prepareNarration(sequence,t=>localAudioFile(pub,t),current);if(!uris||!current())return;for(const uri of uris)audio.add({uri});setAudioPages(sequence);aplicarVelocidade(prefs.velocidade);audio.play();setStatus(track.voiceName+' | narração local contínua')}catch(e){if(current()){audio.clear();setAudioPages([]);setStatus(e instanceof Error?e.message:'Falha de áudio.')}}finally{if(current())setPreparing(false)}}
  function acceptPage(next:number,total:number){
@@ -159,19 +196,22 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
   {button('Criar meu PDF Animado',()=>{pauseNarration();onAnimatedPDF()})}
   {button('Criar meu e-book',()=>{pauseNarration();onEbook()})}
   {button('Reprodutor de áudio e vídeo',()=>{pauseNarration();onMedia()})}
+  <Pressable testID="escanear-documento" accessibilityRole="button" accessibilityLabel="Escanear documento. Tire uma foto para escanear." disabled={busy} onPress={()=>void escanear()} style={[s.scan,{backgroundColor:cores.painel},busy&&s.disabled]}><IconeCamera cor={cores.titulo}/><Text style={[s.scanText,{color:cores.texto,fontSize:16*k}]}>Tire uma foto para escanear</Text></Pressable>
   <View style={s.row}>{button(busy?'Verificando…':'Abrir PDF local',()=>void importPDF(),busy)}{button('Biblioteca ('+biblioteca.length+')',()=>setLibraryOpen(true))}</View></>}
   {!source&&!preview&&biblioteca.length>0&&<ScrollView horizontal style={s.shelf} contentContainerStyle={s.shelfContent}>{biblioteca.slice(0,12).map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Abrir '+item.titulo+', '+descricaoLivro(item)} onPress={()=>void abrirDaBiblioteca(item)} style={[s.book,{backgroundColor:cores.painel}]}>{item.capa?<Image source={{uri:item.capa}} style={s.cover} resizeMode="cover"/>:<View style={[s.cover,s.noCover]}><Text style={s.noCoverText}>PDF</Text></View>}<Text numberOfLines={2} style={[s.bookTitle,{color:cores.texto,fontSize:13*k}]}>{item.titulo}</Text><Text style={[s.bookPage,{color:cores.texto,fontSize:11*k}]}>{descricaoLivro(item)}</Text></Pressable>)}</ScrollView>}
   {source&&<><Text style={sub}>{pub?.manifest.reviewOnly?'REVISÃO PRIVADA · NÃO LIBERADO':pub?.manifest.title||'PDF'}</Text>
    <Text style={sub}>{count?'Página '+(page+1)+' de '+count:'Abrindo páginas…'}</Text>
-   <Animated.View style={[s.paper,{backgroundColor:cores.papel},flipDir!==0&&{opacity:v(q.opacidade,1),transform:[{perspective:1200},{translateX:v(q.deslocX,0)},{rotateY:giro}]}]}><PageEffectSurface visitKey={viewGeneration+":"+page} effect={efeitoProprio}><PdfView key={viewGeneration} ref={viewer} style={s.pdf} source={source} horizontal enablePaging fitPolicy="page"
+   <Animated.View onLayout={e=>setAreaPapel({w:e.nativeEvent.layout.width,h:e.nativeEvent.layout.height})} style={[s.paper,{backgroundColor:cores.papel},flipDir!==0&&{opacity:v(q.opacidade,1),transform:[{perspective:1200},{translateX:v(q.deslocX,0)},{rotateY:giro}]}]}><PageEffectSurface visitKey={viewGeneration+":"+page} effect={efeitoProprio}><PdfView key={viewGeneration} ref={viewer} style={s.pdf} source={source} horizontal enablePaging fitPolicy="page"
     onLoad={({pageCount})=>{if(documentRevision.current!==viewGeneration)return;try{const start=preview?previewStart(preview,pageCount):0;pendingStart.current=start||null;if(start)viewer.current?.goToPage(start);else acceptPage(0,pageCount)}catch(e){setStatus(String(e));setVerified(false)}}}
     onPageChange={({page:next,pageCount})=>{if(documentRevision.current!==viewGeneration)return;if(pendingStart.current!==null&&next!==pendingStart.current)return;pendingStart.current=null;acceptPage(next,pageCount)}}
-    onError={error=>{if(documentRevision.current===viewGeneration){resetNarration();setVerified(false);setStatus(error.message)}}}/>{pub&&verified&&<TextoAnimadoSobre itens={textosDaPagina((pub.manifest as {pageTextAnimations?:unknown}).pageTextAnimations,count,page)} visita={viewGeneration+':'+page}/>}</PageEffectSurface>{flipDir!==0&&!reduced&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.flipShade,{opacity:v(q.sombra,0)}]}/>}</Animated.View>
+    onError={error=>{if(documentRevision.current===viewGeneration){resetNarration();setVerified(false);setStatus(error.message)}}}/>{pub&&verified&&<TextoAnimadoSobre itens={textosDaPagina((pub.manifest as {pageTextAnimations?:unknown}).pageTextAnimations,count,page)} visita={viewGeneration+':'+page}/>}</PageEffectSurface>{tracos&&<PosicionarAssinatura tracos={tracos} area={areaPapel} aspecto={aspecto} pagina={lugar.pagina} lugar={lugar} onLugar={setLugar}/>}{flipDir!==0&&!reduced&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.flipShade,{opacity:v(q.sombra,0)}]}/>}</Animated.View>
    <View style={s.row}>{button('Anterior',()=>viewer.current?.goToPage(page-1),!verified||page===0)}{button('Próxima',()=>viewer.current?.goToPage(page+1),!verified||page+1>=count)}</View>
    {!preview&&verified&&path&&count>0&&<ReaderCheckpoint key={viewGeneration} path={path} count={count} page={page} onGo={p=>viewer.current?.goToPage(p)}/>}
    <View style={s.row}>{button(preparing?'Verificando áudio…':'Ouvir a partir desta página',()=>{if(currentTrack)void listen(currentTrack)},!currentTrack||preparing)}{button('Pausar',pauseNarration,!preparing&&!audioPages.length)}{button('Continuar narração',()=>audio.play(),preparing||!audioPages.length||audioStatus.playing)}</View>
    {verified&&!currentTrack&&<View style={s.row}>{lendo?button('Parar leitura em voz alta',pararLeitura):button('Ler em voz alta',()=>{resetNarration();void lerEmVoz(page)})}</View>}
    {audioPages[audioStatus.currentIndex]&&<Text style={sub}>Narração: {audioPages[audioStatus.currentIndex].voiceName} · página {audioPages[audioStatus.currentIndex].pageIndex+1}</Text>}
+   {tracos?<View style={s.row}><BotoesTamanho lugar={lugar} onLugar={setLugar} alturaFracao={l=>{const r=retanguloPagina(areaPapel,aspecto);return l.largura*r.w*proporcao(tracos)/r.h}}/>{button(busy?'Assinando…':'Assinar aqui',()=>void carimbar(),busy)}{button('Cancelar assinatura',()=>{setTracos(null);bytesAtuais.current=null})}</View>
+   :verified&&path&&<View style={s.row}>{button('Assinar com o dedo',()=>{pauseNarration();setAssinarAberto(true)})}{ultimoAssinado&&button('Compartilhar PDF assinado',()=>void compartilharArquivo({uri:ultimoAssinado,nome:tituloDoArquivo(ultimoAssinado)+'.pdf'}).catch(e=>setStatus(String(e))))}</View>}
    {verified&&button('Notas e marcadores',()=>setNotesOpen(true))}
    {pub&&verified&&actionsForPage(pub.manifest.pageActions,count,page).map(action=><React.Fragment key={action.id}>{button(action.label,()=>viewer.current?.goToPage(action.destinationPage))}</React.Fragment>)}
    {pub&&verified&&pageLinksFor(pub.manifest.pageLinks,count,page).map(link=><React.Fragment key={link.id}>{button(link.label,()=>Alert.alert('Abrir endereço externo?',link.url,[{text:'Cancelar',style:'cancel'},{text:'Abrir',onPress:()=>{void Linking.openURL(link.url).catch(e=>setStatus(String(e)))}}]))}</React.Fragment>)}
@@ -181,6 +221,7 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
   </>}
   <Text accessibilityLiveRegion="polite" style={sub}>{status}</Text>
  </View>{art&&<NativeDepthOverlay asset={art} onPresented={()=>{if(art.page===page)seen.current.mark(art.page)}} onClose={()=>setArt(null)} onError={message=>{setArt(null);setStatus('3D indisponível: '+message)}}/>}{notesOpen&&verified&&path&&<ReaderNotes key={viewGeneration} path={path} count={count} page={page} onGo={p=>viewer.current?.goToPage(p)} onClose={()=>setNotesOpen(false)}/>}<StudioDrawer visible={drawerOpen} onClose={()=>setDrawerOpen(false)} onNavigate={next=>{setDrawerOpen(false);if(next!=='reader')pauseNarration();onNavigate(next)}}/>
+ <AssinarDedo visivel={assinarAberto} onFechar={()=>setAssinarAberto(false)} onPronto={t=>void prepararAssinatura(t)}/>
  <Modal visible={prefsOpen} transparent animationType={reduced?'fade':'slide'} onRequestClose={()=>setPrefsOpen(false)}><View style={s.scrim}><SafeAreaView accessibilityViewIsModal style={[s.sheet,{backgroundColor:cores.painel}]}><ScrollView contentContainerStyle={s.sheetBody}>
   <Text accessibilityRole="header" style={[s.sheetTitle,{color:cores.titulo,fontSize:22*k}]}>Preferências de leitura</Text>
   {ajuste('Tamanho da letra','letra')}
@@ -199,6 +240,7 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
  </SafeAreaView>
 }
 const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{flex:1,padding:20,gap:14},title:{color:'#33d6ba',fontSize:30,fontWeight:'700'},subtitle:{color:'#c0cddd',fontSize:14},paper:{flex:1,backgroundColor:'#fffdf6',borderRadius:14,overflow:'hidden'},pdf:{flex:1},row:{flexDirection:'row',gap:12,flexWrap:'wrap',alignItems:'center'},button:{backgroundColor:'#16645e',padding:12,borderRadius:14},disabled:{opacity:0.4},buttonText:{color:'white',fontSize:15,fontWeight:'600'},
+ scan:{flexDirection:'row',alignItems:'center',gap:14,padding:14,borderRadius:16},scanText:{fontWeight:'700',flexShrink:1},
  flipShade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'#000'},
  shelf:{flexGrow:0},shelfContent:{gap:12,paddingVertical:4},book:{width:120,borderRadius:12,padding:8,gap:4},cover:{width:104,height:140,borderRadius:8,backgroundColor:'#fffdf6'},noCover:{alignItems:'center',justifyContent:'center'},noCoverText:{color:'#16645e',fontWeight:'800',fontSize:20},bookTitle:{fontWeight:'700'},bookPage:{opacity:0.85},
  scrim:{flex:1,backgroundColor:'rgba(0,0,0,0.5)',justifyContent:'flex-end'},sheet:{maxHeight:'85%',borderTopLeftRadius:22,borderTopRightRadius:22},sheetBody:{padding:20,gap:14},sheetTitle:{fontWeight:'800'},prefLabel:{flexShrink:1,minWidth:160},

@@ -20,6 +20,7 @@ import {retirarImagem} from './ilustrarEntrega';
 import {avisar,avisosAtuais,assinarAvisos,lerTodos,naoLidos,type Aviso} from './studioNotifications';
 import {NotificationsPanel} from './StudioHome';
 import TelaoCriar from './TelaoCriar';
+import {TELAO_ATIVO} from './recursos';
 import {validateCover} from './bookCover';
 import {depthMotions} from './timelineModel';
 import {ease as easeDe,migrarPosicao,animationExample,blank,validate,pose,properties,put,removeKey,reorder,duplicate,resize,edit,curve,splitAt,setDuration,stepFrame,timecode,settingsOf,fpsOptions,aspects,effectTypes,layerKind,type Settings,type EffectType,type Timeline,type Property,type Easing,type Curve,type Layer} from './timelineModel';
@@ -174,7 +175,7 @@ export default function AnimationStudio({onBack,onUse}:{onBack:()=>void;onUse:(t
     <View style={[s.linha,{gap:d(10),paddingHorizontal:d(6)}]}><Image source={P.camadas} resizeMode="contain" style={{width:d(42),height:d(42),minWidth:12,minHeight:12}}/><Text style={[s.titulo,{fontSize:fs(27,13),flex:1}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}>Camadas</Text><Pressable testID="animar-camadas-mais" accessibilityRole="button" accessibilityLabel="Adicionar camada" onPress={()=>setMenuAdd(true)} hitSlop={12} style={({pressed})=>[s.redondo,{width:toque(52,28),height:toque(52,28),borderRadius:toque(26,14)},pressed&&s.apertado]}><Icone src={P.mais} n={30}/></Pressable></View>
     {lista.map(linhaCamada)}
     {(t.media??[]).map(linhaMidia)}
-    {lista.length===0&&!t.media?.length&&<Text style={[s.sub,{fontSize:fs(20,11),padding:d(8)}]}>Toque no + para criar a primeira camada: texto, imagem, efeitos, Livro 3D ou Telão 3D.</Text>}
+    {lista.length===0&&!t.media?.length&&<Text style={[s.sub,{fontSize:fs(20,11),padding:d(8)}]}>Toque no + para criar a primeira camada: texto, imagem, efeitos ou Livro 3D.</Text>}
     {lista.length>1&&<Text style={[s.sub,{fontSize:fs(17,10),paddingHorizontal:d(6)}]}>Topo da lista = na frente. Segure ⋮⋮ e arraste para mudar a ordem.</Text>}
    </Vidro>
    <Vidro estilo={{flex:.655,padding:d(10),gap:d(12)}}>
@@ -341,8 +342,9 @@ export default function AnimationStudio({onBack,onUse}:{onBack:()=>void;onUse:(t
   {addItem('+ Imagem',P.imagemIc,()=>void pick(),'animar-add-imagem')}
   {addItem('+ Efeitos',P.faixaEfeitos,()=>addEffect(),'animar-add-efeitos')}
   {addItem('+ Livro 3D',P.faixaLivro,()=>void addBook(),'animar-add-livro')}
-  {addItem('+ Telão 3D (descrever)',P.ia,()=>{setPlaying(false);setTelaoAberto(true)},'animar-add-telao')}
-  <Text style={[s.sub,{fontSize:13,marginTop:4}]}>No Telão 3D você descreve qualquer coisa (um peixe, cachorros pulando, macarrão escorrendo da tela) e o aparelho cria a cena 3D que sai da tela.</Text>
+  {TELAO_ATIVO&&addItem('+ Telão 3D (descrever)',P.ia,()=>{setPlaying(false);setTelaoAberto(true)},'animar-add-telao')}
+  {TELAO_ATIVO&&<Text style={[s.sub,{fontSize:13,marginTop:4}]}>No Telão 3D você descreve qualquer coisa (um peixe, cachorros pulando, macarrão escorrendo da tela) e o aparelho cria a cena 3D que sai da tela.</Text>}
+  <Pressable testID="animar-menu-fechar" accessibilityRole="button" accessibilityLabel="Fechar" onPress={()=>setMenuAdd(false)} style={{alignSelf:'flex-end',paddingVertical:10,paddingHorizontal:18,marginTop:6,borderRadius:16,backgroundColor:'#e8f4f6'}}><Text style={{fontSize:15,fontWeight:'700',color:'#0f7f86'}}>Fechar</Text></Pressable>
  </View></Pressable></Modal>
  <Modal visible={telaoAberto} animationType="slide" onRequestClose={()=>setTelaoAberto(false)}>{telaoAberto&&<TelaoCriar onBack={()=>setTelaoAberto(false)} onAnimar={receberTelao}/>}</Modal>
  <TimelineAudio clips={previewTimeline.media??[]} time={time} playing={playing}/>

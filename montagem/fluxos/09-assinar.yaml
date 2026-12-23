@@ -1,0 +1,58 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "Escanear (botão) e assinar com o dedo"
+---
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Leitor
+- extendedWaitUntil:
+    visible: "Tire uma foto para escanear"
+    timeout: 15000
+- takeScreenshot: 09a-leitor-escanear
+- tapOn:
+    text: "Abrir Contrato de teste.*"
+- extendedWaitUntil:
+    visible: "PDF convencional aberto localmente."
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      text: "Assinar com o dedo"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Assinar com o dedo"
+- extendedWaitUntil:
+    visible: "Utilize o dedo.*"
+    timeout: 8000
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 09b-demonstracao
+- swipe:
+    start: "20%, 58%"
+    end: "80%, 66%"
+    duration: 900
+- swipe:
+    start: "30%, 70%"
+    end: "70%, 52%"
+    duration: 700
+- takeScreenshot: 09c-assinatura-feita
+- tapOn:
+    id: assinatura-continuar
+- extendedWaitUntil:
+    visible: "Arraste a assinatura.*"
+    timeout: 15000
+- tapOn:
+    id: assinatura-maior
+- takeScreenshot: 09d-posicionar
+- tapOn: "Assinar aqui"
+- extendedWaitUntil:
+    visible: "Compartilhar PDF assinado"
+    timeout: 30000
+- takeScreenshot: 09e-pdf-assinado
+- tapOn: "Assinar com o dedo"
+- extendedWaitUntil:
+    visible: "Usar minha assinatura guardada"
+    timeout: 8000
+- tapOn:
+    id: assinatura-cancelar

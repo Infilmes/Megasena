@@ -70,6 +70,20 @@ grav=$!; sleep 3
 # Aceite dos termos gravado direto nos Documentos do app (o toque na aba Conta falhou em 3 rodadas, conforme o aparelho).
 cont="$(xcrun simctl get_app_container "$udid" "$bundle" data 2>/dev/null || true)"
 if [ -n "$cont" ] && [ -s "$aqui/consentimento-teste.json" ]; then mkdir -p "$cont/Documents" && cp "$aqui/consentimento-teste.json" "$cont/Documents/pdfanimado-legal-consent.json" && echo "aceite: gravado nos Documentos do app" >> "$relato"; fi
+# Leitor: PDF fictício na biblioteca do app (o seletor de arquivos do iOS não é automatizável) para o teste de assinatura.
+if [ -n "$cont" ] && [ -s "$aqui/contrato-teste.pdf" ]; then
+  mkdir -p "$cont/Documents/pdfanimado-leitor-v1" && cp "$aqui/contrato-teste.pdf" "$cont/Documents/pdfanimado-leitor-v1/contrato-teste.pdf"
+  python3 - "$cont/Documents/pdfanimado-leitor-v1" <<'PY' && echo "leitor: contrato de teste na biblioteca" >> "$relato"
+import json,os,sys,hashlib,datetime
+d=sys.argv[1];pdf=os.path.join(d,'contrato-teste.pdf');bib=os.path.join(d,'biblioteca.json')
+try: lista=json.load(open(bib)).get('livros',[])
+except Exception: lista=[]
+i=hashlib.sha256(open(pdf,'rb').read()).hexdigest()
+lista=[x for x in lista if x.get('id')!=i]
+lista.insert(0,{'id':i,'titulo':'Contrato de teste','arquivo':'file://'+pdf,'capa':None,'paginas':1,'ultimaPagina':0,'abertoEm':datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.000Z')})
+json.dump({'versao':1,'livros':lista},open(bib,'w'))
+PY
+fi
 echo "--- fluxos" >> "$relato"
 for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
