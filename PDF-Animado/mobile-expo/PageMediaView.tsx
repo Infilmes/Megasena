@@ -27,4 +27,4 @@ export default function NativePageMedia({publication,page}:{publication:Publicat
  {selected?.kind==='audio'&&button(audioStatus.playing?'Pausar áudio':'Continuar áudio',()=>{if(audioStatus.playing)audio.pause();else audio.play()})}
  {(selected||busy)&&button('Fechar mídia',close)}<Text accessibilityLiveRegion="polite" style={s.text}>{status}</Text></View>
 }
-const s=StyleSheet.create({root:{gap:6},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{backgroundColor:'#16645e',padding:9,borderRadius:10},text:{color:'white',fontSize:14},video:{width:'100%',height:150,backgroundColor:'#000'}});
+const s=StyleSheet.create({root:{gap:6},row:{flexDirection:'row',flexWrap:'wrap',gap:6},button:{backgroundColor:'#007c83',padding:9,borderRadius:10},text:{color:'white',fontSize:14},video:{width:'100%',height:150,backgroundColor:'#000'}});

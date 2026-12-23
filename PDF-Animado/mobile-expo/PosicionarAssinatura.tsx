@@ -32,5 +32,5 @@ export function BotoesTamanho({lugar,onLugar,alturaFracao}:{lugar:Lugar;onLugar:
  const b=(t:string,a:()=>void,id:string)=><Pressable testID={id} accessibilityRole="button" accessibilityLabel={t} onPress={a} style={s.botao}><Text style={s.botaoTexto}>{t}</Text></Pressable>;
  return <>{b('Assinatura menor',()=>muda(0.85),'assinatura-menor')}{b('Assinatura maior',()=>muda(1.18),'assinatura-maior')}</>;
 }
-const s=StyleSheet.create({pagina:{position:'absolute',borderWidth:1,borderColor:'rgba(22,100,94,0.45)'},caixa:{position:'absolute',borderWidth:1.5,borderStyle:'dashed',borderColor:'#16645e',backgroundColor:'rgba(255,255,255,0.15)',justifyContent:'center'},
- botao:{backgroundColor:'#16645e',padding:12,borderRadius:14},botaoTexto:{color:'white',fontSize:15,fontWeight:'600'}});
+const s=StyleSheet.create({pagina:{position:'absolute',borderWidth:1,borderColor:'rgba(22,100,94,0.45)'},caixa:{position:'absolute',borderWidth:1.5,borderStyle:'dashed',borderColor:'#007c83',backgroundColor:'rgba(255,255,255,0.15)',justifyContent:'center'},
+ botao:{backgroundColor:'#007c83',padding:12,borderRadius:14},botaoTexto:{color:'white',fontSize:15,fontWeight:'600'}});

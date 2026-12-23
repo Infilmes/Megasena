@@ -65,6 +65,6 @@ export default function AssinarDedo({visivel,onFechar,onPronto}:Props){
  </SafeAreaView></Modal>;
 }
 const s=StyleSheet.create({raiz:{flex:1,backgroundColor:'#eef3f7',padding:18,gap:12},titulo:{fontSize:26,fontWeight:'800',color:'#0b3b3a'},instrucao:{fontSize:17,color:'#1d2b3a'},
- demo:{height:110,backgroundColor:'#fff',borderRadius:16,paddingHorizontal:10},area:{flex:1,minHeight:200,backgroundColor:'#fff',borderRadius:18,borderWidth:1.5,borderColor:'#16645e',overflow:'hidden'},
+ demo:{height:110,backgroundColor:'#fff',borderRadius:16,paddingHorizontal:10},area:{flex:1,minHeight:200,backgroundColor:'#fff',borderRadius:18,borderWidth:1.5,borderColor:'#007c83',overflow:'hidden'},
  marca:{position:'absolute',left:20,bottom:'26%',fontSize:18,color:'#9aa8b6'},aviso:{fontSize:16,color:'#8a1c1c',fontWeight:'600'},linha:{flexDirection:'row',flexWrap:'wrap',gap:10},
- botao:{paddingVertical:12,paddingHorizontal:14,borderRadius:14,backgroundColor:'#dfe9ef'},botaoForte:{backgroundColor:'#16645e'},botaoTexto:{fontSize:16,fontWeight:'700',color:'#0b3b3a'}});
+ botao:{paddingVertical:12,paddingHorizontal:14,borderRadius:14,backgroundColor:'#dfe9ef'},botaoForte:{backgroundColor:'#007c83'},botaoTexto:{fontSize:16,fontWeight:'700',color:'#0b3b3a'}});

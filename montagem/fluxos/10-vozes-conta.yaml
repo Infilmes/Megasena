@@ -1,0 +1,24 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "10 Vozes e Conta (fotos do visual)"
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Leitor
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 10-leitor
+- tapOn: "Vozes"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 10-vozes
+- tapOn: "Conta"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 10-conta

@@ -14,4 +14,4 @@ export default function ReaderCheckpoint({path,count,page,onGo}:{path:string;cou
  useEffect(()=>{if(observed.current===page)return;observed.current=page;persist(page)},[page]);
  return <View style={s.row}>{record&&record.pageIndex!==page?<Pressable accessibilityRole="button" accessibilityLabel={'Continuar leitura na página '+(record.pageIndex+1)} style={s.button} onPress={()=>onGo(record.pageIndex)}><Text style={s.text}>Continuar na página {record.pageIndex+1}</Text></Pressable>:ready&&<Pressable accessibilityRole="button" style={s.button} onPress={()=>persist(page)}><Text style={s.text}>{record?'Posição local salva':'Salvar posição de leitura'}</Text></Pressable>}{message!==''&&<Text accessibilityLiveRegion="polite" style={s.text}>{message}</Text>}</View>
 }
-const s=StyleSheet.create({row:{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'},button:{backgroundColor:'#16645e',padding:8,borderRadius:12},text:{color:'#fff',fontSize:14}});
+const s=StyleSheet.create({row:{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'},button:{backgroundColor:'#007c83',padding:8,borderRadius:12},text:{color:'#fff',fontSize:14}});

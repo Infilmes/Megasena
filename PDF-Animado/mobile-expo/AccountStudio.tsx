@@ -1,5 +1,7 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,StyleSheet,FlatList,Platform} from 'react-native';
+import {Brand,BottomNavigation} from './ApprovedGlass';
+import type {StudioRoute} from './studioNavigation';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import {File,Paths} from 'expo-file-system';
 import {legalData} from './creatorLegalData';
@@ -15,7 +17,7 @@ function consentimentoGravado(){try{const f=consentFile();return f.exists&&valid
 /** Libera os estúdios de criação: aceite dos documentos vigentes + acesso ao Plano Criador (liberado enquanto a loja estiver desativada). */
 export function currentCreatorConsent(){if(!consentimentoGravado())return false;try{return acessoAtual().criador}catch{return true}}
 type Vista={tipo:'inicio'}|{tipo:'documento';id:string}|{tipo:'licencas'}|{tipo:'licenca';item:ItemLicenca};
-export default function AccountStudio({onBack,onAccepted}:{onBack:()=>void;onAccepted:()=>void}){
+export default function AccountStudio({onBack,onAccepted,onNavigate}:{onBack:()=>void;onAccepted:()=>void;onNavigate?:(r:StudioRoute)=>void}){
  const [accepted,setAccepted]=useState(consentimentoGravado),[checked,setChecked]=useState(false),[vista,setVista]=useState<Vista>({tipo:'inicio'}),[message,setMessage]=useState('');
  const [sessao,setSessao]=useState<Sessao|null>(sessaoAtual),[apple,setApple]=useState(false),[acesso,setAcesso]=useState<Acesso>(acessoAtual),[produtos,setProdutos]=useState<ProdutoLoja[]>([]),[ocupado,setOcupado]=useState(false),[busca,setBusca]=useState('');
  const erro=(e:unknown)=>setMessage(e instanceof Error?e.message:String(e));
@@ -41,6 +43,7 @@ export default function AccountStudio({onBack,onAccepted}:{onBack:()=>void;onAcc
  const doc=vista.tipo==='documento'?legalData.docs.find(d=>d.id===vista.id):undefined;
  if(doc)return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.body}>{button('Voltar aos documentos',()=>setVista({tipo:'inicio'}))}<Text style={s.title}>{doc.title}</Text><Text selectable style={s.white}>{doc.body}</Text></ScrollView></SafeAreaView>;
  return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.body}>
+ <Brand compact/>
  {button('Voltar',onBack)}
  <Text style={s.title}>Conta</Text>
  <View style={s.panel}><Text style={s.subtitle}>Entrar</Text>
@@ -61,6 +64,6 @@ export default function AccountStudio({onBack,onAccepted}:{onBack:()=>void;onAcc
  <Pressable accessibilityRole="button" onPress={()=>setVista({tipo:'licencas'})} style={s.button}><Text style={s.white}>Licenças de terceiros</Text><Text style={s.muted}>Bibliotecas de código aberto, vozes (Rápido TTS), fonte Poppins e modelos de IA usados no app.</Text></Pressable>
  {accepted?<Text style={s.white}>Aceite local da versão vigente registrado.</Text>:<><Pressable accessibilityRole="checkbox" accessibilityState={{checked}} onPress={()=>setChecked(v=>!v)} style={s.panel}><Text style={s.white}>{checked?'☑':'☐'} {legalData.consent}</Text></Pressable>{button('Concordar e continuar',save,!checked)}</>}
  <Text accessibilityLiveRegion="polite" style={s.muted}>{message}</Text>
- </ScrollView></SafeAreaView>
+ </ScrollView>{onNavigate&&<BottomNavigation active="account" onNavigate={onNavigate}/>}</SafeAreaView>
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{padding:20,gap:12},title:{fontSize:24,color:'#33d6ba',fontWeight:'700'},subtitle:{fontSize:20,color:'#33d6ba',fontWeight:'700'},white:{color:'#fff',fontSize:16,lineHeight:24},muted:{color:'#c0cddd',fontSize:14},button:{backgroundColor:'#16645e',padding:14,borderRadius:16},panel:{backgroundColor:'#102b40',padding:16,borderRadius:18,gap:8},item:{backgroundColor:'#102b40',padding:12,borderRadius:12},input:{backgroundColor:'#fff',padding:12,borderRadius:12,color:'#07192c',fontSize:16},mono:{color:'#fff',fontSize:13,lineHeight:19,fontFamily:Platform.select({ios:'Menlo',default:'monospace'})}});
+const s=StyleSheet.create({root:{flex:1,backgroundColor:'#dceef5'},body:{padding:20,gap:12},title:{fontSize:24,color:'#007c83',fontWeight:'700'},subtitle:{fontSize:20,color:'#007c83',fontWeight:'700'},white:{color:'#082438',fontSize:16,lineHeight:24},muted:{color:'#3d5566',fontSize:14},button:{backgroundColor:'rgba(255,255,255,0.88)',padding:14,borderRadius:22,borderWidth:1,borderColor:'#ffffff',shadowColor:'#2b7d8c',shadowOpacity:0.15,shadowRadius:8,elevation:2},panel:{backgroundColor:'rgba(255,255,255,0.78)',borderWidth:1,borderColor:'#ffffff',padding:16,borderRadius:18,gap:8},item:{backgroundColor:'rgba(255,255,255,0.78)',borderWidth:1,borderColor:'#ffffff',padding:12,borderRadius:12},input:{backgroundColor:'#fff',padding:12,borderRadius:12,color:'#082438',fontSize:16,borderWidth:1,borderColor:'#bfe3ea'},mono:{color:'#082438',fontSize:13,lineHeight:19,fontFamily:Platform.select({ios:'Menlo',default:'monospace'})}});
