@@ -294,6 +294,15 @@ name: "05 Animar"
 - takeScreenshot: 05-animar-easing
 # IA Motion: pedido em português, digitado no campo pelo testID (o toque por texto não focava o campo).
 # Rodada 51221041366: no Animar novo o painel da IA Motion só abre pelo botão em Mais Ferramentas.
+# Rodada 51235875592: o menu "Nova camada" ficou aberto por cima; fechar tocando fora dele.
+- runFlow:
+    when:
+      visible: "Nova camada"
+    commands:
+      - tapOn:
+          point: "50%,5%"
+      - waitForAnimationToEnd:
+          timeout: 1500
 - scrollUntilVisible:
     element:
       id: animar-ia-motion
