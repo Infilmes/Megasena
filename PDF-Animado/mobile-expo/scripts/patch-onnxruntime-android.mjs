@@ -45,3 +45,45 @@ for(const p of [base+'/lib/index.ts',base+'/dist/module/index.js',base+'/dist/co
  s=s.replace(m[0],'let backends = []; // pdfanimado: motor ausente não derruba o app\ntry { backends = '+m[1]+'; } catch (e) { console.warn(\'onnxruntime: motor nativo ausente\', e); }');
  writeFileSync(p,s);console.log(p+': corrigido');
 }
+
+// 6) Registro do módulo: o React Native 0.88 (sem a arquitetura antiga) não carrega pacotes que só
+//    implementam createNativeModules(); o módulo "Onnxruntime" nunca aparecia (null no JS).
+//    Passa a ser BaseReactPackage com getModule + ReactModuleInfo (módulo clássico via camada de interop).
+{
+ const p=base+'/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimePackage.java';
+ if(existsSync(p)&&!readFileSync(p,'utf8').includes('BaseReactPackage')){
+  writeFileSync(p,`// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License.
+// pdfanimado: BaseReactPackage para o React Native 0.88 sem a arquitetura antiga.
+package ai.onnxruntime.reactnative;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import com.facebook.react.BaseReactPackage;
+import com.facebook.react.bridge.NativeModule;
+import com.facebook.react.bridge.ReactApplicationContext;
+import com.facebook.react.module.model.ReactModuleInfo;
+import com.facebook.react.module.model.ReactModuleInfoProvider;
+import java.util.HashMap;
+import java.util.Map;
+
+public class OnnxruntimePackage extends BaseReactPackage {
+  @Nullable
+  @Override
+  public NativeModule getModule(@NonNull String name, @NonNull ReactApplicationContext reactContext) {
+    return "Onnxruntime".equals(name) ? new OnnxruntimeModule(reactContext) : null;
+  }
+
+  @NonNull
+  @Override
+  public ReactModuleInfoProvider getReactModuleInfoProvider() {
+    return () -> {
+      Map<String, ReactModuleInfo> m = new HashMap<>();
+      m.put("Onnxruntime", new ReactModuleInfo("Onnxruntime", OnnxruntimeModule.class.getName(), false, true, false, false));
+      return m;
+    };
+  }
+}
+`);console.log('pacote android: BaseReactPackage');
+ } else console.log('pacote android: já corrigido');
+}
