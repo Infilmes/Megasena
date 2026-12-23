@@ -9,7 +9,7 @@ adb install -r "$SAIDA/pdf-animado-android-x86_64.apk" >> "$relato" 2>&1 || { ec
 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; adb shell am force-stop $pkg
 # Documentos do app (Paths.document no Android = files/). Emulador google_apis aceita adb root.
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
-dados=/data/data/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
+dados=/data/user/0/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
 adb shell mkdir -p $dados/pdfanimado-leitor-v1
 adb push "$aqui/consentimento-teste.json" $dados/pdfanimado-legal-consent.json >/dev/null && echo "aceite: gravado" >> "$relato"
 adb push "$aqui/contrato-teste.pdf" $dados/pdfanimado-leitor-v1/contrato-teste.pdf >/dev/null
@@ -34,7 +34,7 @@ echo "--- fluxos" >> "$relato"
 for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
   maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
-  kill -INT $rec 2>/dev/null; sleep 3; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
+  adb shell pkill -INT screenrecord 2>/dev/null; wait $rec 2>/dev/null; sleep 2; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
 adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1
