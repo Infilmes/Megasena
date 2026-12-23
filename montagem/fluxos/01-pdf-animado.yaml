@@ -17,6 +17,13 @@ name: "01 Criar meu PDF Animado"
       TELA: Criar meu e-book
 # Rodadas 50837896410 e 50889253090 e 50916036670: o texto nunca entrou (toque por texto não focava o campo).
 # Caminho novo: campos com testID no app (campo-Título do livro, campo-texto-paragrafo), tocados por id.
+# Rodada 51221041366: no e-book novo o campo do título fica abaixo da capa, escondido pela barra de baixo; o toque não pegou.
+- scrollUntilVisible:
+    element:
+      id: "campo-Título do livro"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "campo-Título do livro"
 - inputText: Livro de teste

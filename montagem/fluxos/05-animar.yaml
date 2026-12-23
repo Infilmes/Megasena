@@ -293,6 +293,17 @@ name: "05 Animar"
     timeout: 3000
 - takeScreenshot: 05-animar-easing
 # IA Motion: pedido em português, digitado no campo pelo testID (o toque por texto não focava o campo).
+# Rodada 51221041366: no Animar novo o painel da IA Motion só abre pelo botão em Mais Ferramentas.
+- scrollUntilVisible:
+    element:
+      id: animar-ia-motion
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: animar-ia-motion
+- waitForAnimationToEnd:
+    timeout: 2000
 - scrollUntilVisible:
     element:
       id: ia-motion-pedido
