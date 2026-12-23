@@ -15,6 +15,10 @@ function trocar(p,de,para,nome){
 }
 trocar(base+'/android/build.gradle','if (VersionNumber.parse(REACT_NATIVE_VERSION) < VersionNumber.parse("0.71")) {','if (false) { // RN 0.88: bloco só para < 0.71 (VersionNumber removido no Gradle 9)','gradle VersionNumber');
 trocar(base+'/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java','(CallInvokerHolderImpl) getReactApplicationContext().getCatalystInstance().getJSCallInvokerHolder();','(CallInvokerHolderImpl) getReactApplicationContext().getJSCallInvokerHolder(); // sem ponte (RN 0.88)','java CallInvoker');
+// O Metro usa o campo "react-native" do pacote (lib/index → lib/binding.ts), não o dist/: corrigir os dois.
+trocar(base+'/lib/binding.ts',"import { NativeModules } from 'react-native';","import { NativeModules, TurboModuleRegistry } from 'react-native';",'binding lib import');
+trocar(base+'/lib/binding.ts',"export const Module = NativeModules.Onnxruntime;","export const Module = (TurboModuleRegistry.get('Onnxruntime') ?? NativeModules.Onnxruntime) as any; // pdfanimado",'binding lib modulo');
+trocar(base+'/lib/binding.ts',"if (typeof globalThis.OrtApi === 'undefined') {\n  Module.install();\n}","if (typeof globalThis.OrtApi === 'undefined' && Module && typeof Module.install === 'function') {\n  try { Module.install(); } catch (e) { console.warn('onnxruntime: install falhou', e); } // pdfanimado\n}",'binding lib install');
 for(const f of ['commonjs','module']){
  const p=base+'/dist/'+f+'/binding.js';
  const de=f==='commonjs'
