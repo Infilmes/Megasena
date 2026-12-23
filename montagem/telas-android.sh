@@ -20,8 +20,10 @@ adb shell chown -R $uid:$uid $dados; adb shell restorecon -R $dados
 adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
 command -v maestro >/dev/null || { curl -Ls https://get.maestro.mobile.dev | bash >/dev/null 2>&1; export PATH="$PATH:$HOME/.maestro/bin"; }
 filtro=$(cat "$aqui/fluxos-filtro" 2>/dev/null || echo .)
+# Os fluxos trazem o nome do app do iPhone como padrão (e esse padrão vence o -e). Cópia com o nome Android.
+fl=$(mktemp -d); cp -r "$aqui/fluxos/." "$fl/"; grep -rl 'com.aistudio.pdfanimado.ios' "$fl" | xargs sed -i "s/com.aistudio.pdfanimado.ios/$pkg/g"
 echo "--- fluxos" >> "$relato"
-for f in "$aqui"/fluxos/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
+for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
   maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
   kill -INT $rec 2>/dev/null; sleep 3; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
