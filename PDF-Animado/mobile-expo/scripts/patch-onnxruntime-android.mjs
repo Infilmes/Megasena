@@ -30,3 +30,18 @@ for(const f of ['commonjs','module']){
  trocar(p,de,para,'binding '+f);
  if(f==='module'){let s=readFileSync(p,'utf8');if(!s.includes('TurboModuleRegistry }')&&!/import \{[^}]*TurboModuleRegistry/.test(s)){s=s.replace(/import \{ NativeModules \} from 'react-native';/,"import { NativeModules, TurboModuleRegistry } from 'react-native';");writeFileSync(p,s)}}
 }
+
+// 4) backend lia OrtApi.listSupportedBackends ao carregar: sem o módulo nativo, o Proxy lança e derruba o app
+//    ("OrtApi is not initialized", run 51378806336). Passa a ler só quando chamado.
+trocar(base+'/lib/backend.ts','export const listSupportedBackends = OrtApi.listSupportedBackends;','export const listSupportedBackends = ((...a: any[]) => (OrtApi as any).listSupportedBackends(...a)) as typeof OrtApi.listSupportedBackends; // pdfanimado','backend lib');
+trocar(base+'/dist/module/backend.js','export const listSupportedBackends = OrtApi.listSupportedBackends;','export const listSupportedBackends = (...a) => OrtApi.listSupportedBackends(...a); // pdfanimado','backend module');
+trocar(base+'/dist/commonjs/backend.js','const listSupportedBackends = exports.listSupportedBackends = _binding.OrtApi.listSupportedBackends;','const listSupportedBackends = exports.listSupportedBackends = (...a) => _binding.OrtApi.listSupportedBackends(...a); // pdfanimado','backend commonjs');
+
+// 5) index registra os backends ao carregar chamando o motor: sem módulo nativo, não registra e segue (sem derrubar).
+for(const p of [base+'/lib/index.ts',base+'/dist/module/index.js',base+'/dist/commonjs/index.js']){
+ if(!existsSync(p))continue;let s=readFileSync(p,'utf8');
+ if(s.includes('pdfanimado: motor ausente')){console.log(p+': já corrigido');continue}
+ const m=s.match(/const backends = ([^;]+);/);if(!m)throw Error(p+': chamada de listSupportedBackends não encontrada');
+ s=s.replace(m[0],'let backends = []; // pdfanimado: motor ausente não derruba o app\ntry { backends = '+m[1]+'; } catch (e) { console.warn(\'onnxruntime: motor nativo ausente\', e); }');
+ writeFileSync(p,s);console.log(p+': corrigido');
+}
