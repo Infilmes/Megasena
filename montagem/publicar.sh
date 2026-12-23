@@ -3,7 +3,7 @@
 set -uo pipefail
 nome="$1"; ramo="saida-${GITHUB_RUN_ID}-$nome"
 cd "$SAIDA" || exit 1
-for f in $(find . -type f -size +45M); do split -b 45m -d "$f" "$f.parte-" && rm "$f"; done
+find . -type f -size +45M -print0 | while IFS= read -r -d "" f; do split -b 45m -d "$f" "$f.parte-" && rm "$f"; done
 rm -rf .git; git init -q -b "$ramo"
 git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add -A && git commit -q -m "saida $nome ($GITHUB_RUN_ID)"

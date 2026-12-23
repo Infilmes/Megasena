@@ -16,6 +16,17 @@ adb push "$aqui/contrato-teste.pdf" $dados/pdfanimado-leitor-v1/contrato-teste.p
 sha=$(sha256sum "$aqui/contrato-teste.pdf" | cut -d' ' -f1)
 printf '{"versao":1,"livros":[{"id":"%s","titulo":"Contrato de teste","arquivo":"file://%s/pdfanimado-leitor-v1/contrato-teste.pdf","capa":null,"paginas":1,"ultimaPagina":0,"abertoEm":"%s"}]}' "$sha" "$dados" "$(date -u +%FT%T.000Z)" > /tmp/biblioteca.json
 adb push /tmp/biblioteca.json $dados/pdfanimado-leitor-v1/biblioteca.json >/dev/null && echo "leitor: contrato de teste fictício na biblioteca" >> "$relato"
+# Reprodutor: amostras de vídeo e áudio na biblioteca de mídia do app (mesmo formato do teste do iPhone).
+am="${GITHUB_WORKSPACE:-.}/PDF-Animado/mobile-expo/midiaAmostras"
+if [ -f "$am/rapido.mp4" ]; then
+  lib=$dados/pdfanimado-media-library-v1; adb shell mkdir -p $lib; itens=""; sep=""
+  for par in "fala-pt.mp4:video:amostra-fala.mp4" "rapido.mp4:video:amostra-video.mp4" "clip.mov:video:amostra-clipe.mov" "cbr.mp3:audio:amostra-audio.mp3"; do
+    IFS=: read -r arq tipo rotulo <<< "$par"; [ -f "$am/$arq" ] || continue
+    id=$(cat /proc/sys/kernel/random/uuid); ext="${arq##*.}"; adb push "$am/$arq" "$lib/$id.$ext" >/dev/null
+    itens="$itens$sep{\"id\":\"$id\",\"name\":\"$rotulo\",\"kind\":\"$tipo\",\"file\":\"$id.$ext\"}"; sep=","
+  done
+  printf '{"version":1,"revision":1,"items":[%s]}' "$itens" > /tmp/slot-1.json; adb push /tmp/slot-1.json $lib/slot-1.json >/dev/null && echo "mídia: amostras na biblioteca do Reprodutor" >> "$relato"
+fi
 adb shell chown -R $uid:$uid $dados; adb shell restorecon -R $dados
 adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
 command -v maestro >/dev/null || { curl -Ls https://get.maestro.mobile.dev | bash >/dev/null 2>&1; export PATH="$PATH:$HOME/.maestro/bin"; }
