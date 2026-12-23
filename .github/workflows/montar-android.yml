@@ -29,7 +29,7 @@ jobs:
       - name: Preparar e montar APK (ou reusar o de uma montagem anterior)
         run: |
           set -o pipefail
-          reusar=$(head -1 montagem/android-reusar 2>/dev/null | tr -dc '0-9')
+          reusar=$( { head -1 montagem/android-reusar 2>/dev/null || true; } | tr -dc '0-9')
           if [ -n "$reusar" ]; then
             git fetch -q --depth 1 origin "saida-$reusar-android"
             git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP" --wildcards 'pdf-animado-android-x86_64.apk*'
