@@ -22,6 +22,14 @@ command -v maestro >/dev/null || { curl -Ls https://get.maestro.mobile.dev | bas
 filtro=$(cat "$aqui/fluxos-filtro" 2>/dev/null || echo .)
 # Os fluxos trazem o nome do app do iPhone como padrão (e esse padrão vence o -e). Cópia com o nome Android.
 fl=$(mktemp -d); cp -r "$aqui/fluxos/." "$fl/"; grep -rl 'com.aistudio.pdfanimado.ios' "$fl" | xargs sed -i "s/com.aistudio.pdfanimado.ios/$pkg/g"
+# No Android, hideKeyboard sem teclado aberto vira o botão Voltar e tira o app da tela (run 51388525817, 05 no passo 25);
+# e um toque no rodapé (92%) cai na barra de navegação. Na cópia Android esses passos saem.
+python3 - "$fl" <<'PY'
+import sys,glob,re
+for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
+    s=open(p).read();n=re.sub(r'- hideKeyboard:\n(    optional: true\n)?','',s);n=re.sub(r'      - tapOn:\n          point: "50%,9[0-9]%"\n          optional: true\n','',n)
+    if n!=s:open(p,'w').write(n)
+PY
 echo "--- fluxos" >> "$relato"
 for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
