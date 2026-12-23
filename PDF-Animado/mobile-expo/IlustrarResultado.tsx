@@ -5,7 +5,7 @@ import {executarAcao, type AcaoArquivo} from './compartilhar';
 
 // Tela de resultado do Ilustrar: a imagem gerada grande, e o que fazer com ela.
 // Mesmo fundo branco e verde-turquesa da página de trabalho aprovada.
-export type ImagemGerada = {id: string; uri: string; nome: string; largura: number; altura: number; pedido: string; estilo: string; proporcao: string; semente: number; passos: number; segundos: number; quadrado: string};
+export type ImagemGerada = {id: string; uri: string; nome: string; largura: number; altura: number; pedido: string; estilo: string; proporcao: string; semente: number; passos: number; segundos: number; quadrado: string; ampliada?: boolean};
 const ink = '#0b2233', cinza = '#5b6b78', teal = '#0f9ea6', linha = '#e3ebef';
 
 export default function IlustrarResultado(p: {imagem: ImagemGerada; ocupado?: boolean; onFechar: () => void; onVariar: () => void; onEditar: () => void; onAprimorar: () => void; onPdf: () => void; onAnimar: () => void}) {
@@ -23,7 +23,7 @@ export default function IlustrarResultado(p: {imagem: ImagemGerada; ocupado?: bo
     </Pressable>);
   const foto = <View style={{alignItems: 'center'}}>
     <Image accessibilityLabel={'Imagem gerada: ' + p.imagem.pedido} source={{uri: p.imagem.uri}} style={{width: p.imagem.largura * k, height: p.imagem.altura * k, borderRadius: 18, backgroundColor: '#f6f9fa'}} resizeMode="contain"/>
-    <Text style={s.detalhe}>{p.imagem.largura} × {p.imagem.altura} px · {p.imagem.estilo} · {p.imagem.proporcao} · {Math.round(p.imagem.segundos)} s no aparelho</Text>
+    <Text style={s.detalhe}>{p.imagem.largura} × {p.imagem.altura} px · {p.imagem.estilo} · {p.imagem.proporcao} · {Math.round(p.imagem.segundos)} s no aparelho{p.imagem.ampliada ? ' · aprimorada 4x' : ''}</Text>
   </View>;
   const acoes = <View style={{gap: 12}}>
     <Text style={s.titulo}>Guardar</Text>
@@ -32,14 +32,14 @@ export default function IlustrarResultado(p: {imagem: ImagemGerada; ocupado?: bo
     <Text style={s.titulo}>Usar</Text>
     <View style={s.linha}><B t="Usar no PDF Animado" f={p.onPdf} cheio/><B t="Animar" f={p.onAnimar}/></View>
     <Text style={s.titulo}>Refazer</Text>
-    <View style={s.linha}><B t="Variar" f={p.onVariar}/><B t="Editar" f={p.onEditar}/><B t="Aprimorar" f={p.onAprimorar}/></View>
-    <Text style={s.ajuda}>Variar: mesma descrição, outra imagem. Editar: muda a descrição no campo e refaz com o mesmo ponto de partida desta imagem. Aprimorar: refaz esta com o dobro de passos (demora mais).</Text>
+    <View style={s.linha}><B t="Variar" f={p.onVariar}/><B t="Editar" f={p.onEditar}/><B t={p.imagem.ampliada ? 'Aprimorada' : 'Aprimorar'} f={p.onAprimorar} off={p.imagem.ampliada}/></View>
+    <Text style={s.ajuda}>Variar: mesma descrição, outra imagem. Editar: escreva no campo o que deve mudar; o motor parte desta própria imagem e redesenha. Aprimorar: amplia 4 vezes (até 1280 px) com mais nitidez, no próprio aparelho.</Text>
     {!!msg && <Text accessibilityLiveRegion="polite" style={s.msg}>{msg}</Text>}
   </View>;
   return <SafeAreaView style={s.raiz}>
     <View style={s.topo}>
       <Pressable accessibilityRole="button" accessibilityLabel="Voltar ao Ilustrar" onPress={p.onFechar} style={s.voltar}><Text style={{fontSize: 22, color: ink}}>‹</Text></Pressable>
-      <Text accessibilityRole="header" style={s.cabecalho}>Resultado</Text><View style={{width: 44}}/>
+      <Image source={require('./assets/approved/ilustrar-pecas/logo.png')} accessibilityLabel="PDF Animado" style={{width: 150, height: 40}} resizeMode="contain"/><Text accessibilityRole="header" style={s.cabecalho}>Resultado</Text>
     </View>
     <ScrollView contentContainerStyle={[{padding: 16, gap: 18}, deitada && {flexDirection: 'row', alignItems: 'flex-start'}]}>
       <View style={deitada ? {flex: 1} : undefined}>{foto}<Text style={s.pedido} numberOfLines={4}>{p.imagem.pedido}</Text></View>

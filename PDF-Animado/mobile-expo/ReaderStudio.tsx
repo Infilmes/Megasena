@@ -24,6 +24,8 @@ import ReaderNotes from './ReaderNotes';
 import ReaderCheckpoint from './ReaderCheckpoint';
 import {actionsForPage} from './pageActions';
 import {pageLinksFor} from './pageLinks';
+import TextoAnimadoSobre from './TextoAnimadoSobre';
+import {textosDaPagina} from './textoAnimado';
 import {PageVisit} from './pageVisit';
 import {StudioDrawer} from './StudioHome';
 import {previewStart,type CreatorPreview} from './creatorPreview';
@@ -164,7 +166,7 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
    <Animated.View style={[s.paper,{backgroundColor:cores.papel},flipDir!==0&&{opacity:v(q.opacidade,1),transform:[{perspective:1200},{translateX:v(q.deslocX,0)},{rotateY:giro}]}]}><PageEffectSurface visitKey={viewGeneration+":"+page} effect={efeitoProprio}><PdfView key={viewGeneration} ref={viewer} style={s.pdf} source={source} horizontal enablePaging fitPolicy="page"
     onLoad={({pageCount})=>{if(documentRevision.current!==viewGeneration)return;try{const start=preview?previewStart(preview,pageCount):0;pendingStart.current=start||null;if(start)viewer.current?.goToPage(start);else acceptPage(0,pageCount)}catch(e){setStatus(String(e));setVerified(false)}}}
     onPageChange={({page:next,pageCount})=>{if(documentRevision.current!==viewGeneration)return;if(pendingStart.current!==null&&next!==pendingStart.current)return;pendingStart.current=null;acceptPage(next,pageCount)}}
-    onError={error=>{if(documentRevision.current===viewGeneration){resetNarration();setVerified(false);setStatus(error.message)}}}/></PageEffectSurface>{flipDir!==0&&!reduced&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.flipShade,{opacity:v(q.sombra,0)}]}/>}</Animated.View>
+    onError={error=>{if(documentRevision.current===viewGeneration){resetNarration();setVerified(false);setStatus(error.message)}}}/>{pub&&verified&&<TextoAnimadoSobre itens={textosDaPagina((pub.manifest as {pageTextAnimations?:unknown}).pageTextAnimations,count,page)} visita={viewGeneration+':'+page}/>}</PageEffectSurface>{flipDir!==0&&!reduced&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.flipShade,{opacity:v(q.sombra,0)}]}/>}</Animated.View>
    <View style={s.row}>{button('Anterior',()=>viewer.current?.goToPage(page-1),!verified||page===0)}{button('Próxima',()=>viewer.current?.goToPage(page+1),!verified||page+1>=count)}</View>
    {!preview&&verified&&path&&count>0&&<ReaderCheckpoint key={viewGeneration} path={path} count={count} page={page} onGo={p=>viewer.current?.goToPage(p)}/>}
    <View style={s.row}>{button(preparing?'Verificando áudio…':'Ouvir a partir desta página',()=>{if(currentTrack)void listen(currentTrack)},!currentTrack||preparing)}{button('Pausar',pauseNarration,!preparing&&!audioPages.length)}{button('Continuar narração',()=>audio.play(),preparing||!audioPages.length||audioStatus.playing)}</View>

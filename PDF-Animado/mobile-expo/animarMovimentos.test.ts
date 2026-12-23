@@ -100,3 +100,14 @@ test('IA Motion grava quadros-chave reais que a prévia/vídeo leem (pose)',()=>
  let q=put(base(),'a','x',{time:500,value:.3,ease:'linear'});q=iaMotion(q,'a','sobe',3000).timeline;assert.equal(q.layers[0].tracks.x![0].time,500);near(pose(q.layers[0],3900).y,-.6);near(pose(q.layers[0],3900).x,.3);
  assert.equal(camadaCitada(base(),'o logo gira')?.id,'b');assert.equal(camadaCitada(base(),'gira'),undefined);assert.equal(textoEntreAspas('o texto "Promoção" entra'),'Promoção');
 });
+test('alça ⋮⋮: arrastar na lista muda a ordem de frente/trás; volume da prévia não muda o projeto',async()=>{
+ const {arrastarNaLista,volumePrevia}=await import('./animarMovimentos.ts');
+ const t=validate({...base(),layers:[...base().layers,{id:'c',name:'Fundo',text:'x',visible:true,start:0,end:10000,tracks:{}}]});
+ // lista (topo=frente): c, b, a. Arrastar "c" 2 linhas para baixo leva para trás de todas.
+ assert.deepEqual(arrastarNaLista(t,'c',2).layers.map(l=>l.id),['c','a','b']);
+ assert.deepEqual(arrastarNaLista(t,'a',-1).layers.map(l=>l.id),['b','a','c']);
+ assert.deepEqual(arrastarNaLista(t,'a',-9).layers.map(l=>l.id),['b','c','a']);
+ assert.equal(arrastarNaLista(t,'b',0),t);assert.throws(()=>arrastarNaLista(t,'z',1),/ausente/);
+ const m={...t,media:[{id:'m',title:'som',kind:'SOUNDTRACK' as const,localPath:'file:///a.wav',startMs:0,sourceDurationMs:1000,sourceInMs:0,sourceOutMs:1000,volume:.8,muted:false}]};
+ assert.equal(volumePrevia(m,.5).media![0].volume,.4);assert.equal(m.media[0].volume,.8);assert.equal(volumePrevia(m,1),m);assert.equal(volumePrevia(m,7),m);assert.equal(volumePrevia(m,-1).media![0].volume,0);
+});

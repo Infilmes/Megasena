@@ -17,9 +17,9 @@ import {MINHA_VOZ,ROTULO_MINHA_VOZ,relogio,type Gravacao} from './gravadorVoz';
 export function Waveform({peaks,label}:{peaks:number[];label:string}){
  return <View accessible accessibilityLabel={label} style={s.wave}>{peaks.map((p,i)=><View key={i} style={[s.bar,{height:Math.max(2,Math.round(p*56))}]}/>)}</View>;
 }
-export default function PdfAnimadoNarrationPanel({page,count,initialText,busy,blocked,onAttach}:{page:number;count:number;initialText:string;busy:boolean;blocked:string|null;onAttach:(pageIndex:number,voice:number,wav:Uint8Array)=>void}){
+export default function PdfAnimadoNarrationPanel({page,count,initialText,busy,blocked,onAttach,inicialMinhaVoz=false}:{page:number;count:number;initialText:string;busy:boolean;blocked:string|null;onAttach:(pageIndex:number,voice:number,wav:Uint8Array)=>void;/** Abre já em "Minha voz" (escolhido na barra de narração da tela). */inicialMinhaVoz?:boolean}){
  const [text,setText]=useState(initialText),[voice,setVoice]=useState(1),[installed,setInstalled]=useState(false),[working,setWorking]=useState(false),[status,setStatus]=useState(''),[wav,setWav]=useState<{bytes:Uint8Array;page:number;voice:number}|null>(null);
- const [ownVoice,setOwnVoice]=useState(false);
+ const [ownVoice,setOwnVoice]=useState(inicialMinhaVoz);
  const alive=useRef(true),player=useRef<AudioPlayer|null>(null);
  useEffect(()=>{alive.current=true;try{setInstalled(estaInstalado());setVoice(lerVozEscolhida())}catch{setInstalled(false)}return()=>{alive.current=false;player.current?.remove();player.current=null}},[]);
  useEffect(()=>{setText(initialText);setWav(null)},[page,initialText]);

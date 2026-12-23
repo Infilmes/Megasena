@@ -35,6 +35,7 @@ export function amostrasDaCenaCriada(c: CenaCriada): Float32Array {
     const sorte = aleatorio(1000 + k * 77 + e.nome.length);
     switch (e.movimento) {
       case 'voar': for (let ms = 400 + k * 300; ms < D - 600; ms += 1500 + sorte() * 900) sopro(s, ms, 650, 500, 1800, 1.3, .55, sorte); break;
+      case 'nadar': for (let ms = 300; ms < D - 400; ms += 700 + sorte() * 500) batida(s, ms, 220 + sorte() * 160, .12, sorte, 60); sopro(s, 800, 3200, 250, 900, 1.6, .35, sorte); break;
       case 'aproximar': sopro(s, 1000, 2600, 300, 1400, 1.1, .6, sorte); sopro(s, 6400, 2500, 1200, 300, 1.1, .45, sorte); break;
       case 'escorrer': for (let ms = 600; ms < 8200; ms += 220 + sorte() * 300) batida(s, ms, 140 + sorte() * 90, .16, sorte, 90); sopro(s, 500, 7600, 180, 260, 2.5, .25, sorte); break;
       case 'quicar': case 'pular': for (let ms = 300 + k * 200; ms < D - 200; ms += e.movimento === 'quicar' ? 1000 : 1500) batida(s, ms, 110, .5, sorte); break;

@@ -12,8 +12,12 @@ familia="${4:-$(printf '%s' "${nome:-simulador}" | tr -c 'A-Za-z0-9._-' '_' | se
 marca="$out/.inicio"; : > "$marca"; relato="$out/relato.txt"
 { echo "aparelho: ${nome:-?} ($udid)"; echo "bundle: $bundle"; echo "início: $(date -u)"; } > "$relato"
 
-# Microfone liberado de antemão (os fluxos ainda tocam "Allow"/"Permitir" se o diálogo aparecer).
+# Microfone e reconhecimento de fala liberados de antemão (os fluxos ainda tocam "Allow"/"Permitir" se o diálogo aparecer).
+# "speech-recognition" é um dos serviços aceitos por "xcrun simctl privacy" (lista em "xcrun simctl help privacy").
 xcrun simctl privacy "$udid" grant microphone "$bundle" >/dev/null 2>&1 || echo "aviso: não consegui liberar o microfone pelo simctl" >> "$relato"
+if xcrun simctl help privacy 2>&1 | grep -q 'speech-recognition'; then
+  xcrun simctl privacy "$udid" grant speech-recognition "$bundle" >/dev/null 2>&1 || echo "aviso: não consegui liberar o reconhecimento de fala pelo simctl" >> "$relato"
+else echo "aviso: este simctl não lista speech-recognition (o fluxo 04 toca no diálogo)" >> "$relato"; fi
 
 # Reprodutor: o seletor de arquivos do iOS não é automatizável, então coloca amostras na biblioteca do app
 # (Documents/pdfanimado-media-library-v1, formato de mediaLibrary.ts) só se ela ainda estiver vazia.
@@ -26,10 +30,29 @@ semear_midia(){
   xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
   dados=$(xcrun simctl get_app_container "$udid" "$bundle" data 2>/dev/null) || { echo "mídia: app não instalado"; return; }
   lib="$dados/Documents/pdfanimado-media-library-v1"
-  if [ -f "$lib/slot-0.json" ] || [ -f "$lib/slot-1.json" ]; then echo "mídia: biblioteca já tinha itens (mantida)"; return; fi
+  if [ -f "$lib/slot-0.json" ] || [ -f "$lib/slot-1.json" ]; then
+    # Biblioteca já existe: só acrescenta o vídeo com fala (legenda pela fala), numa revisão nova, se ainda não estiver lá.
+    [ -f "$amostras/fala-pt.mp4" ] || { echo "mídia: biblioteca mantida (sem fala-pt.mp4)"; return; }
+    id=$(uuidgen | tr 'A-F' 'a-f'); cp "$amostras/fala-pt.mp4" "$lib/$id.mp4"
+    python3 - "$lib" "$id" <<'PY' || rm -f "$lib/$id.mp4"
+import json,os,sys
+lib,id=sys.argv[1],sys.argv[2];best=None
+for i in (0,1):
+    p=os.path.join(lib,'slot-%d.json'%i)
+    try: v=json.load(open(p))
+    except Exception: continue
+    if v.get('version')==1 and isinstance(v.get('revision'),int) and v['revision']%2==i and (best is None or v['revision']>best['revision']): best=v
+if best is None: sys.exit(1)
+if any(x.get('name')=='amostra-fala.mp4' for x in best['items']): os.remove(os.path.join(lib,id+'.mp4')); print('mídia: biblioteca já tinha amostra-fala.mp4'); sys.exit(0)
+best['revision']+=1; best['items'].append({'id':id,'name':'amostra-fala.mp4','kind':'video','file':id+'.mp4'})
+open(os.path.join(lib,'slot-%d.json'%(best['revision']%2)),'w').write(json.dumps(best,separators=(',',':')))
+print('mídia: amostra-fala.mp4 acrescentada à biblioteca existente')
+PY
+    return
+  fi
   mkdir -p "$lib"
   local itens="" sep="" arq tipo rotulo id ext
-  for par in "rapido.mp4:video:amostra-video.mp4" "clip.mov:video:amostra-clipe.mov" "cbr.mp3:audio:amostra-audio.mp3"; do
+  for par in "fala-pt.mp4:video:amostra-fala.mp4" "rapido.mp4:video:amostra-video.mp4" "clip.mov:video:amostra-clipe.mov" "cbr.mp3:audio:amostra-audio.mp3"; do
     IFS=: read -r arq tipo rotulo <<< "$par"; [ -f "$amostras/$arq" ] || continue
     id=$(uuidgen | tr 'A-F' 'a-f'); ext="${arq##*.}"
     cp "$amostras/$arq" "$lib/$id.$ext"
@@ -51,7 +74,9 @@ echo "--- fluxos" >> "$relato"
 for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   if [ -s "$aqui/fluxos-filtro" ] && ! echo "$n" | grep -Eq "$(cat "$aqui/fluxos-filtro")"; then continue; fi
-  MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 perl -e 'alarm shift; exec @ARGV' 1500 maestro --device "$udid" test -e APP_ID="$bundle" \
+  # 08-telao cria 3 cenas (ilustra no aparelho) e 04 espera a legenda pela fala: limite maior.
+  lim=1500; case "$n" in 08-*) lim=4200;; 04-*) lim=2400;; esac
+  MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 perl -e 'alarm shift; exec @ARGV' "$lim" maestro --device "$udid" test -e APP_ID="$bundle" \
     --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
   echo "$n rc=$rc" >> "$relato"
   [ $rc -ne 0 ] && grep -E 'FAILED|Failed|Error|❌' "$out/log-$n.txt" | tail -3 | sed 's/^/    /' >> "$relato"

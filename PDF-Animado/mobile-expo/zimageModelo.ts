@@ -53,3 +53,31 @@ export function avisoDeMemoria(totalMemoria: number | null | undefined) {
   if (!totalMemoria) return '';
   return totalMemoria < MEMORIA_MINIMA ? 'Este aparelho tem ' + gb(totalMemoria) + ' de memória. O motor de imagens precisa de cerca de 1,5 GB livres e pode não funcionar aqui.' : '';
 }
+
+/**
+ * Baixa com retomada: cada arquivo vem em pedaços (pedido HTTP com Range). Cada pedaço completo é somado
+ * ao ".parte"; se a internet cair, o app fechar ou a pessoa cancelar, a próxima baixa continua do
+ * tamanho que o ".parte" já tem (perde no máximo um pedaço). Funciona igual no iPhone e no Android.
+ */
+export const PEDACO = 64 * 1024 * 1024;
+export function proximoPedaco(feito: number, total: number, tamanho = PEDACO) {
+  if (!(Number.isSafeInteger(feito) && Number.isSafeInteger(total) && feito >= 0 && total > 0 && tamanho > 0)) throw Error('Pedaço inválido.');
+  if (feito >= total) return null;
+  const fim = Math.min(total, feito + tamanho) - 1;
+  return {inicio: feito, fim, bytes: fim - feito + 1, cabecalho: 'bytes=' + feito + '-' + fim};
+}
+/**
+ * O que fazer com a resposta de um pedaço:
+ * 206 com o tamanho pedido -> somar; 200 com o arquivo inteiro (servidor ignorou o Range) -> trocar o ".parte" por ele;
+ * qualquer outra coisa -> erro (tenta o próximo espelho, o ".parte" fica guardado).
+ */
+export function respostaDoPedaco(status: number, recebido: number, pedido: {inicio: number; bytes: number}, total: number): 'somar' | 'inteiro' {
+  if (status === 206 && recebido === pedido.bytes) return 'somar';
+  if (status === 200 && recebido === total) return 'inteiro';
+  if (status === 416) throw Error('Servidor recusou a continuação (416).');
+  throw Error('Resposta inesperada do servidor (' + status + ', ' + recebido + ' de ' + pedido.bytes + ' bytes).');
+}
+/** Tamanho do ".parte" que pode ser continuado; acima do total (arquivo estranho) recomeça do zero. */
+export function retomarDe(tamanhoParte: number, total: number) {
+  return Number.isSafeInteger(tamanhoParte) && tamanhoParte > 0 && tamanhoParte < total ? tamanhoParte : 0;
+}

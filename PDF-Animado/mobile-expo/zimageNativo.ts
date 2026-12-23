@@ -8,7 +8,7 @@ import {loadTensorflowModel} from 'react-native-fast-tflite';
 import {Sha256} from './zimageArquivos';
 import {TokenizadorQwen} from './zimageTokenizer';
 import {LARGURA_TEXTO, type Motor, type Parte} from './zimagePipeline';
-import {MANIFESTO_ZIMAGE, enderecos, espacoNecessario, gb, planoDeBaixa, type ArquivoModelo, type RegistroFalhas} from './zimageModelo';
+import {MANIFESTO_ZIMAGE, enderecos, espacoNecessario, gb, planoDeBaixa, proximoPedaco, respostaDoPedaco, retomarDe, type ArquivoModelo, type RegistroFalhas} from './zimageModelo';
 
 const pasta = () => { const d = new Directory(Paths.document, 'zimage-turbo-int4-v1'); d.create({idempotent: true, intermediates: true}); return d; };
 const arquivo = (nome: string) => new File(pasta(), nome);
@@ -64,33 +64,65 @@ export async function baixarModelo(avisar: (p: Progresso) => void) {
   }
 }
 
+const CANCELADA = 'Baixa cancelada. O que já foi baixado fica guardado e a próxima baixa continua de onde parou.';
+
+/** Soma o pedaço baixado ao fim do ".parte" (em blocos de 8 MB, sem carregar o pedaço inteiro na memória). */
+async function somar(parte: File, pedaco: File, bytes: number) {
+  if (!parte.exists) parte.create();
+  const destino = parte.open(FileMode.Append), origem = pedaco.open(FileMode.ReadOnly);
+  try {
+    let feito = 0;
+    while (feito < bytes) {
+      const b = await origem.readBytes(Math.min(BLOCO, bytes - feito));
+      if (!b.length) throw Error('Leitura incompleta do pedaço.');
+      await destino.writeBytes(b); feito += b.length;
+    }
+  } finally { origem.close(); destino.close(); }
+}
+
+/**
+ * Baixa um arquivo em pedaços de 64 MB (Range), somando cada pedaço completo ao ".parte".
+ * Queda de internet, app fechado ou cancelamento: a próxima vez continua do tamanho do ".parte".
+ * No fim confere tamanho e SHA-256; só então o arquivo recebe o nome final.
+ */
 async function baixarUm(a: ArquivoModelo, avisar: (feito: number, fase: Progresso['fase']) => void) {
-  const parte = arquivo(a.nome + '.parte'), final = arquivo(a.nome);
+  const parte = arquivo(a.nome + '.parte'), pedaco = arquivo(a.nome + '.pedaco'), final = arquivo(a.nome);
   let erro: unknown = null;
   for (const url of enderecos(MANIFESTO_ZIMAGE, a.nome)) {
-    if (cancelar) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
+    if (cancelar) throw Error(CANCELADA);
     try {
-      if (parte.exists) parte.delete();
-      atual = createDownloadResumable(url, parte.uri, {}, p => avisar(p.totalBytesWritten, 'baixando'));
-      const r = await atual.downloadAsync();
-      atual = null;
-      if (cancelar) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
-      if (!r || r.status < 200 || r.status >= 300) throw Error('Servidor respondeu ' + (r?.status ?? 'sem resposta'));
+      let feito = retomarDe(parte.exists ? parte.size : 0, a.bytes);
+      if (!feito && parte.exists) parte.delete();
+      for (let p = proximoPedaco(feito, a.bytes); p; p = proximoPedaco(feito, a.bytes)) {
+        if (pedaco.exists) pedaco.delete();
+        const inicio = feito;
+        atual = createDownloadResumable(url, pedaco.uri, {headers: {Range: p.cabecalho}}, x => avisar(inicio + x.totalBytesWritten, 'baixando'));
+        const r = await atual.downloadAsync();
+        atual = null;
+        if (cancelar) throw Error(CANCELADA);
+        if (!r) throw Error('Servidor sem resposta.');
+        const recebido = new File(pedaco.uri);
+        const o = respostaDoPedaco(r.status, recebido.exists ? recebido.size : 0, p, a.bytes);
+        if (o === 'inteiro') { if (parte.exists) parte.delete(); recebido.moveSync(parte); feito = a.bytes; }
+        else { await somar(parte, recebido, p.bytes); recebido.delete(); feito += p.bytes; }
+        const tamanho = new File(parte.uri).size;
+        if (tamanho !== feito) throw Error(a.nome + ': parte com tamanho errado (' + tamanho + ' de ' + feito + ').');
+      }
       const baixado = new File(parte.uri);
       if (baixado.size !== a.bytes) throw Error(a.nome + ' veio com tamanho errado (' + baixado.size + ' de ' + a.bytes + ').');
       const sha = await conferirSha(baixado, a.bytes, f => avisar(f, 'conferindo'), () => cancelar);
-      if (sha !== a.sha256) throw Error(a.nome + ' não confere (SHA-256 diferente). Arquivo descartado.');
+      if (sha !== a.sha256) { baixado.delete(); throw Error(a.nome + ' não confere (SHA-256 diferente). Arquivo descartado.'); }
       if (final.exists) final.delete();
       baixado.moveSync(final);
       const c = lerConferidos(); c[a.nome] = sha; gravarConferidos(c);
       return;
     } catch (e) {
       atual = null; erro = e;
-      try { if (parte.exists) parte.delete(); } catch { /* segue */ }
-      if (cancelar || /cancelad/i.test(String(e))) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
+      try { if (pedaco.exists) pedaco.delete(); } catch { /* segue */ }
+      if (cancelar || /cancelad/i.test(String(e))) throw Error(CANCELADA);
     }
   }
-  throw Error('Não foi possível baixar ' + a.nome + ': ' + String(erro));
+  throw Error('Não foi possível baixar ' + a.nome + ': ' + String(erro) + ' Toque em Baixar de novo: continua de onde parou.');
 }
 
 /** Confere de novo todos os arquivos já baixados (SHA-256 completo). Apaga os que não conferem. */

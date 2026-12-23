@@ -8,7 +8,9 @@ import {redimensionarBicubico} from './profundidadeImagem.ts';
 import {bytesParaBase64} from './relevo3D.ts';
 
 export type MapaProfundidade = {width: number; height: number; normal: Uint8Array}; // 0 = longe, 255 = perto
-export type Recorte = {imagem: Imagem; profundidade: {columns: number; rows: number; samples: string}; cor: string; cobertura: number};
+export type Recorte = {imagem: Imagem; profundidade: {columns: number; rows: number; samples: string}; cor: string; cobertura: number;
+  /** Onde o recorte fica na imagem original (pixels). */
+  caixa?: {x: number; y: number; w: number; h: number}};
 export const LADO_GRADE = 64, LADO_CELULA = 256;
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -110,7 +112,7 @@ export function recortarObjeto(img: Imagem, mapa: MapaProfundidade, opcoes: {tol
     grade[gy * cols + gx] = mascara[i] ? Math.round(40 + (prof[i] - lo) / faixa * 215) : 0;
   }
   const hex = (v: number) => Math.round(v / Math.max(1, sp)).toString(16).padStart(2, '0');
-  return {imagem: {width: cw, height: ch, data: px}, profundidade: {columns: cols, rows, samples: bytesParaBase64(grade)}, cor: '#' + hex(sr) + hex(sg) + hex(sbl), cobertura};
+  return {imagem: {width: cw, height: ch, data: px}, profundidade: {columns: cols, rows, samples: bytesParaBase64(grade)}, cor: '#' + hex(sr) + hex(sg) + hex(sbl), cobertura, caixa: {x: x0, y: y0, w: cw, h: ch}};
 }
 
 /** Folha única (atlas) com as imagens recortadas, cada uma numa célula de até 256 x 256 (proporção mantida). */

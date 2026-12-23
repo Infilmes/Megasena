@@ -6,14 +6,16 @@
 // e (3) dar o nome em inglês ao motor de imagens quando a palavra for conhecida (o Z-Image entende melhor
 // inglês). Palavra desconhecida segue em português mesmo. Tudo local, sem servidor. Lógica pura (node --test).
 
-export const MOVIMENTOS = ['parado', 'escorrer', 'voar', 'aproximar', 'quicar', 'pular', 'girar', 'cair', 'explodir', 'chover'] as const;
+export const MOVIMENTOS = ['parado', 'escorrer', 'voar', 'aproximar', 'nadar', 'quicar', 'pular', 'girar', 'cair', 'explodir', 'chover'] as const;
 export type MovimentoCriado = typeof MOVIMENTOS[number];
 export const NOME_MOVIMENTO: Record<MovimentoCriado, string> = {
   parado: 'Parado no palco', escorrer: 'Escorrendo para fora', voar: 'Voando em volta', aproximar: 'Saindo da tela',
-  quicar: 'Quicando', pular: 'Pulando', girar: 'Girando', cair: 'Caindo', explodir: 'Explodindo', chover: 'Chovendo',
+  nadar: 'Nadando para fora', quicar: 'Quicando', pular: 'Pulando', girar: 'Girando', cair: 'Caindo', explodir: 'Explodindo', chover: 'Chovendo',
 };
-/** relevo: objeto 3D com profundidade (foto/ilustração recortada); fio: tubos flexíveis com física de corda. */
-export type FormaCriada = 'relevo' | 'fio';
+/** modelo: modelo 3D procedural montado no aparelho (sempre disponível); relevo: foto/ilustração do Ilustrar
+ * recortada com profundidade neural (opcional, maior realismo); fio: tubos flexíveis com física de corda. */
+export type FormaCriada = 'modelo' | 'relevo' | 'fio';
+export const FORMAS: readonly FormaCriada[] = ['modelo', 'relevo', 'fio'];
 export type ElementoDescrito = {
   id: string;
   /** Como a pessoa escreveu (sem artigo), para mostrar e editar. */
@@ -29,6 +31,8 @@ export type ElementoDescrito = {
 export type CenaDescrita = {descricao: string; elementos: ElementoDescrito[]; saiDaTela: boolean};
 export const MAX_ELEMENTOS = 6, MAX_QUANTIDADE = 30;
 
+import {movimentoNatural} from './telaoModelo.ts';
+
 export const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // ---------- movimentos (radicais sem acento; a primeira regra que casar vale) ----------
@@ -39,9 +43,10 @@ const REGRAS: [RegExp, MovimentoCriado][] = [
   [/^(chov(e|endo|er|ia)|chuva|neva(ndo|r)?|garoa(ndo)?)$/, 'chover'],
   [verbo('explod', 'estour', 'arrebent', 'espalh'), 'explodir'],
   [/^(voa(ndo|r|m)?|voo|voe|voou|flutua(ndo|r|m)?|plana(ndo|r)?|orbita(ndo|r)?|sobrevoa(ndo|r)?|paira(ndo|r)?|rodeando)$/, 'voar'],
+  [verbo('nad', 'mergulh', 'boi'), 'nadar'],
   [verbo('quic', 'ricochete'), 'quicar'],
   [/^(pul(a|ando|ar|am|o|ou)|salta(ndo|r|m)?|saltitando)$/, 'pular'],
-  [/^(gira(ndo|r|m)?|rodopia(ndo|r)?|roda(ndo|r)|rodopio|rotacionando)$/, 'girar'],
+  [/^(gira(ndo|r|m)?|rodopia(ndo|r)?|roda(ndo|r)|rodopio|rotacionando|danca(ndo|r|m)?|bailando)$/, 'girar'],
   [/^(cai(ndo|r|u)?|caem|despenca(ndo|r)?|tomba(ndo|r)?|desaba(ndo|r)?)$/, 'cair'],
   [/^(saindo|sai|sair|saem|saiu|vindo|vem|vêm|aproximando|aproxima|avancando|avanca|correndo|corre|andando|anda|chegando|invadindo|indo)$/, 'aproximar'],
   [/^(parad[oa]s?|sentad[oa]s?|apoiad[oa]s?|pousad[oa]s?|deitad[oa]s?|servid[oa]s?)$/, 'parado'],
@@ -120,13 +125,27 @@ export function nomeParaMotor(nome: string): {texto: string; ingles: boolean} {
 export function pedidoDoElemento(nome: string, forma: FormaCriada, quantidade: number) {
   const {texto, ingles} = nomeParaMotor(nome);
   if (!ingles) return 'Uma foto de estúdio de ' + texto.replace(/s$/, '') + ', um objeto só, inteiro, centralizado, sobre fundo cinza claro liso, luz suave, sem sombra no fundo';
-  const um = quantidade > 1 && forma === 'relevo' ? 'a single ' : 'a ';
+  const um = quantidade > 1 && forma !== 'fio' ? 'a single ' : 'a ';
   const coisa = forma === 'fio' && /pasta|spaghetti|noodle|ramen/.test(texto) ? 'a heap of ' + texto : um + texto;
   return 'A studio product photo of ' + coisa + ', one isolated object, whole object visible, centered, on a plain light gray seamless background, soft even lighting, no text';
 }
 
 // ---------- análise da frase ----------
-type Pedaco = {palavras: string[]; mov: MovimentoCriado | null; sai: boolean};
+type Pedaco = {palavras: string[]; mov: MovimentoCriado | null; sai: boolean; origem: string[] | null};
+/** Lugares que não são coisa: "saindo DA TELA", "caindo DO CÉU". */
+const NAO_ORIGEM = new Set(['tela', 'telas', 'ar', 'mim', 'fora', 'cima', 'baixo', 'lado', 'dentro', 'frente', 'ceu', 'chao', 'nada', 'vez', 'monte', 'montes', 'mundo', 'nada', 'jeito', 'caixa', 'moldura']);
+/** De onde a coisa sai: "escorrendo da tela DE UM CELULAR", "saindo DO PRATO" → ["celular"], ["prato"]. */
+function origemDo(depois: string[]): string[] | null {
+  let achou: string[] | null = null;
+  for (let i = 0; i < depois.length; i++) {
+    if (!/^(de|do|da|dos|das)$/.test(semAcento(depois[i]))) continue;
+    let j = i + 1; while (j < depois.length && ARTIGOS.has(semAcento(depois[j]))) j++;
+    const w = depois[j]; if (!w || NAO_ORIGEM.has(semAcento(w)) || movimentoDaPalavra(w) || LIGA.has(semAcento(w))) continue;
+    const nome = [w]; for (let k = j + 1; k < depois.length && !/^(de|do|da|dos|das|para|pra|pelo|pela|em|no|na)$/.test(semAcento(depois[k])) && !movimentoDaPalavra(depois[k]); k++) nome.push(depois[k]);
+    achou = nome;
+  }
+  return achou;
+}
 /** Divide em pedaços: vírgula, "e", "com", "mais", "enquanto", "junto com". */
 function pedacos(texto: string): Pedaco[] {
   const limpo = texto.replace(/[!?.;:()"“”]/g, ',').replace(/\s+/g, ' ').trim();
@@ -135,7 +154,7 @@ function pedacos(texto: string): Pedaco[] {
   for (const p of partes) {
     const ws = p.split(' ').filter(Boolean), sem = semAcento(p);
     let mov: MovimentoCriado | null = null; const coisa: string[] = [];
-    let achouMov = false;
+    let achouMov = false; const depois: string[] = [];
     for (let i = 0; i < ws.length; i++) {
       const w = semAcento(ws[i]);
       // "chuva de confetes", "explosão de pipoca", "nuvem de borboletas": o movimento vem antes da coisa
@@ -146,11 +165,11 @@ function pedacos(texto: string): Pedaco[] {
         if (FORA.test(w)) { if (!mov) mov = 'aproximar'; achouMov = true; continue; }
         if (!mov || mov === 'aproximar') mov = m; achouMov = true; continue;
       }
-      if (achouMov) continue; // o que vem depois do movimento é complemento ("da tela", "pelo ar")
+      if (achouMov) { depois.push(ws[i]); continue; } // o que vem depois do movimento é complemento ("da tela", "pelo ar")
       if (LIGA.has(w)) continue;
       coisa.push(ws[i]);
     }
-    out.push({palavras: coisa, mov, sai: SAIR.test(sem)});
+    out.push({palavras: coisa, mov, sai: SAIR.test(sem), origem: origemDo(depois)});
   }
   return out;
 }
@@ -185,32 +204,43 @@ export function interpretar(descricao: string): CenaDescrita {
   const lista: ElementoDescrito[] = [];
   let saiDaTela = false;
   let ultimo: ElementoDescrito | null = null;
+  const ditos = new Set<string>();
   for (const p of pedacos(texto)) {
     saiDaTela ||= p.sai;
     const {nome, quantidade} = nomeEQuantidade(p.palavras);
     if (!nome) { // só o movimento ("... e voando"): vale para o último elemento
-      if (ultimo && p.mov) ultimo.movimento = p.mov;
+      if (ultimo && p.mov) { ultimo.movimento = p.mov; ditos.add(ultimo.id); }
       continue;
     }
     const ehPlural = plural(semAcento(nome.split(' ')[0]));
     const nucleo = nucleoDe(nome);
     // mesmo elemento citado de novo ("o macarrão escorrendo"): junta
     const igual = lista.find(e => nucleoDe(e.nome) === nucleo);
-    if (igual) { if (p.mov) igual.movimento = p.mov; if (quantidade && quantidade > 1) igual.quantidade = quantidade; ultimo = igual; continue; }
+    if (igual) { if (p.mov) { igual.movimento = p.mov; ditos.add(igual.id); } if (quantidade && quantidade > 1) igual.quantidade = quantidade; ultimo = igual; continue; }
     // citado como complemento de outro ("prato DE macarrão", "copo COM suco"): vira elemento próprio que sai dele
     const dono = lista.find(e => palavrasDe(e.nome).slice(1).includes(nucleo));
-    const forma: FormaCriada = ehFio(nome) ? 'fio' : 'relevo';
+    // de onde sai ("escorrendo da tela de um celular"): a coisa de origem vira a base, parada atrás da tela
+    let base = dono;
+    if (!base && p.origem && lista.length < MAX_ELEMENTOS - 1) {
+      const nomeOrigem = p.origem.join(' '), nucOrigem = nucleoDe(nomeOrigem);
+      base = lista.find(e => nucleoDe(e.nome) === nucOrigem);
+      if (!base) { base = {id: novoId(), nome: nomeOrigem, movimento: 'parado', quantidade: 1, forma: ehFio(nomeOrigem) ? 'fio' : 'modelo', pedido: ''}; base.pedido = pedidoDoElemento(nomeOrigem, base.forma, 1); lista.push(base); }
+    }
+    const forma: FormaCriada = ehFio(nome) ? 'fio' : 'modelo';
     let mov: MovimentoCriado = p.mov ?? (lista.length === 0 ? 'parado' : 'aproximar');
-    if (forma === 'fio' && (mov === 'parado' || mov === 'aproximar') && dono) mov = 'escorrer';
+    if (forma === 'fio' && (mov === 'parado' || mov === 'aproximar') && base) mov = 'escorrer';
     const q = Math.min(MAX_QUANTIDADE, Math.max(1, quantidade ?? (ehPlural || mov === 'chover' || mov === 'explodir' ? (mov === 'chover' ? 16 : 8) : 1)));
-    const el: ElementoDescrito = {id: novoId(), nome, movimento: mov, quantidade: forma === 'fio' ? Math.max(q, 10) : q, forma, ...(dono ? {ancora: dono.id} : {}), pedido: ''};
+    const el: ElementoDescrito = {id: novoId(), nome, movimento: mov, quantidade: forma === 'fio' ? Math.max(q, /macarr|espaguet|talharim|miojo|lamen|cabelo/.test(semAcento(nome)) ? 22 : 10) : q, forma, ...(base ? {ancora: base.id} : {}), pedido: ''};
     el.pedido = pedidoDoElemento(nome, forma, el.quantidade);
+    if (p.mov) ditos.add(el.id);
     lista.push(el); ultimo = el;
     if (lista.length >= MAX_ELEMENTOS) break;
   }
   if (!lista.length) throw Error('Não encontrei nenhuma coisa na descrição. Diga o que é, por exemplo: "um carro voando".');
   // "saindo da tela" sem movimento próprio: quem estava parado (e não é a base de outro) vem para fora
   for (const e of lista) if (saiDaTela && e.movimento === 'parado' && !lista.some(o => o.ancora === e.id) && lista.length === 1) e.movimento = 'aproximar';
+  // uma coisa só, sem dizer como se mexe: o jeito natural dela (peixe nada, pássaro e avião voam, o resto vem para fora)
+  if (lista.length === 1 && !ditos.has(lista[0].id) && lista[0].forma !== 'fio') lista[0].movimento = movimentoNatural(lista[0].nome);
   return {descricao: texto, elementos: lista, saiDaTela};
 }
 
@@ -221,7 +251,7 @@ export function editarElemento(e: ElementoDescrito, m: Partial<Pick<ElementoDesc
   const movimento = m.movimento ?? e.movimento;
   if (!(MOVIMENTOS as readonly string[]).includes(movimento)) throw Error('Movimento inválido.');
   const forma = m.forma ?? (m.nome !== undefined ? (ehFio(nome) ? 'fio' : e.forma) : e.forma);
-  if (forma !== 'relevo' && forma !== 'fio') throw Error('Forma inválida.');
+  if (!FORMAS.includes(forma)) throw Error('Forma inválida.');
   const quantidade = Math.round(m.quantidade ?? e.quantidade);
   if (!(quantidade >= 1 && quantidade <= MAX_QUANTIDADE)) throw Error('Quantidade entre 1 e ' + MAX_QUANTIDADE + '.');
   const ancora = m.ancora === undefined ? e.ancora : m.ancora || undefined;
@@ -231,6 +261,6 @@ export function editarElemento(e: ElementoDescrito, m: Partial<Pick<ElementoDesc
 export function novoElemento(nome: string, movimento: MovimentoCriado = 'aproximar'): ElementoDescrito {
   const n = String(nome ?? '').trim();
   if (!n) throw Error('Escreva o nome do elemento.');
-  const forma: FormaCriada = ehFio(n) ? 'fio' : 'relevo', q = plural(semAcento(n.split(' ')[0])) ? 8 : 1;
+  const forma: FormaCriada = ehFio(n) ? 'fio' : 'modelo', q = plural(semAcento(n.split(' ')[0])) ? 8 : 1;
   return {id: novoId(), nome: n, movimento, quantidade: forma === 'fio' ? 10 : q, forma, pedido: pedidoDoElemento(n, forma, q)};
 }

@@ -3,7 +3,7 @@ env:
   APP_ID: com.aistudio.pdfanimado.ios
 name: "08 Telão 3D"
 ---
-# O Telão 3D não está no menu: abre por Criar em 3D -> aba Cena -> "Telão 3D (bicho que sai da tela)".
+# O Telão 3D não está no menu: abre por Criar em 3D -> aba Cena (testID aba-3d-Cena) -> fim do painel -> "Telão 3D (bicho que sai da tela)" (testID abrir-telao).
 - launchApp:
     stopApp: true
 - waitForAnimationToEnd:
@@ -16,27 +16,30 @@ name: "08 Telão 3D"
     timeout: 6000
 - scrollUntilVisible:
     element:
-      text: Cena
-    direction: DOWN
-    timeout: 8000
+      id: aba-3d-Cena
+    direction: UP
+    timeout: 15000
     optional: true
 - tapOn:
-    text: Cena
-    index: 0
-    optional: true
+    id: aba-3d-Cena
 - waitForAnimationToEnd:
     timeout: 3000
+# O botão do Telão fica no fim do painel Cena (depois dos controles de câmera e luzes).
 - scrollUntilVisible:
     element:
-      text: Telão 3D \(bicho que sai da tela\)
+      id: abrir-telao
     direction: DOWN
-    timeout: 8000
-    optional: true
+    timeout: 90000
+    speed: 70
+    centerElement: true
 - tapOn:
-    text: Telão 3D \(bicho que sai da tela\)
-    optional: true
+    id: abrir-telao
 - waitForAnimationToEnd:
     timeout: 3000
+- extendedWaitUntil:
+    visible:
+      id: telao-criar-abrir
+    timeout: 15000
 - waitForAnimationToEnd:
     timeout: 8000
 - takeScreenshot: 08-telao-aberto
@@ -121,45 +124,30 @@ name: "08 Telão 3D"
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
-# Criar meu Telão 3D pela descrição.
+# Criar meu Telão 3D pela descrição: a pessoa escreve o que quiser (nada predeterminado).
 - scrollUntilVisible:
     element:
-      text: 'Criar meu Telão 3D: descreva qualquer coisa ou escolha fotos'
+      id: telao-criar-abrir
     direction: UP
-    timeout: 8000
+    timeout: 20000
     optional: true
 - tapOn:
-    text: 'Criar meu Telão 3D: descreva qualquer coisa ou escolha fotos'
-    optional: true
+    id: telao-criar-abrir
 - waitForAnimationToEnd:
     timeout: 3000
-- scrollUntilVisible:
-    element:
-      text: Descrição da cena
-    direction: DOWN
-    timeout: 8000
-    optional: true
-- tapOn:
-    text: Descrição da cena
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- inputText: um dragão saindo de dentro de um livro aberto
-- hideKeyboard:
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 2000
-- scrollUntilVisible:
-    element:
-      text: Entender a descrição
-    direction: DOWN
-    timeout: 8000
-    optional: true
-- tapOn:
-    text: Entender a descrição
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-- waitForAnimationToEnd:
-    timeout: 4000
-- takeScreenshot: 08-telao-criar-pela-descricao
+- takeScreenshot: 08-telao-criar-aberto
+- runFlow:
+    file: comum/telao-criar-cena.yaml
+    env:
+      DESC: macarrão escorrendo da tela de um celular
+      NOME: macarrao
+- runFlow:
+    file: comum/telao-criar-cena.yaml
+    env:
+      DESC: três cachorros pulando para fora da tela
+      NOME: cachorros
+- runFlow:
+    file: comum/telao-criar-cena.yaml
+    env:
+      DESC: um peixe dourado nadando
+      NOME: peixe

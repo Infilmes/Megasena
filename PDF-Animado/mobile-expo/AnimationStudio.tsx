@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState,useMemo} from 'react';
-import {Modal,View,Text,TextInput,Pressable,ScrollView,Image,SafeAreaView,StyleSheet} from 'react-native';
+import {Modal,View,Text,TextInput,Pressable,ScrollView,Image,SafeAreaView,StyleSheet,PanResponder,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import Slider from '@react-native-community/slider';
 import * as DocumentPicker from 'expo-document-picker';
 import {Directory,File,Paths} from 'expo-file-system';
@@ -17,16 +17,18 @@ import {animarAudioDuration,animarAudioMimes,animarAudioExt,ANIMAR_AUDIO_MAX} fr
 import {effectNames} from './animarEfeitos';
 import {retirarPedido} from './studioHandoff';
 import {retirarImagem} from './ilustrarEntrega';
-import {avisar} from './studioNotifications';
+import {avisar,avisosAtuais,assinarAvisos,lerTodos,naoLidos,type Aviso} from './studioNotifications';
+import {NotificationsPanel} from './StudioHome';
+import TelaoCriar from './TelaoCriar';
 import {validateCover} from './bookCover';
 import {depthMotions} from './timelineModel';
-import {migrarPosicao,animationExample,blank,validate,pose,properties,put,removeKey,reorder,duplicate,resize,edit,curve,splitAt,setDuration,stepFrame,timecode,settingsOf,fpsOptions,aspects,effectTypes,layerKind,type Settings,type EffectType,type Timeline,type Property,type Easing,type Curve,type Layer} from './timelineModel';
+import {ease as easeDe,migrarPosicao,animationExample,blank,validate,pose,properties,put,removeKey,reorder,duplicate,resize,edit,curve,splitAt,setDuration,stepFrame,timecode,settingsOf,fpsOptions,aspects,effectTypes,layerKind,type Settings,type EffectType,type Timeline,type Property,type Easing,type Curve,type Layer} from './timelineModel';
 import {escolherImagem} from './galeria';
-import {nomesPredefinicoes,aplicarPredefinicao,curvasProntas,mudarCurva,moverChave,moverCamada,moverBorda,alternarTrava,apagarCamada,trazerFrente,type Predefinicao} from './animarMovimentos';
+import {nomesPredefinicoes,aplicarPredefinicao,curvasProntas,mudarCurva,moverChave,moverCamada,moverBorda,alternarTrava,apagarCamada,trazerFrente,arrastarNaLista,volumePrevia,type Predefinicao} from './animarMovimentos';
 import {iaMotion,exemplosIAMotion,camadaCitada,textoEntreAspas} from './animarIAMotion';
 import {calcularProfundidade} from './profundidadeModelo';
 import {nomeMovimento} from './olhoNu';
-import {PERSONAGENS,NOME_PERSONAGEM,type Personagem} from './telaoCena';
+import {NOME_PERSONAGEM,type Personagem} from './telaoCena';
 import {acrescentarTelao,acrescentarCriado} from './telaoCamada';
 import {gravarSomTelao} from './telaoArquivos';
 import {retirarTelao} from './telaoEntrega';
@@ -100,39 +102,319 @@ export default function AnimationStudio({onBack,onUse}:{onBack:()=>void;onUse:(t
   } else if (time >= t.duration) seek(0);
   setPlaying(true);
  }
- const previewTimeline=useMemo(()=>previewMix(t,previewMuted),[t,previewMuted]);
- const button=(label:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" onPress={fn} disabled={disabled} style={[s.button,disabled&&{opacity:.4}]}><Text style={s.text}>{label}</Text></Pressable>;
- const frameButton=(label:string,a11y:string,fn:()=>void,disabled=false)=><Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={fn} disabled={disabled} style={[s.button,disabled&&{opacity:.4}]}><Text style={s.text}>{label}</Text></Pressable>;
+ const [previewVol,setPreviewVol]=useState(1);
+ const previewTimeline=useMemo(()=>volumePrevia(previewMix(t,previewMuted),previewVol),[t,previewMuted,previewVol]);
+ const button=(label:string,fn:()=>void,disabled=false,testID?:string)=><Pressable testID={testID} accessibilityRole="button" onPress={fn} disabled={disabled} style={[s.button,disabled&&{opacity:.4}]}><Text style={s.text}>{label}</Text></Pressable>;
  const range=prop==='opacity'?[0,1,.05]:prop==='scale'?[.1,3,.05]:prop==='rotation'?[-360,360,1]:[-1,1,.05];
- const samples=Array.from({length:21},(_,i)=>curve(i/20,custom));
- return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.body}><View style={s.row}>{button('Voltar',onBack)}<Brand compact/></View><Text style={s.heading}>Animar</Text><Text style={s.text}>Dê movimento e vida às suas criações.</Text><View style={s.row}>{button('Novo projeto',newProject,!loaded)}{button(showArchives?'Fechar arquivos':'Projetos arquivados',toggleArchives,!loaded)}</View>{showArchives&&<>{savedProjects.length===0?<Text style={s.text}>Nenhum projeto arquivado.</Text>:savedProjects.map((id,i)=><React.Fragment key={id}>{button('Abrir projeto '+(i+1)+' · '+id.slice(0,8),()=>restoreProject(id))}</React.Fragment>)}</>}
- <View style={s.columns}><View style={s.layers}><Text style={s.title}>Camadas</Text>{button('+ Texto',()=>add())}{button('+ Imagem',()=>void pick())}{button('+ Efeitos',()=>addEffect())}{button('+ Livro 3D',()=>void addBook())}{PERSONAGENS.map(x=><React.Fragment key={x}>{button('+ Telão 3D: '+NOME_PERSONAGEM[x],()=>addTelao(x))}</React.Fragment>)}{t.layers.length>0&&<Text style={s.text}>Primeira da lista = na frente.</Text>}{[...t.layers].reverse().map((l,i,a)=><View key={l.id} style={[s.row,s.layerRow,selected===l.id&&s.layerSel]}>{button((selected===l.id?'✓ ':'')+(l.locked?'🔒 ':'')+l.name,()=>setSelected(l.id))}{button(l.visible?'Ocultar':'Mostrar',()=>change(()=>edit(t,l.id,x=>({...x,visible:!x.visible}))))}{frameButton('▲','Trazer '+l.name+' para a frente',()=>change(()=>trazerFrente(t,l.id,1)),i===0)}{frameButton('▼','Levar '+l.name+' para trás',()=>change(()=>trazerFrente(t,l.id,-1)),i===a.length-1)}{button(l.locked?'Destravar':'Travar',()=>change(()=>alternarTrava(t,l.id)))}{button('Apagar',()=>change(()=>apagarCamada(t,l.id)),!!l.locked)}</View>)}</View><View style={s.preview}>{!fullscreen&&<AnimationStage timeline={previewTimeline} time={time} playing={playing} height={220}/>}<Text style={s.text}>{(time/1000).toFixed(2)} / {t.duration/1000} s · {tc.label} · quadro {tc.frame}</Text><View style={s.row}>{button('Reiniciar',()=>{setPlaying(false);seek(0)})}{frameButton('◀ Quadro','Quadro anterior',()=>frame(-1),time<=0)}{button(playLabel,togglePlay,!loaded)}{frameButton('Quadro ▶','Próximo quadro',()=>frame(1),time>=t.duration)}{button(previewMuted?'Ativar som':'Silenciar',()=>setPreviewMuted(v=>!v),!t.media?.length)}{button('Tela cheia',()=>setFullscreen(true))}</View></View></View><TimelineAudio clips={previewTimeline.media??[]} time={time} playing={playing}/><View style={s.panel}><View style={s.row}><Text style={s.title}>Linha do tempo</Text>{button('Desfazer',undo,!past.current.length)}{button('Refazer',redo,!future.current.length)}{button('Cortar no cursor',cut,!selected)}</View><TimelineStrip timeline={t} time={time} selected={selected} onSelect={setSelected} onSeek={n=>{setPlaying(false);seek(n)}} onMoveKey={(lid,de,para)=>{setPlaying(false);change(()=>moverChave(t,lid,de,para));seek(para)}} onMoveLayer={(lid,d)=>{setPlaying(false);change(()=>moverCamada(t,lid,d))}} onEdge={(lid,b,n)=>{setPlaying(false);change(()=>moverBorda(t,lid,b,n))}}/>
- <Text style={s.text}>Cursor {tc.label} · quadro {tc.frame} · {(time/1000).toFixed(3)} / {t.duration/1000} s</Text><Slider accessibilityLabel="Cursor temporal" minimumValue={0} maximumValue={t.duration} value={time} onValueChange={n=>{setPlaying(false);seek(n)}}/>
- <View style={s.row}>{button(playLabel,togglePlay,!loaded)}{button('Reiniciar',()=>{setPlaying(false);seek(0)})}{button('Duração +1 s',()=>change(()=>resize(t,t.duration+1000)))}{button('Duração −1 s',()=>change(()=>resize(t,t.duration-1000)),t.duration<=1000)}{frameButton('◀ Quadro','Quadro anterior',()=>frame(-1),time<=0)}{frameButton('Quadro ▶','Próximo quadro',()=>frame(1),time>=t.duration)}</View></View>
- <View style={s.panel}><Text style={s.title}>Ajustes</Text>
- <Text style={s.text}>Duração do projeto: {(t.duration/1000).toFixed(2)} s</Text><View style={s.row}><TextInput style={[s.input,{minWidth:90}]} keyboardType="decimal-pad" placeholder="segundos" value={durationText} onChangeText={setDurationText} accessibilityLabel="Duração do projeto em segundos"/>{button('Aplicar duração',()=>{const n=Number(durationText.replace(',','.'));if(!Number.isFinite(n)){setStatus('Digite a duração em segundos.');return}change(()=>setDuration(t,n*1000));setDurationText('')})}</View>
- <Text style={s.text}>Quadros por segundo</Text><View style={s.row}>{fpsOptions.map(n=><React.Fragment key={n}>{button(n+' qps'+(fps===n?' ✓':''),()=>adjust(c=>({...c,fps:n})))}</React.Fragment>)}</View>
- <Text style={s.text}>Proporção</Text><View style={s.row}>{aspects.map(a=><React.Fragment key={a}>{button(a+(t.settings?.aspect===a?' ✓':''),()=>adjust(c=>({...c,aspect:a})))}</React.Fragment>)}</View>
- <Text style={s.text}>Cor de fundo</Text><View style={s.row}>{['#12334b','#000000','#ffffff','#0f766e','#7c2d12','#312e81'].map(c=><Pressable key={c} accessibilityRole="button" accessibilityLabel={'Fundo '+c} onPress={()=>adjust(x=>({...x,background:c}))} style={{width:32,height:32,borderRadius:16,backgroundColor:c,borderWidth:settingsOf(t).background===c?3:1,borderColor:settingsOf(t).background===c?'#008d9f':'#fff'}}/>)}<TextInput style={[s.input,{minWidth:90}]} autoCapitalize="none" placeholder="#rrggbb" value={colorText} onChangeText={setColorText} accessibilityLabel="Cor de fundo em hexadecimal"/>{button('Aplicar cor',()=>{if(!/^#[0-9a-fA-F]{6}$/.test(colorText.trim())){setStatus('Use a cor no formato #rrggbb.');return}adjust(x=>({...x,background:colorText.trim()}));setColorText('')})}</View></View>
- <View style={s.row}>{button('Adicionar texto',()=>add())}{button('Importar imagem',()=>void pick())}{button('Usar animação no PDF Animado',useInPDF,!loaded||(!t.layers.length&&!t.media?.length))}</View>
- <Text style={s.title}>Faixas temporais de áudio e vídeo</Text>{button('Importar vídeo MP4 local',()=>void addTrack(true),!loaded||(t.media?.length??0)>=12)}{button('Importar áudio (WAV, MP3, AAC, M4A)',()=>void addTrack(),!loaded||(t.media?.length??0)>=12)}<GravarNarracaoAnimar tempoMs={time} desligado={!loaded||(t.media?.length??0)>=12} aoCriar={clip=>{setPlaying(false);change(()=>({...t,duration:Math.max(t.duration,clip.startMs+clip.sourceDurationMs),media:[...(t.media??[]),clip]}))}}/>{(t.media??[]).map(c=><View key={c.id}><Text style={s.text}>{c.title} · {c.kind} · {(c.startMs/1000).toFixed(2)} s</Text><View style={s.row}>{(c.kind==='VIDEO'?[]:(['SOUNDTRACK','EFFECT','NARRATION'] as const)).map((kind,i)=><React.Fragment key={kind}>{button(['Trilha','Efeito','Narração'][i]+(c.kind===kind?' ✓':''),()=>editTrack(c.id,v=>({...v,kind})))}</React.Fragment>)}</View><Text style={s.text}>Início na timeline</Text><Slider accessibilityLabel={'Início '+c.title} minimumValue={0} maximumValue={Math.max(1,t.duration-(c.sourceOutMs-c.sourceInMs))} value={c.startMs} onSlidingComplete={n=>editTrack(c.id,v=>({...v,startMs:Math.min(t.duration-(v.sourceOutMs-v.sourceInMs),Math.round(n))}))}/><Text style={s.text}>Recorte inicial e final da fonte</Text><Slider accessibilityLabel={'Recorte inicial '+c.title} minimumValue={0} maximumValue={Math.max(1,c.sourceOutMs-1)} value={c.sourceInMs} onSlidingComplete={n=>editTrack(c.id,v=>({...v,sourceInMs:Math.min(v.sourceOutMs-1,Math.round(n))}))}/><Slider accessibilityLabel={'Recorte final '+c.title} minimumValue={c.sourceInMs+1} maximumValue={Math.min(c.sourceDurationMs,c.sourceInMs+t.duration-c.startMs)} value={c.sourceOutMs} onSlidingComplete={n=>editTrack(c.id,v=>({...v,sourceOutMs:Math.round(n)}))}/><Text style={s.text}>Volume {Math.round(c.volume*100)}%</Text><Slider accessibilityLabel={'Volume '+c.title} minimumValue={0} maximumValue={1} value={c.volume} onSlidingComplete={n=>editTrack(c.id,v=>({...v,volume:n}))}/><View style={s.row}>{button(c.muted?'Ativar áudio':'Silenciar',()=>editTrack(c.id,v=>({...v,muted:!v.muted})))}{button('Remover faixa',()=>{setPlaying(false);change(()=>({...t,media:(t.media??[]).filter(v=>v.id!==c.id)}))})}</View></View>)}
- <Text style={s.title}>Controles da camada selecionada</Text>
- {layer&&v&&<><TextInput style={s.input} value={layer.name} onChangeText={name=>update(l=>({...l,name}))} accessibilityLabel="Nome da camada"/>{(!layer.image||layerKind(layer)==='book3d')&&layerKind(layer)!=='effect'&&<TextInput style={s.input} value={layer.text} onChangeText={text=>update(l=>({...l,text}))} accessibilityLabel="Texto da camada" multiline/>}
- <View style={s.row}>{button(layer.visible?'Ocultar':'Mostrar',()=>update(l=>({...l,visible:!l.visible})))}{button('Para a frente',()=>change(()=>reorder(t,selected,1)))}{button('Para trás',()=>change(()=>reorder(t,selected,-1)))}{button(layer.locked?'Destravar':'Travar',()=>change(()=>alternarTrava(t,selected)))}{button('Duplicar',()=>{const k=id();change(()=>duplicate(t,selected,k));setSelected(k)})}{button('Cortar no cursor',cut,time<=layer.start||time>=layer.end)}{button('Excluir',()=>change(()=>apagarCamada(t,selected)),!!layer.locked)}</View>
- {layerKind(layer)==='effect'&&layer.effect&&<><Text style={s.title}>Efeito</Text><View style={s.row}>{effectTypes.map(e=><React.Fragment key={e}>{button(effectNames[e]+(layer.effect!.type===e?' ✓':''),()=>update(l=>({...l,name:'Efeito '+effectNames[e],effect:{...l.effect!,type:e}})))}</React.Fragment>)}</View><Text style={s.text}>Intensidade {Math.round(layer.effect.amount*100)}% (a opacidade anima a intensidade)</Text><Slider accessibilityLabel="Intensidade do efeito" minimumValue={0} maximumValue={1} step={.05} value={layer.effect.amount} onSlidingComplete={n=>update(l=>({...l,effect:{...l.effect!,amount:Math.round(n*100)/100}}))}/></>}
- {layerKind(layer)==='book3d'&&layer.book&&<><Text style={s.title}>Livro 3D</Text><Text style={s.text}>Voltas durante a camada: {layer.book.turns}</Text><Slider accessibilityLabel="Voltas do livro" minimumValue={.5} maximumValue={6} step={.5} value={layer.book.turns} onSlidingComplete={n=>update(l=>({...l,book:{turns:Math.round(n*2)/2}}))}/>{button('Trocar capa',()=>void changeCover())}</>}
- {layerKind(layer)==='telao3d'&&layer.telao3d&&!layer.telao3d.criado&&<><Text style={s.title}>Telão 3D</Text><View style={s.row}>{PERSONAGENS.map(x=><React.Fragment key={x}>{button(NOME_PERSONAGEM[x]+(layer.telao3d!.personagem===x?' ✓':''),()=>update(l=>({...l,name:'Telão 3D: '+NOME_PERSONAGEM[x],telao3d:{personagem:x}})))}</React.Fragment>)}</View></>}
- {layerKind(layer)==='image'&&layer.image&&button('3D a olho nu (profundidade no aparelho)',()=>void olhoNu())}
- {layerKind(layer)==='depth3d'&&layer.depth3d&&<><Text style={s.title}>3D a olho nu</Text><View style={s.row}>{depthMotions.map(m=><React.Fragment key={m}>{button(nomeMovimento[m]+(layer.depth3d!.motion===m?' ✓':''),()=>update(l=>({...l,depth3d:{...l.depth3d!,motion:m}})))}</React.Fragment>)}</View><Text style={s.text}>Intensidade: {layer.depth3d.amount.toFixed(1)}</Text><Slider accessibilityLabel="Intensidade do 3D a olho nu" minimumValue={.2} maximumValue={1.5} step={.1} value={layer.depth3d.amount} onSlidingComplete={n=>update(l=>({...l,depth3d:{...l.depth3d!,amount:Math.round(n*10)/10}}))}/>{button('Voltar a imagem plana',()=>update(l=>{const {depth3d:_d,kind:_k,...plana}=l;return plana}))}</>}
- <Text style={s.text}>Início e fim da camada</Text><Slider accessibilityLabel="Início" minimumValue={0} maximumValue={Math.max(1,layer.end-1)} value={layer.start} onSlidingComplete={n=>update(l=>({...l,start:Math.min(l.end-1,Math.round(n))}))}/><Slider accessibilityLabel="Fim" minimumValue={layer.start+1} maximumValue={t.duration} value={layer.end} onSlidingComplete={n=>update(l=>({...l,end:Math.max(l.start+1,Math.round(n))}))}/>
- <Text style={s.title}>IA Motion</Text><Text style={s.text}>Descreva o movimento em português. O aparelho cria os quadros-chave a partir do cursor, sem internet.</Text><TextInput style={s.input} multiline value={pedidoIA} onChangeText={setPedidoIA} placeholder={'Ex.: '+exemplosIAMotion[0]} accessibilityLabel="Pedido de movimento para a IA Motion"/><View style={s.row}>{button('Criar movimento',criarComIA,!loaded||!!layer.locked)}{button('Limpar',()=>{setPedidoIA('');setResumoIA([])},!pedidoIA)}</View><View style={s.row}>{exemplosIAMotion.map(x=><React.Fragment key={x}>{button(x,()=>setPedidoIA(x))}</React.Fragment>)}</View>{resumoIA.map((x,i)=><Text key={i} style={s.text}>• {x}</Text>)}
- <Text style={s.title}>Predefinições de movimento</Text><Text style={s.text}>Começam no cursor.</Text><View style={s.row}>{nomesPredefinicoes.map(p=><React.Fragment key={p}>{button(p,()=>{if(livre())change(()=>aplicarPredefinicao(t,selected,p as Predefinicao,time))},time<layer.start||time>=layer.end)}</React.Fragment>)}</View>
- <Text style={s.title}>Transformação e quadros-chave</Text><Text style={s.text}>No cursor: posição {v.x.toFixed(2)} / {v.y.toFixed(2)} · escala {v.scale.toFixed(2)} · rotação {v.rotation.toFixed(0)}° · opacidade {Math.round(v.opacity*100)}%. Mexer no controle grava a chave no cursor.</Text><View style={s.row}>{properties.map((p,i)=><React.Fragment key={p}>{button(['Posição X','Posição Y','Escala','Rotação','Opacidade'][i]+(prop===p?' ✓':''),()=>setProp(p))}</React.Fragment>)}</View>
- <Text style={s.text}>{({x:'Posição X',y:'Posição Y',scale:'Escala',rotation:'Rotação',opacity:'Opacidade'} as const)[prop]}: {v[prop].toFixed(2)}</Text><Slider accessibilityLabel="Valor da propriedade" minimumValue={range[0]} maximumValue={range[1]} step={range[2]} value={Math.max(range[0],Math.min(range[1],v[prop]))} onSlidingComplete={n=>key(n)}/>
- <Text style={s.title}>Curva de easing</Text><Text style={s.text}>Vale do quadro-chave até o próximo. Escolha e insira a chave, ou aplique na chave que está no cursor.</Text><View style={s.row}>{curvasProntas.map(c=><React.Fragment key={c.nome}>{button(c.nome+(c.nome===curvaNome?' ✓':''),()=>{setCurvaNome(c.nome);setEasing(c.ease);if(c.curve)setCustom(c.curve)})}</React.Fragment>)}</View><View style={s.row}>{button((todasProps?'✓ ':'')+'Todas as propriedades',()=>setTodasProps(x=>!x))}{button('Aplicar na chave do cursor',()=>{if(!livre())return;const c=curvasProntas.find(x=>x.nome===curvaNome);change(()=>mudarCurva(t,selected,todasProps?'todas':prop,Math.round(time),c?.ease??easing,c?.curve))})}</View>
- <View style={s.row}>{button('Inserir chave',()=>key(v[prop]))}{button('Excluir chave',()=>{if(livre())change(()=>removeKey(t,selected,prop,time))},!(layer.tracks[prop]??[]).some(k=>k.time===time))}</View>
- <View style={s.row}>{(layer.tracks[prop]??[]).map(k=><React.Fragment key={k.time}>{button((k.time/1000).toFixed(2)+' s',()=>{setPlaying(false);seek(k.time)})}</React.Fragment>)}</View>
- <Text style={s.title}>Curva Bézier personalizada</Text><View style={{height:100,backgroundColor:'#12334b',flexDirection:'row',alignItems:'flex-end'}}>{samples.map((p,i)=><View key={i} style={{flex:1,height:Math.max(1,p*100),backgroundColor:'#33d6ba'}}/>)}</View>{custom.map((n,i)=><View key={i}><Text style={s.text}>{['X1','Y1','X2','Y2'][i]} {n.toFixed(2)}</Text><Slider accessibilityLabel={'Curva Bézier '+['X1','Y1','X2','Y2'][i]} minimumValue={0} maximumValue={1} value={n} onValueChange={x=>setCustom(c=>c.map((v,j)=>j===i?x:v) as Curve)}/></View>)}{button('Aplicar curva na chave atual',()=>key(v[prop],custom))}
- </>}<View style={s.footer}>{button('Pré-visualizar',()=>setFullscreen(true))}{button('Exportar',()=>{setPlaying(false);setExportar(true)},!loaded||(!t.layers.length&&!t.media?.length))}</View><Text accessibilityLiveRegion="polite" style={s.text}>{status}</Text></ScrollView><Modal visible={fullscreen} onRequestClose={()=>setFullscreen(false)}><SafeAreaView style={s.root}><View style={s.row}>{button('Fechar prévia',()=>setFullscreen(false))}{button(previewMuted?'Ativar som':'Silenciar',()=>setPreviewMuted(v=>!v),!t.media?.length)}{button(playLabel,togglePlay,!loaded)}{button('Reiniciar',()=>{setPlaying(false);seek(0)})}</View>{fullscreen&&<AnimationStage timeline={previewTimeline} time={time} playing={playing} height={500}/>}</SafeAreaView></Modal><ExportarVideoAnimar timeline={t} visible={exportar} onClose={()=>setExportar(false)} onEnviarPDF={useInPDF}/></SafeAreaView>
+ // ---------- Apresentação igual à tela aprovada 07-animar.png (peças em assets/approved/animar-pecas) ----------
+ const {width:telaW}=useWindowDimensions(),largura=Math.min(telaW,1300),u=largura/941;
+ const d=(n:number)=>n*u,fs=(n:number,min=12)=>Math.max(n*u,min),toque=(n:number,min=40)=>Math.max(n*u,min);
+ const [avisos,setAvisos]=useState<readonly Aviso[]>(avisosAtuais()),[avisosAbertos,setAvisosAbertos]=useState(false);
+ useEffect(()=>{setAvisos(avisosAtuais());return assinarAvisos(l=>setAvisos(l))},[]);
+ const pendentes=naoLidos(avisos);
+ const [menuAdd,setMenuAdd]=useState(false),[telaoAberto,setTelaoAberto]=useState(false),[painel,setPainel]=useState<'ia'|'midia'|'narracao'|'ajustes'>('ia');
+ const [todasPredef,setTodasPredef]=useState(false),[detalheTransf,setDetalheTransf]=useState(false),[listaCurvas,setListaCurvas]=useState(false),[bezierAberto,setBezierAberto]=useState(false),[volumeAberto,setVolumeAberto]=useState(false);
+ const [aviso,setAviso]=useState('');useEffect(()=>{if(!status)return;setAviso(status);const k=setTimeout(()=>setAviso(''),8000);return()=>clearTimeout(k)},[status]);
+ const rolagem=useRef<React.ComponentRef<typeof ScrollView>>(null),yPainel=useRef(0),[arrasto,setArrasto]=useState<{id:string;dy:number}|null>(null);
+ function abrirPainel(p:typeof painel){setPainel(p);setTimeout(()=>rolagem.current?.scrollTo({y:Math.max(0,yPainel.current-d(20)),animated:true}),60)}
+ function abrirAvisos(){setAvisosAbertos(true);lerTodos()}
+ /** Telão 3D criado por descrição (qualquer coisa que a pessoa imaginar) entra como camada no cursor, com o som. */
+ function receberTelao(tl:Timeline){setTelaoAberto(false);try{const l=tl.layers.find(x=>layerKind(x)==='telao3d');if(!l?.telao3d)throw Error('O Telão 3D não veio com a cena.');const som=tl.media?.[0]?.localPath??null;if(!l.telao3d.criado){addTelao(l.telao3d.personagem!,som);return}const k=id(),cena=l.telao3d.criado,folha=l.image!;change(()=>acrescentarCriado(t,k,cena,folha,time,som));setSelected(k);setStatus('Seu Telão 3D foi acrescentado com o som. Exporte em vídeo ou leve ao PDF Animado.')}catch(e){setStatus(e instanceof Error?e.message:String(e))}}
+ function semCamada(){setStatus('Selecione uma camada na lista Camadas (ou crie uma no +).')}
+ function predef(p:Predefinicao){if(!layer){semCamada();return}if(time<layer.start||time>=layer.end){setStatus('Leve o cursor para dentro da camada "'+layer.name+'" para aplicar o movimento.');return}if(livre())change(()=>aplicarPredefinicao(t,selected,p,time))}
+ function duplicar(){if(!layer){semCamada();return}const k=id();change(()=>duplicate(t,selected,k));setSelected(k)}
+ function excluir(){if((t.media??[]).some(c=>c.id===selected)){setPlaying(false);change(()=>({...t,media:(t.media??[]).filter(v=>v.id!==selected)}));return}if(!layer){semCamada();return}if(layer.locked){setStatus('Camada travada. Destrave para excluir.');return}change(()=>apagarCamada(t,selected))}
+ const curvaAtual=curvasProntas.find(c=>c.nome===curvaNome)??curvasProntas[0];
+ const curvaCurta:Record<string,string>={'Linear':'Linear','Acelerando (ease in)':'Ease In','Freando (ease out)':'Ease Out','Suave (ease in out)':'Ease In Out'};
+ const valorCurva=(x:number)=>bezierAberto?curve(x,custom):curvaAtual.curve?curve(x,curvaAtual.curve):easeDe(x,curvaAtual.ease);
+ const P=PECAS;
+ const miniatura=(l:Layer):ImageSourcePropType|null=>{const k=layerKind(l);if(k==='book3d')return l.image?{uri:l.image}:P.miniaturaLivro;if(k==='effect'||k==='telao3d')return P.miniaturaEfeitos;if(k==='image'||k==='depth3d')return l.image?{uri:l.image}:P.imagemIc;return null};
+ const alturaLinha=toque(62,44)+d(10);
+ const lista=[...t.layers].reverse();
+ const linhaCamada=(l:Layer,i:number)=>{const sel=selected===l.id,mini=miniatura(l),k=layerKind(l),desl=arrasto?.id===l.id?arrasto.dy:0;return <View key={l.id} style={[{gap:d(6)},desl?{transform:[{translateY:desl}],zIndex:5}:null]}>
+  <Pressable testID={'camada-'+i} accessibilityRole="button" accessibilityLabel={'Camada '+l.name+(sel?', selecionada':'')+(l.locked?', travada':'')} accessibilityState={{selected:sel}} onPress={()=>setSelected(l.id)} style={[s.camada,{borderRadius:d(20),minHeight:toque(62,44),paddingHorizontal:d(10),gap:d(10)},sel&&s.camadaSel,desl?s.camadaArrastada:null]}>
+   <Pressable accessibilityRole="button" accessibilityLabel={(l.visible?'Ocultar ':'Mostrar ')+l.name} onPress={()=>change(()=>edit(t,l.id,x=>({...x,visible:!x.visible})))} hitSlop={10}><Icone src={P.olho} n={34} cor={l.visible?undefined:'#9aa9b3'}/></Pressable>
+   <View style={[s.mini,{width:d(76),height:d(52),borderRadius:d(10),minWidth:30,minHeight:22}]}>{mini?<Image source={mini} resizeMode={k==='image'||k==='depth3d'||(k==='book3d'&&!!l.image)?'cover':'contain'} style={{width:'100%',height:'100%'}}/>:<Icone src={P.textoT} n={34}/>}</View>
+   <Text numberOfLines={1} style={[s.nome,{fontSize:fs(22,12),flex:1},sel&&{fontWeight:'700'}]}>{l.locked?'🔒 ':''}{l.name}</Text>
+   <Alca rotulo={'Arrastar '+l.name+' para mudar a ordem'} tam={toque(30,26)} onMover={dy=>setArrasto({id:l.id,dy})} onSoltar={dy=>{setArrasto(null);const p=Math.round(dy/alturaLinha);if(p)change(()=>arrastarNaLista(t,l.id,p))}} onCancelar={()=>setArrasto(null)} onSubir={()=>change(()=>trazerFrente(t,l.id,1))} onDescer={()=>change(()=>trazerFrente(t,l.id,-1))}/>
+  </Pressable>
+  {sel&&<View style={[s.linha,{gap:d(8),paddingLeft:d(8),flexWrap:'wrap'}]}>
+   <Pressable accessibilityRole="button" accessibilityLabel={'Trazer '+l.name+' para a frente'} disabled={i===0} onPress={()=>change(()=>trazerFrente(t,l.id,1))} style={[s.miniBotao,i===0&&{opacity:.35}]}><Text style={[s.chipTexto,{fontSize:fs(20,12)}]}>▲</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={'Levar '+l.name+' para trás'} disabled={i===lista.length-1} onPress={()=>change(()=>trazerFrente(t,l.id,-1))} style={[s.miniBotao,i===lista.length-1&&{opacity:.35}]}><Text style={[s.chipTexto,{fontSize:fs(20,12)}]}>▼</Text></Pressable>
+   <Pressable accessibilityRole="button" onPress={()=>change(()=>alternarTrava(t,l.id))} style={s.miniBotao}><Text style={[s.chipTexto,{fontSize:fs(20,12)}]}>{l.locked?'Destravar':'Travar'}</Text></Pressable>
+   <Pressable accessibilityRole="button" disabled={!!l.locked} onPress={()=>change(()=>apagarCamada(t,l.id))} style={[s.miniBotao,!!l.locked&&{opacity:.35}]}><Text style={[s.chipTexto,{fontSize:fs(20,12)}]}>Apagar</Text></Pressable>
+  </View>}
+ </View>};
+ const linhaMidia=(c:TimedAudio)=>{const sel=selected===c.id;return <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={'Faixa '+c.title+(sel?', selecionada':'')} onPress={()=>{setSelected(c.id);abrirPainel('midia')}} style={[s.camada,{borderRadius:d(20),minHeight:toque(62,44),paddingHorizontal:d(10),gap:d(10)},sel&&s.camadaSel]}>
+  <Pressable accessibilityRole="button" accessibilityLabel={(c.muted?'Ativar áudio de ':'Silenciar ')+c.title} onPress={()=>editTrack(c.id,v=>({...v,muted:!v.muted}))} hitSlop={10}><Icone src={P.olho} n={34} cor={c.muted?'#9aa9b3':undefined}/></Pressable>
+  <View style={[s.mini,{width:d(76),height:d(52),borderRadius:d(10),minWidth:30,minHeight:22}]}><Icone src={c.kind==='VIDEO'?P.midia:c.kind==='NARRATION'?P.microfone:P.trilha} n={34}/></View>
+  <Text numberOfLines={1} style={[s.nome,{fontSize:fs(22,12),flex:1}]}>{c.kind==='VIDEO'?'Vídeo':c.kind==='NARRATION'?'Narração':c.kind==='EFFECT'?'Efeito sonoro':'Trilha'}</Text>
+ </Pressable>};
+ const addItem=(rot:string,src:ImageSourcePropType,fn:()=>void,testID:string)=><Pressable key={rot} testID={testID} accessibilityRole="button" accessibilityLabel={rot} onPress={()=>{setMenuAdd(false);fn()}} style={({pressed})=>[s.menuItem,pressed&&s.apertado]}><Image source={src} resizeMode="contain" style={{width:30,height:30}}/><Text style={s.menuTexto}>{rot}</Text></Pressable>;
+ const ferramenta=(rot:string,src:ImageSourcePropType,p:typeof painel,testID:string)=><Pressable key={p} testID={testID} accessibilityRole="button" accessibilityLabel={rot.replace('\n',' ')} accessibilityState={{selected:painel===p}} onPress={()=>abrirPainel(p)} style={({pressed})=>[{flex:1,alignItems:'center',gap:d(10)},pressed&&s.apertado]}><View style={[s.quadrado,{width:toque(80,40),height:toque(80,40),borderRadius:d(22)},painel===p&&s.quadradoAtivo]}><Icone src={src} n={48}/></View><Text style={[s.rotulo,{fontSize:fs(19,9)}]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={.75}>{rot}</Text></Pressable>;
+ const transf=(rot:string,src:ImageSourcePropType,p:Property,ativo:boolean)=><Pressable key={rot} accessibilityRole="button" accessibilityLabel={rot} accessibilityState={{selected:ativo}} onPress={()=>{if(p==='x'&&(prop==='x'||prop==='y'))setProp(prop==='x'?'y':'x');else setProp(p)}} style={({pressed})=>[{flex:1,alignItems:'center',gap:d(10)},pressed&&s.apertado]}><View style={[s.quadrado,{width:toque(80,40),height:toque(80,40),borderRadius:d(22)},ativo&&s.quadradoAtivo]}><Icone src={src} n={50}/></View><Text style={[s.rotulo,{fontSize:fs(19,10)},ativo&&{color:'#0b8f93',fontWeight:'700'}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.7}>{rot}</Text></Pressable>;
+ const preset=(rot:string,nome:Predefinicao,src:ImageSourcePropType|null)=><Pressable key={rot} accessibilityRole="button" accessibilityLabel={nome} onPress={()=>predef(nome)} style={({pressed})=>[{flex:1,alignItems:'center',gap:d(10)},pressed&&s.apertado]}><View style={[s.turquesa,{width:toque(86,40),height:toque(80,38),borderRadius:d(22)}]}>{src?<Icone src={src} n={50}/>:<View style={{width:d(50),height:d(50),minWidth:20,minHeight:20}}><View style={[s.fadeA,{borderRadius:d(8)}]}/><View style={[s.fadeB,{borderRadius:d(8)}]}/></View>}</View><Text style={[s.rotulo,{fontSize:fs(20,10)}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.75}>{rot}</Text></Pressable>;
+ const nomeProp=({x:'Posição X',y:'Posição Y',scale:'Escala',rotation:'Rotação',opacity:'Opacidade'} as const)[prop];
+ const altPrevia=Math.max(d(365),150);
+ const H=40;const pontos=Array.from({length:H+1},(_,i)=>valorCurva(i/H));
+
+ return <Escala.Provider value={u}><View style={s.raiz}><Image source={P.fundo} resizeMode="cover" style={StyleSheet.absoluteFill}/><SafeAreaView style={{flex:1}}>
+ <ScrollView ref={rolagem} scrollEnabled={!arrasto} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.corpo,{width:largura,alignSelf:'center',padding:d(22),gap:d(22),paddingBottom:d(60)}]}>
+  {/* Topo: voltar, marca, sino */}
+  <View style={[s.linha,{justifyContent:'space-between'}]}><Redondo src={P.voltar} rot="Voltar" fn={onBack} testID="animar-voltar"/><Image source={P.logo} accessibilityLabel="PDF Animado" resizeMode="contain" style={{width:d(420),height:d(112),flexShrink:1}}/><Redondo src={P.sino} rot={pendentes?'Notificações, '+pendentes+' novas':'Notificações'} fn={abrirAvisos} testID="animar-sino">{pendentes>0&&<View style={[s.ponto,{width:toque(22,11),height:toque(22,11),borderRadius:toque(11,6)}]}/>}</Redondo></View>
+  {/* Cabeçalho */}
+  <View style={[s.linha,{gap:d(14)}]}><Image source={P.claquete} resizeMode="contain" accessibilityIgnoresInvertColors style={{width:d(170),height:d(170)}}/><View style={{flex:1}}><Text accessibilityRole="header" style={[s.titulo,{fontSize:fs(64,26),fontWeight:'900'}]}>Animar</Text><Text style={[s.sub,{fontSize:fs(28,13)}]}>Dê movimento e vida às suas criações.</Text></View>
+   <View style={{alignItems:'flex-end',gap:d(10)}}><Pressable testID="animar-novo-projeto" accessibilityRole="button" accessibilityLabel="Novo projeto" disabled={!loaded} onPress={newProject} style={({pressed})=>[s.turquesa,s.pilula,{paddingHorizontal:d(34),minHeight:toque(80,40),borderRadius:toque(40,20),gap:d(14)},pressed&&s.apertado,!loaded&&{opacity:.5}]}><Text style={[s.branco,{fontSize:fs(40,18),fontWeight:'400'}]}>+</Text><Text style={[s.branco,{fontSize:fs(28,13)}]}>Novo projeto</Text></Pressable>
+    <Pressable testID="animar-arquivados" accessibilityRole="button" disabled={!loaded} onPress={toggleArchives} hitSlop={6}><Text style={[s.link,{fontSize:fs(20,11)}]}>{showArchives?'Fechar arquivos':'Projetos arquivados'}</Text></Pressable></View></View>
+  {showArchives&&<Vidro estilo={{gap:d(10)}}>{savedProjects.length===0?<Text style={[s.sub,{fontSize:fs(22,12)}]}>Nenhum projeto arquivado.</Text>:savedProjects.map((pid,i)=><Botao key={pid} rot={'Abrir projeto '+(i+1)+' · '+pid.slice(0,8)} fn={()=>restoreProject(pid)}/>)}</Vidro>}
+
+  {/* Camadas + prévia */}
+  <View style={[s.linha,{alignItems:'flex-start',gap:d(16)}]}>
+   <Vidro estilo={{flex:.355,minWidth:128,padding:d(14),gap:d(10)}}>
+    <View style={[s.linha,{gap:d(10),paddingHorizontal:d(6)}]}><Image source={P.camadas} resizeMode="contain" style={{width:d(42),height:d(42),minWidth:12,minHeight:12}}/><Text style={[s.titulo,{fontSize:fs(27,13),flex:1}]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={.8}>Camadas</Text><Pressable testID="animar-camadas-mais" accessibilityRole="button" accessibilityLabel="Adicionar camada" onPress={()=>setMenuAdd(true)} hitSlop={12} style={({pressed})=>[s.redondo,{width:toque(52,28),height:toque(52,28),borderRadius:toque(26,14)},pressed&&s.apertado]}><Icone src={P.mais} n={30}/></Pressable></View>
+    {lista.map(linhaCamada)}
+    {(t.media??[]).map(linhaMidia)}
+    {lista.length===0&&!t.media?.length&&<Text style={[s.sub,{fontSize:fs(20,11),padding:d(8)}]}>Toque no + para criar a primeira camada: texto, imagem, efeitos, Livro 3D ou Telão 3D.</Text>}
+    {lista.length>1&&<Text style={[s.sub,{fontSize:fs(17,10),paddingHorizontal:d(6)}]}>Topo da lista = na frente. Segure ⋮⋮ e arraste para mudar a ordem.</Text>}
+   </Vidro>
+   <Vidro estilo={{flex:.655,padding:d(10),gap:d(12)}}>
+    <View style={{borderRadius:d(26),overflow:'hidden',backgroundColor:'#0d2a3f'}}>
+     {!fullscreen&&(hasContent?<AnimationStage timeline={previewTimeline} time={time} playing={playing} height={altPrevia}/>:<Pressable accessibilityRole="button" accessibilityLabel="Reproduzir exemplo" onPress={togglePlay}><Image source={P.previa} resizeMode="cover" style={{width:'100%',height:altPrevia}}/></Pressable>)}
+     <Pressable accessibilityRole="button" accessibilityLabel="Tela cheia da prévia" onPress={()=>setFullscreen(true)} hitSlop={8} style={[s.telaCheia,{top:d(14),right:d(14),width:toque(56,32),height:toque(56,32),borderRadius:d(14)}]}><Image source={P.telaCheia} resizeMode="contain" style={{width:'62%',height:'62%',tintColor:'#ffffff'}}/></Pressable>
+    </View>
+    <View style={[s.linha,{justifyContent:'space-between',flexWrap:'wrap',columnGap:d(8),rowGap:6,paddingHorizontal:d(6)}]}>
+     <Text style={[s.tempo,{fontSize:fs(19,11)}]} accessibilityLabel={'Tempo '+(time/1000).toFixed(2)+' de '+t.duration/1000+' segundos'}>{relogioCurto(time)} / {relogioCurto(t.duration)}</Text>
+     <View style={[s.linha,{gap:Math.max(d(14),4)}]}>
+      <Pressable testID="animar-quadro-anterior" accessibilityRole="button" accessibilityLabel="Quadro anterior" disabled={time<=0} onPress={()=>frame(-1)} hitSlop={6} style={[s.redondo,{width:toque(52,28),height:toque(52,28),borderRadius:toque(26,14)},time<=0&&{opacity:.45}]}><Icone src={P.anterior} n={26}/></Pressable>
+      <Pressable testID="animar-play" accessibilityRole="button" accessibilityLabel={playLabel} disabled={!loaded} onPress={togglePlay} hitSlop={6} style={({pressed})=>[s.turquesa,{width:toque(64,36),height:toque(64,36),borderRadius:toque(32,18)},pressed&&s.apertado]}>{playing?<View style={[s.linha,{gap:d(8)}]}><View style={[s.pausa,{width:d(8),height:d(26),minWidth:4,minHeight:13}]}/><View style={[s.pausa,{width:d(8),height:d(26),minWidth:4,minHeight:13}]}/></View>:<Image source={P.play} resizeMode="contain" style={{width:'48%',height:'48%',marginLeft:'8%'}}/>}</Pressable>
+      <Pressable testID="animar-proximo-quadro" accessibilityRole="button" accessibilityLabel="Próximo quadro" disabled={time>=t.duration} onPress={()=>frame(1)} hitSlop={6} style={[s.redondo,{width:toque(52,28),height:toque(52,28),borderRadius:toque(26,14)},time>=t.duration&&{opacity:.45}]}><Icone src={P.proximo} n={26}/></Pressable>
+     </View>
+     <View style={[s.linha,s.duplo,{borderRadius:toque(30,18),padding:d(4),gap:d(4)}]}>
+      <Pressable testID="animar-volume" accessibilityRole="button" accessibilityLabel="Volume da prévia" accessibilityState={{expanded:volumeAberto}} onPress={()=>setVolumeAberto(v=>!v)} hitSlop={6} style={{width:toque(52,28),height:toque(52,28),alignItems:'center',justifyContent:'center'}}><Icone src={P.volume} n={36} cor={previewMuted?'#9aa9b3':undefined}/></Pressable>
+      <Pressable testID="animar-tela-cheia" accessibilityRole="button" accessibilityLabel="Tela cheia" onPress={()=>setFullscreen(true)} hitSlop={6} style={{width:toque(52,28),height:toque(52,28),alignItems:'center',justifyContent:'center'}}><Icone src={P.telaCheia2} n={34}/></Pressable>
+     </View>
+    </View>
+    {volumeAberto&&<View style={[s.linha,{gap:d(10),paddingHorizontal:d(6)}]}>
+     <Text style={[s.tempo,{fontSize:fs(19,11)}]}>{previewMuted?'Mudo':Math.round(previewVol*100)+'%'}</Text>
+     <Slider testID="animar-volume-slider" style={{flex:1}} accessibilityLabel="Volume da prévia em porcentagem" minimumValue={0} maximumValue={1} step={.05} value={previewVol} disabled={!t.media?.length} minimumTrackTintColor="#14a9a8" onValueChange={n=>{setPreviewVol(n);if(previewMuted&&n>0)setPreviewMuted(false)}}/>
+     <Pressable accessibilityRole="button" disabled={!t.media?.length} onPress={()=>setPreviewMuted(v=>!v)} style={[s.miniBotao,!t.media?.length&&{opacity:.4}]}><Text style={[s.chipTexto,{fontSize:fs(19,11)}]}>{previewMuted?'Ativar som':'Silenciar'}</Text></Pressable>
+    </View>}
+    {volumeAberto&&!t.media?.length&&<Text style={[s.sub,{fontSize:fs(18,11),paddingHorizontal:d(6)}]}>Sem áudio no projeto. Adicione em Mais Ferramentas › Adicionar Mídia ou Narração.</Text>}
+   </Vidro>
+  </View>
+
+  {/* Camada selecionada: nome, texto e ajustes próprios do tipo */}
+  {layer&&v&&<Vidro estilo={{gap:d(12)}}>
+   <Text style={[s.titulo,{fontSize:fs(24,14)}]}>Camada selecionada</Text>
+   <TextInput style={[s.campo,{fontSize:fs(22,14)}]} value={layer.name} onChangeText={name=>update(l=>({...l,name}))} accessibilityLabel="Nome da camada" placeholder="Nome da camada"/>
+   {(!layer.image||layerKind(layer)==='book3d')&&layerKind(layer)!=='effect'&&<TextInput style={[s.campo,{fontSize:fs(22,14)}]} value={layer.text} onChangeText={text=>update(l=>({...l,text}))} accessibilityLabel="Texto da camada" placeholder="Texto da camada" multiline/>}
+   {layerKind(layer)==='effect'&&layer.effect&&<><Text style={[s.sub,{fontSize:fs(20,12)}]}>Efeito</Text><View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{effectTypes.map(e=><Botao key={e} rot={effectNames[e]} ativo={layer.effect!.type===e} fn={()=>update(l=>({...l,name:'Efeito '+effectNames[e],effect:{...l.effect!,type:e}}))}/>)}</View><Text style={[s.sub,{fontSize:fs(20,12)}]}>Intensidade {Math.round(layer.effect.amount*100)}% (a opacidade anima a intensidade)</Text><Slider accessibilityLabel="Intensidade do efeito" minimumValue={0} maximumValue={1} step={.05} value={layer.effect.amount} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>update(l=>({...l,effect:{...l.effect!,amount:Math.round(n*100)/100}}))}/></>}
+   {layerKind(layer)==='book3d'&&layer.book&&<><Text style={[s.sub,{fontSize:fs(20,12)}]}>Livro 3D · voltas durante a camada: {layer.book.turns}</Text><Slider accessibilityLabel="Voltas do livro" minimumValue={.5} maximumValue={6} step={.5} value={layer.book.turns} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>update(l=>({...l,book:{turns:Math.round(n*2)/2}}))}/><Botao rot="Trocar capa" fn={()=>void changeCover()}/></>}
+   {layerKind(layer)==='image'&&layer.image&&<Botao rot="3D a olho nu (profundidade no aparelho)" fn={()=>void olhoNu()} testID="animar-olho-nu"/>}
+   {layerKind(layer)==='depth3d'&&layer.depth3d&&<><Text style={[s.sub,{fontSize:fs(20,12)}]}>3D a olho nu</Text><View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{depthMotions.map(m=><Botao key={m} rot={nomeMovimento[m]} ativo={layer.depth3d!.motion===m} fn={()=>update(l=>({...l,depth3d:{...l.depth3d!,motion:m}}))}/>)}</View><Text style={[s.sub,{fontSize:fs(20,12)}]}>Intensidade: {layer.depth3d.amount.toFixed(1)}</Text><Slider accessibilityLabel="Intensidade do 3D a olho nu" minimumValue={.2} maximumValue={1.5} step={.1} value={layer.depth3d.amount} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>update(l=>({...l,depth3d:{...l.depth3d!,amount:Math.round(n*10)/10}}))}/><Botao rot="Voltar a imagem plana" fn={()=>update(l=>{const {depth3d:_d,kind:_k,...plana}=l;return plana})}/></>}
+   <Text style={[s.sub,{fontSize:fs(20,12)}]}>Início {(layer.start/1000).toFixed(2)} s · fim {(layer.end/1000).toFixed(2)} s</Text>
+   <Slider accessibilityLabel="Início" minimumValue={0} maximumValue={Math.max(1,layer.end-1)} value={layer.start} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>update(l=>({...l,start:Math.min(l.end-1,Math.round(n))}))}/>
+   <Slider accessibilityLabel="Fim" minimumValue={layer.start+1} maximumValue={t.duration} value={layer.end} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>update(l=>({...l,end:Math.max(l.start+1,Math.round(n))}))}/>
+  </Vidro>}
+
+  {/* Linha do tempo */}
+  <Vidro estilo={{gap:d(12)}}>
+   <View style={[s.linha,{gap:d(14)}]}><Icone src={P.linhaTempo} n={44}/><Text style={[s.titulo,{fontSize:fs(28,15),flex:1}]} numberOfLines={1}>Linha do tempo</Text>
+    <View style={[s.linha,{gap:d(18)}]}>
+     <Pressable testID="animar-desfazer" accessibilityRole="button" accessibilityLabel="Desfazer" disabled={!past.current.length} onPress={undo} hitSlop={8} style={!past.current.length&&{opacity:.35}}><Icone src={P.desfazer} n={40}/></Pressable>
+     <Pressable testID="animar-refazer" accessibilityRole="button" accessibilityLabel="Refazer" disabled={!future.current.length} onPress={redo} hitSlop={8} style={!future.current.length&&{opacity:.35}}><Icone src={P.refazer} n={40}/></Pressable>
+     <View style={{width:1,height:d(40),minHeight:18,backgroundColor:'#c9d7df'}}/>
+     <Pressable testID="animar-cortar" accessibilityRole="button" accessibilityLabel="Cortar no cursor" disabled={!selected} onPress={cut} hitSlop={8} style={!selected&&{opacity:.35}}><Icone src={P.cortar} n={42}/></Pressable>
+     <Pressable testID="animar-duplicar" accessibilityRole="button" accessibilityLabel="Duplicar" disabled={!layer} onPress={duplicar} hitSlop={8} style={!layer&&{opacity:.35}}><Icone src={P.duplicar} n={42}/></Pressable>
+     <Pressable testID="animar-excluir" accessibilityRole="button" accessibilityLabel="Excluir" disabled={!selected} onPress={excluir} hitSlop={8} style={!selected&&{opacity:.35}}><Icone src={P.lixeira} n={42}/></Pressable>
+    </View></View>
+   <TimelineStrip escala={Math.min(1.6,u/.414)} timeline={t} time={time} selected={selected} onSelect={setSelected} onSeek={n=>{setPlaying(false);seek(n)}} onMoveKey={(lid,de,para)=>{setPlaying(false);change(()=>moverChave(t,lid,de,para));seek(para)}} onMoveLayer={(lid,dd)=>{setPlaying(false);change(()=>moverCamada(t,lid,dd))}} onEdge={(lid,b,n)=>{setPlaying(false);change(()=>moverBorda(t,lid,b,n))}}/>
+   <Slider accessibilityLabel="Cursor temporal" minimumValue={0} maximumValue={t.duration} value={time} minimumTrackTintColor="#14a9a8" onValueChange={n=>{setPlaying(false);seek(n)}}/>
+   <View style={[s.linha,{flexWrap:'wrap',gap:d(10)}]}>
+    <Text style={[s.tempo,{fontSize:fs(19,11)}]}>{tc.label} · quadro {tc.frame}</Text>
+    <Botao rot="Reiniciar" fn={()=>{setPlaying(false);seek(0)}}/>
+    <Botao rot="Duração −1 s" fn={()=>change(()=>resize(t,t.duration-1000))} desligado={t.duration<=1000}/>
+    <Botao rot="Duração +1 s" fn={()=>change(()=>resize(t,t.duration+1000))}/>
+   </View>
+  </Vidro>
+
+  {/* Predefinições + Transformação */}
+  <View style={[s.linha,{alignItems:'stretch',gap:d(16)}]}>
+   <Vidro estilo={{flex:1}}>
+    <Cabecalho src={P.predefinicoes} titulo="Predefinições de Movimento" mais={()=>setTodasPredef(x=>!x)} aberto={todasPredef}/>
+    <View style={[s.linha,{gap:d(8)}]}>{preset('Entrada','Entrar pela esquerda',P.entrada)}{preset('Fade','Aparecer',null)}{preset('Girar','Girar 360°',P.girar)}{preset('Zoom','Zoom de entrada',P.zoom)}</View>
+    {todasPredef&&<><Text style={[s.sub,{fontSize:fs(18,11),marginTop:d(12)}]}>Começam no cursor.</Text><View style={[s.linha,{flexWrap:'wrap',gap:d(8),marginTop:d(8)}]}>{nomesPredefinicoes.map(p=><Botao key={p} rot={p} fn={()=>predef(p)}/>)}</View></>}
+   </Vidro>
+   <Vidro estilo={{flex:1}}>
+    <Cabecalho src={P.transformacao} titulo="Controles de Transformação" mais={()=>setDetalheTransf(x=>!x)} aberto={detalheTransf}/>
+    <View style={[s.linha,{gap:d(6)}]}>{transf('Posição',P.posicao,'x',prop==='x'||prop==='y')}{transf('Escala',P.escala,'scale',prop==='scale')}{transf('Rotação',P.rotacao,'rotation',prop==='rotation')}{transf('Opacidade',P.opacidade,'opacity',prop==='opacity')}</View>
+    {layer&&v?<View style={{gap:d(8),marginTop:d(12)}}>
+     <Text style={[s.sub,{fontSize:fs(19,11)}]}>{nomeProp}: {v[prop].toFixed(2)} · mexer grava a chave no cursor</Text>
+     <Slider accessibilityLabel="Valor da propriedade" minimumValue={range[0]} maximumValue={range[1]} step={range[2]} value={Math.max(range[0],Math.min(range[1],v[prop]))} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>key(n)}/>
+     <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}><Botao rot="Inserir chave" fn={()=>key(v[prop])}/><Botao rot="Excluir chave" fn={()=>{if(livre())change(()=>removeKey(t,selected,prop,time))}} desligado={!(layer.tracks[prop]??[]).some(k=>k.time===time)}/></View>
+     {detalheTransf&&<>
+      <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{properties.map((p,i)=><Botao key={p} rot={['Posição X','Posição Y','Escala','Rotação','Opacidade'][i]} ativo={prop===p} fn={()=>setProp(p)}/>)}</View>
+      <Text style={[s.sub,{fontSize:fs(18,11)}]}>No cursor: posição {v.x.toFixed(2)} / {v.y.toFixed(2)} · escala {v.scale.toFixed(2)} · rotação {v.rotation.toFixed(0)}° · opacidade {Math.round(v.opacity*100)}%</Text>
+      <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{(layer.tracks[prop]??[]).map(k=><Botao key={k.time} rot={'◆ '+(k.time/1000).toFixed(2)+' s'} ativo={k.time===time} fn={()=>{setPlaying(false);seek(k.time)}}/>)}</View>
+     </>}
+    </View>:<Text style={[s.sub,{fontSize:fs(18,11),marginTop:d(12)}]}>Selecione uma camada para gravar quadros-chave.</Text>}
+   </Vidro>
+  </View>
+
+  {/* Easing + Mais ferramentas */}
+  <View style={[s.linha,{alignItems:'stretch',gap:d(16)}]}>
+   <Vidro estilo={{flex:1}}>
+    <Cabecalho src={P.easing} titulo="Curva de Easing" extra="(Suavização)" mais={()=>setBezierAberto(x=>!x)} aberto={bezierAberto}/>
+    <View style={[s.linha,{gap:d(14),alignItems:'flex-start'}]}>
+     <View accessible accessibilityLabel={'Gráfico da curva '+(bezierAberto?'personalizada':curvaAtual.nome)} style={[s.grafico,{height:d(112),minHeight:56,borderRadius:d(10)}]}>
+      {pontos.map((p,i)=><View key={i} style={{position:'absolute',left:(100*i/H)+'%',width:(100/H)+'%',bottom:0,height:(100*Math.max(0,Math.min(1,p)))+'%',backgroundColor:'rgba(25,179,176,0.16)'}}/>)}
+      {pontos.map((p,i)=><View key={'p'+i} style={{position:'absolute',left:(100*i/H)+'%',bottom:(100*Math.max(0,Math.min(1,p)))+'%',width:3,height:3,marginLeft:-1.5,marginBottom:-1.5,borderRadius:1.5,backgroundColor:'#14a9a8'}}/>)}
+      <View style={[s.bolinha,{left:-5,bottom:-5}]}/><View style={[s.bolinha,{right:-5,top:-5}]}/>
+     </View>
+     <View style={{flex:1,gap:d(8)}}>
+      <Pressable testID="animar-curva-lista" accessibilityRole="button" accessibilityLabel={'Escolher curva: '+curvaAtual.nome} onPress={()=>setListaCurvas(x=>!x)} style={[s.chip,{borderRadius:d(22),paddingHorizontal:d(14),minHeight:toque(52,32),justifyContent:'space-between'}]}><Text numberOfLines={1} style={[s.chipTexto,{fontSize:fs(21,11),flexShrink:1}]}>{curvaCurta[curvaAtual.nome]??curvaAtual.nome}</Text><Text style={[s.chipTexto,{fontSize:fs(21,11)}]}>{listaCurvas?'▴':'▾'}</Text></Pressable>
+      {listaCurvas&&curvasProntas.map(c=><Botao key={c.nome} rot={c.nome} ativo={c.nome===curvaNome} fn={()=>{setCurvaNome(c.nome);setEasing(c.ease);if(c.curve)setCustom(c.curve);setListaCurvas(false)}}/>)}
+     </View>
+    </View>
+    <View style={[s.linha,{flexWrap:'wrap',gap:Math.max(d(8),4),marginTop:d(14)}]}>{curvasProntas.slice(0,4).map(c=><Pressable key={c.nome} accessibilityRole="button" accessibilityLabel={c.nome} accessibilityState={{selected:c.nome===curvaNome}} onPress={()=>{setCurvaNome(c.nome);setEasing(c.ease);if(c.curve)setCustom(c.curve)}} style={({pressed})=>[s.chip,{borderRadius:toque(24,16),paddingHorizontal:Math.max(d(16),6),minHeight:toque(46,30)},c.nome===curvaNome&&s.chipAtivo,pressed&&s.apertado]}><Text style={[s.chipTexto,{fontSize:fs(19,10)},c.nome===curvaNome&&{color:'#fff'}]} numberOfLines={1}>{curvaCurta[c.nome]}</Text></Pressable>)}</View>
+    <View style={[s.linha,{flexWrap:'wrap',gap:d(8),marginTop:d(10)}]}><Botao rot="Aplicar na chave do cursor" fn={()=>{if(!livre())return;const c=curvasProntas.find(x=>x.nome===curvaNome);change(()=>mudarCurva(t,selected,todasProps?'todas':prop,Math.round(time),c?.ease??easing,c?.curve))}}/><Botao rot="Todas as propriedades" ativo={todasProps} fn={()=>setTodasProps(x=>!x)}/></View>
+    {bezierAberto&&<View style={{gap:d(6),marginTop:d(10)}}><Text style={[s.titulo,{fontSize:fs(21,13)}]}>Curva Bézier personalizada</Text>{custom.map((n,i)=><View key={i}><Text style={[s.sub,{fontSize:fs(18,11)}]}>{['X1','Y1','X2','Y2'][i]} {n.toFixed(2)}</Text><Slider accessibilityLabel={'Curva Bézier '+['X1','Y1','X2','Y2'][i]} minimumValue={0} maximumValue={1} value={n} minimumTrackTintColor="#14a9a8" onValueChange={x=>setCustom(c=>c.map((w,j)=>j===i?x:w) as Curve)}/></View>)}<Botao rot="Aplicar curva na chave atual" fn={()=>{if(layer&&v)key(v[prop],custom);else semCamada()}}/></View>}
+   </Vidro>
+   <Vidro estilo={{flex:1}}>
+    <Cabecalho src={P.maisFerramentas} titulo="Mais Ferramentas" mais={()=>abrirPainel(painel)}/>
+    <View style={[s.linha,{gap:d(6),alignItems:'flex-start'}]}>{ferramenta('Adicionar\nMídia',P.midia,'midia','animar-midia')}{ferramenta('Narração',P.microfone,'narracao','animar-narracao')}{ferramenta('Ajustes',P.ajustes,'ajustes','animar-ajustes')}{ferramenta('IA Motion\n(IA)',P.ia,'ia','animar-ia-motion')}</View>
+   </Vidro>
+  </View>
+
+  {/* Painel da ferramenta escolhida */}
+  <View onLayout={e=>{yPainel.current=e.nativeEvent.layout.y}}><Vidro estilo={{gap:d(12)}}>
+   {painel==='ia'&&<>
+    <View style={[s.linha,{gap:d(12)}]}><Icone src={P.ia} n={40}/><Text style={[s.titulo,{fontSize:fs(26,15)}]}>IA Motion</Text></View>
+    <Text style={[s.sub,{fontSize:fs(20,12)}]}>Descreva o movimento em português. O aparelho cria os quadros-chave a partir do cursor, sem internet{layer?', na camada "'+layer.name+'"':''}.</Text>
+    <TextInput style={[s.campo,{fontSize:fs(22,14),minHeight:toque(96,60)}]} multiline value={pedidoIA} onChangeText={setPedidoIA} placeholder={'Ex.: '+exemplosIAMotion[0]} accessibilityLabel="Pedido de movimento para a IA Motion" testID="ia-motion-pedido"/>
+    <View style={[s.linha,{flexWrap:'wrap',gap:d(10)}]}><Pressable testID="ia-motion-criar" accessibilityRole="button" accessibilityLabel="Criar movimento" disabled={!loaded||!!layer?.locked} onPress={criarComIA} style={({pressed})=>[s.turquesa,s.pilula,{paddingHorizontal:d(30),minHeight:toque(64,40),borderRadius:toque(32,20),gap:d(10)},pressed&&s.apertado,(!loaded||!!layer?.locked)&&{opacity:.45}]}><Image source={P.ia} resizeMode="contain" style={{width:toque(30,16),height:toque(30,16),tintColor:'#fff'}}/><Text style={[s.branco,{fontSize:fs(24,14)}]}>Criar movimento</Text></Pressable><Botao rot="Limpar" fn={()=>{setPedidoIA('');setResumoIA([])}} desligado={!pedidoIA}/></View>
+    <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{exemplosIAMotion.map(x=><Botao key={x} rot={x} fn={()=>setPedidoIA(x)}/>)}</View>
+    {resumoIA.map((x,i)=><Text key={i} style={[s.sub,{fontSize:fs(20,12)}]}>• {x}</Text>)}
+   </>}
+   {painel==='midia'&&<>
+    <View style={[s.linha,{gap:d(12)}]}><Icone src={P.midia} n={40}/><Text style={[s.titulo,{fontSize:fs(26,15)}]}>Adicionar Mídia</Text></View>
+    <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}><Botao rot="Importar imagem" src={P.imagemIc} n={30} fn={()=>void pick()}/><Botao rot="Importar vídeo MP4 local" src={P.midia} n={30} fn={()=>void addTrack(true)} desligado={!loaded||(t.media?.length??0)>=12}/><Botao rot="Importar áudio (WAV, MP3, AAC, M4A)" src={P.trilha} n={30} fn={()=>void addTrack()} desligado={!loaded||(t.media?.length??0)>=12}/></View>
+    {(t.media??[]).length===0&&<Text style={[s.sub,{fontSize:fs(20,12)}]}>Nenhuma faixa ainda. Vídeo e áudio entram no cursor da linha do tempo.</Text>}
+    {(t.media??[]).map(c=><View key={c.id} style={[s.faixa,{borderRadius:d(20),padding:d(14),gap:d(8)},selected===c.id&&s.camadaSel]}>
+     <Pressable accessibilityRole="button" onPress={()=>setSelected(c.id)}><Text style={[s.titulo,{fontSize:fs(21,13)}]}>{c.title} · {c.kind} · {(c.startMs/1000).toFixed(2)} s</Text></Pressable>
+     {c.kind!=='VIDEO'&&<View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{(['SOUNDTRACK','EFFECT','NARRATION'] as const).map((kind,i)=><Botao key={kind} rot={['Trilha','Efeito','Narração'][i]} ativo={c.kind===kind} fn={()=>editTrack(c.id,w=>({...w,kind}))}/>)}</View>}
+     <Text style={[s.sub,{fontSize:fs(19,11)}]}>Início na timeline</Text><Slider accessibilityLabel={'Início '+c.title} minimumValue={0} maximumValue={Math.max(1,t.duration-(c.sourceOutMs-c.sourceInMs))} value={c.startMs} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>editTrack(c.id,w=>({...w,startMs:Math.min(t.duration-(w.sourceOutMs-w.sourceInMs),Math.round(n))}))}/>
+     <Text style={[s.sub,{fontSize:fs(19,11)}]}>Recorte inicial e final da fonte</Text><Slider accessibilityLabel={'Recorte inicial '+c.title} minimumValue={0} maximumValue={Math.max(1,c.sourceOutMs-1)} value={c.sourceInMs} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>editTrack(c.id,w=>({...w,sourceInMs:Math.min(w.sourceOutMs-1,Math.round(n))}))}/><Slider accessibilityLabel={'Recorte final '+c.title} minimumValue={c.sourceInMs+1} maximumValue={Math.min(c.sourceDurationMs,c.sourceInMs+t.duration-c.startMs)} value={c.sourceOutMs} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>editTrack(c.id,w=>({...w,sourceOutMs:Math.round(n)}))}/>
+     <Text style={[s.sub,{fontSize:fs(19,11)}]}>Volume {Math.round(c.volume*100)}%</Text><Slider accessibilityLabel={'Volume '+c.title} minimumValue={0} maximumValue={1} value={c.volume} minimumTrackTintColor="#14a9a8" onSlidingComplete={n=>editTrack(c.id,w=>({...w,volume:n}))}/>
+     <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}><Botao rot={c.muted?'Ativar áudio':'Silenciar'} fn={()=>editTrack(c.id,w=>({...w,muted:!w.muted}))}/><Botao rot="Remover faixa" fn={()=>{setPlaying(false);change(()=>({...t,media:(t.media??[]).filter(w=>w.id!==c.id)}))}}/></View>
+    </View>)}
+   </>}
+   {painel==='narracao'&&<>
+    <View style={[s.linha,{gap:d(12)}]}><Icone src={P.microfone} n={40}/><Text style={[s.titulo,{fontSize:fs(26,15)}]}>Narração</Text></View>
+    <Text style={[s.sub,{fontSize:fs(20,12)}]}>Grave a sua voz ou um vídeo seu falando (por exemplo, explicando um curso). A gravação entra na linha do tempo a partir do cursor ({tc.label}).</Text>
+    <GravarNarracaoAnimar tempoMs={time} desligado={!loaded||(t.media?.length??0)>=12} aoCriar={clip=>{setPlaying(false);change(()=>({...t,duration:Math.max(t.duration,clip.startMs+clip.sourceDurationMs),media:[...(t.media??[]),clip]}))}}/>
+   </>}
+   {painel==='ajustes'&&<>
+    <View style={[s.linha,{gap:d(12)}]}><Icone src={P.ajustes} n={40}/><Text style={[s.titulo,{fontSize:fs(26,15)}]}>Ajustes</Text></View>
+    <Text style={[s.sub,{fontSize:fs(20,12)}]}>Duração do projeto: {(t.duration/1000).toFixed(2)} s</Text>
+    <View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}><TextInput style={[s.campo,{fontSize:fs(22,14),minWidth:90}]} keyboardType="decimal-pad" placeholder="segundos" value={durationText} onChangeText={setDurationText} accessibilityLabel="Duração do projeto em segundos"/><Botao rot="Aplicar duração" fn={()=>{const n=Number(durationText.replace(',','.'));if(!Number.isFinite(n)){setStatus('Digite a duração em segundos.');return}change(()=>setDuration(t,n*1000));setDurationText('')}}/></View>
+    <Text style={[s.sub,{fontSize:fs(20,12)}]}>Quadros por segundo</Text><View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{fpsOptions.map(n=><Botao key={n} rot={n+' qps'} ativo={fps===n} fn={()=>adjust(c=>({...c,fps:n}))}/>)}</View>
+    <Text style={[s.sub,{fontSize:fs(20,12)}]}>Proporção</Text><View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{aspects.map(a=><Botao key={a} rot={a} ativo={t.settings?.aspect===a} fn={()=>adjust(c=>({...c,aspect:a}))}/>)}</View>
+    <Text style={[s.sub,{fontSize:fs(20,12)}]}>Cor de fundo</Text><View style={[s.linha,{flexWrap:'wrap',gap:d(8)}]}>{['#12334b','#000000','#ffffff','#0f766e','#7c2d12','#312e81'].map(c=><Pressable key={c} accessibilityRole="button" accessibilityLabel={'Fundo '+c} onPress={()=>adjust(x=>({...x,background:c}))} style={{width:toque(48,32),height:toque(48,32),borderRadius:toque(24,16),backgroundColor:c,borderWidth:settingsOf(t).background===c?3:1,borderColor:settingsOf(t).background===c?'#008d9f':'#cfdde4'}}/>)}<TextInput style={[s.campo,{fontSize:fs(22,14),minWidth:90}]} autoCapitalize="none" placeholder="#rrggbb" value={colorText} onChangeText={setColorText} accessibilityLabel="Cor de fundo em hexadecimal"/><Botao rot="Aplicar cor" fn={()=>{if(!/^#[0-9a-fA-F]{6}$/.test(colorText.trim())){setStatus('Use a cor no formato #rrggbb.');return}adjust(x=>({...x,background:colorText.trim()}));setColorText('')}}/></View>
+   </>}
+  </Vidro></View>
+
+  {/* Rodapé */}
+  <View style={[s.linha,{gap:d(20)}]}>
+   <Pressable testID="animar-previsualizar" accessibilityRole="button" accessibilityLabel="Pré-visualizar" onPress={()=>setFullscreen(true)} style={({pressed})=>[s.vidro,s.pilula,{flex:1,minHeight:toque(96,48),borderRadius:toque(48,24),gap:d(18)},pressed&&s.apertado]}><Icone src={P.olhoGrande} n={56}/><Text style={[s.titulo,{fontSize:fs(32,15)}]}>Pré-visualizar</Text></Pressable>
+   <Pressable testID="animar-exportar" accessibilityRole="button" accessibilityLabel="Exportar" disabled={!loaded||(!t.layers.length&&!t.media?.length)} onPress={()=>{setPlaying(false);setExportar(true)}} style={({pressed})=>[s.turquesa,s.pilula,{flex:1.15,minHeight:toque(96,48),borderRadius:toque(48,24),gap:d(18)},pressed&&s.apertado,(!loaded||(!t.layers.length&&!t.media?.length))&&{opacity:.5}]}><Image source={P.exportar} resizeMode="contain" style={{width:toque(54,22),height:toque(54,22)}}/><Text style={[s.branco,{fontSize:fs(34,16)}]}>Exportar</Text></Pressable>
+  </View>
+  <Pressable testID="animar-usar-pdf" accessibilityRole="button" disabled={!loaded||(!t.layers.length&&!t.media?.length)} onPress={useInPDF} style={{alignSelf:'center',opacity:!loaded||(!t.layers.length&&!t.media?.length)?.4:1}} hitSlop={8}><Text style={[s.link,{fontSize:fs(22,13)}]}>Usar animação no PDF Animado</Text></Pressable>
+ </ScrollView>
+ {!!aviso&&<Pressable accessibilityRole="button" accessibilityLabel={aviso} accessibilityLiveRegion="polite" onPress={()=>setAviso('')} style={[s.aviso,{maxWidth:largura-24}]}><Text style={s.avisoTexto}>{aviso}</Text></Pressable>}
+ </SafeAreaView>
+
+ {/* Menu do + das camadas */}
+ <Modal visible={menuAdd} transparent animationType="fade" onRequestClose={()=>setMenuAdd(false)}><Pressable accessibilityRole="button" accessibilityLabel="Fechar menu de camadas" style={s.veu} onPress={()=>setMenuAdd(false)}><View style={s.menu} accessibilityViewIsModal>
+  <Text accessibilityRole="header" style={[s.titulo,{fontSize:18,marginBottom:6}]}>Nova camada</Text>
+  {addItem('+ Texto',P.textoT,()=>add(),'animar-add-texto')}
+  {addItem('+ Imagem',P.imagemIc,()=>void pick(),'animar-add-imagem')}
+  {addItem('+ Efeitos',P.faixaEfeitos,()=>addEffect(),'animar-add-efeitos')}
+  {addItem('+ Livro 3D',P.faixaLivro,()=>void addBook(),'animar-add-livro')}
+  {addItem('+ Telão 3D (descrever)',P.ia,()=>{setPlaying(false);setTelaoAberto(true)},'animar-add-telao')}
+  <Text style={[s.sub,{fontSize:13,marginTop:4}]}>No Telão 3D você descreve qualquer coisa (um peixe, cachorros pulando, macarrão escorrendo da tela) e o aparelho cria a cena 3D que sai da tela.</Text>
+ </View></Pressable></Modal>
+ <Modal visible={telaoAberto} animationType="slide" onRequestClose={()=>setTelaoAberto(false)}>{telaoAberto&&<TelaoCriar onBack={()=>setTelaoAberto(false)} onAnimar={receberTelao}/>}</Modal>
+ <TimelineAudio clips={previewTimeline.media??[]} time={time} playing={playing}/>
+ <NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/>
+ <Modal visible={fullscreen} onRequestClose={()=>setFullscreen(false)}><SafeAreaView style={s.cheia}><View style={[s.linha,{flexWrap:'wrap',gap:8,padding:10}]}>{button('Fechar prévia',()=>setFullscreen(false))}{button(previewMuted?'Ativar som':'Silenciar',()=>setPreviewMuted(x=>!x),!t.media?.length)}{button(playLabel,togglePlay,!loaded)}{button('Reiniciar',()=>{setPlaying(false);seek(0)})}<Text style={{color:'#fff',fontSize:14}}>{relogioCurto(time)} / {relogioCurto(t.duration)}</Text></View>{fullscreen&&<AnimationStage timeline={previewTimeline} time={time} playing={playing} height={Math.round(Math.max(300,d(1300)))}/>}</SafeAreaView></Modal>
+ <ExportarVideoAnimar timeline={t} visible={exportar} onClose={()=>setExportar(false)} onEnviarPDF={useInPDF}/>
+ </View></Escala.Provider>
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:palette.background},body:{padding:12,gap:10},heading:{color:palette.ink,fontSize:27,fontWeight:'800'},title:{color:palette.ink,fontSize:17,fontWeight:'700'},text:{color:palette.ink,fontSize:13},row:{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'},button:{padding:8,backgroundColor:palette.panel,borderWidth:1,borderColor:'#fff',borderRadius:12},input:{backgroundColor:'#fff',padding:10,borderRadius:9,color:palette.ink},columns:{flexDirection:'row',gap:7,alignItems:'flex-start'},layerRow:{padding:3,borderRadius:10},layerSel:{backgroundColor:'#e6f4f6'},layers:{flex:.34,minWidth:100,padding:7,gap:6,backgroundColor:palette.panel,borderRadius:17,borderWidth:1,borderColor:'#fff'},preview:{flex:.66,minWidth:0,gap:6,backgroundColor:palette.panel,borderRadius:17,padding:6},panel:{backgroundColor:palette.panel,borderColor:'#fff',borderWidth:1,borderRadius:18,padding:8,gap:8},footer:{flexDirection:'row',justifyContent:'space-between',gap:8,backgroundColor:palette.panel,borderRadius:20,padding:8}});
+
+const Escala=React.createContext(1);
+function useEscala(){const u=React.useContext(Escala);return {u,d:(n:number)=>n*u,fs:(n:number,min=12)=>Math.max(n*u,min),toque:(n:number,min=40)=>Math.max(n*u,min)}}
+function Icone({src,n,cor}:{src:ImageSourcePropType;n:number;cor?:string}){const {d}=useEscala();return <Image source={src} resizeMode="contain" style={{width:d(n),height:d(n),minWidth:14,minHeight:14,tintColor:cor}}/>}
+function Vidro({children,estilo}:{children?:React.ReactNode;estilo?:object}){const {d}=useEscala();return <View style={[s.vidro,{borderRadius:d(34),padding:d(18)},estilo]}>{children}</View>}
+function Redondo({src,rot,fn,tam=92,testID,children}:{src:ImageSourcePropType;rot:string;fn:()=>void;tam?:number;testID?:string;children?:React.ReactNode}){const {toque}=useEscala();const r=toque(tam,44);return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={rot} onPress={fn} hitSlop={8} style={({pressed})=>[s.redondo,{width:r,height:r,borderRadius:r/2},pressed&&s.apertado]}><Icone src={src} n={tam*.5}/>{children}</Pressable>}
+function Botao({rot,fn,src,n=40,desligado=false,testID,ativo=false,a11y}:{rot?:string;fn:()=>void;src?:ImageSourcePropType;n?:number;desligado?:boolean;testID?:string;ativo?:boolean;a11y?:string}){const {d,fs,toque}=useEscala();return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y??rot} accessibilityState={{disabled:desligado,selected:ativo}} disabled={desligado} onPress={fn} hitSlop={6} style={({pressed})=>[s.chip,{borderRadius:d(22),paddingHorizontal:Math.max(d(16),8),minHeight:toque(52,34)},ativo&&s.chipAtivo,pressed&&s.apertado,desligado&&{opacity:.4}]}>{src&&<Icone src={src} n={n} cor={ativo?'#ffffff':undefined}/>}{!!rot&&<Text style={[s.chipTexto,{fontSize:fs(22,12)},ativo&&{color:'#fff'}]}>{rot}</Text>}</Pressable>}
+function Cabecalho({src,titulo,extra,mais,aberto}:{src:ImageSourcePropType;titulo:string;extra?:string;mais?:()=>void;aberto?:boolean}){const {d,fs,toque}=useEscala();return <View style={[s.linha,{gap:d(14),marginBottom:d(14)}]}><Icone src={src} n={42}/><Text style={[s.titulo,{fontSize:fs(26,13),flex:1}]} numberOfLines={2}>{titulo}{!!extra&&<Text style={{fontWeight:'400'}}> {extra}</Text>}</Text>{mais&&<Pressable accessibilityRole="button" accessibilityLabel={(aberto?'Fechar ':'Mais opções: ')+titulo} accessibilityState={{expanded:!!aberto}} onPress={mais} hitSlop={12}><Image source={PECAS.seta} resizeMode="contain" style={{width:toque(26,16),height:toque(26,16),transform:[{rotate:aberto?'90deg':'0deg'}]}}/></Pressable>}</View>}
+
+/** Relógio da prévia no formato da arte aprovada (00:00 / 00:10). */
+export function relogioCurto(ms:number){const s=Math.max(0,Math.floor(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+/** Alça ⋮⋮: segure e arraste para mudar a ordem da camada (o gesto fica com a alça até soltar). ▲▼ continuam para acessibilidade. */
+function Alca({rotulo,tam,onMover,onSoltar,onCancelar,onSubir,onDescer}:{rotulo:string;tam:number;onMover:(dy:number)=>void;onSoltar:(dy:number)=>void;onCancelar:()=>void;onSubir:()=>void;onDescer:()=>void}){
+ const cb=useRef({onMover,onSoltar,onCancelar});cb.current={onMover,onSoltar,onCancelar};
+ const pr=useRef(PanResponder.create({onStartShouldSetPanResponder:()=>true,onStartShouldSetPanResponderCapture:()=>true,onMoveShouldSetPanResponder:()=>true,onMoveShouldSetPanResponderCapture:()=>true,onPanResponderTerminationRequest:()=>false,
+  onPanResponderMove:(_,g)=>cb.current.onMover(g.dy),onPanResponderRelease:(_,g)=>cb.current.onSoltar(g.dy),onPanResponderTerminate:()=>cb.current.onCancelar()})).current;
+ const ponto={width:Math.max(3,tam*.17),height:Math.max(3,tam*.17),borderRadius:tam*.1,backgroundColor:'#33505f'};
+ return <View {...pr.panHandlers} accessible accessibilityRole="adjustable" accessibilityLabel={rotulo} accessibilityHint="Segure e arraste para cima ou para baixo" accessibilityActions={[{name:'decrement',label:'Subir'},{name:'increment',label:'Descer'}]} onAccessibilityAction={e=>e.nativeEvent.actionName==='decrement'?onSubir():onDescer()} hitSlop={10} style={{width:tam*.6,height:tam,justifyContent:'space-evenly',alignItems:'center',flexDirection:'row'}}>
+  <View style={{gap:tam*.12}}><View style={ponto}/><View style={ponto}/><View style={ponto}/></View><View style={{gap:tam*.12}}><View style={ponto}/><View style={ponto}/><View style={ponto}/></View>
+ </View>;
+}
+
+const PECAS={
+ fundo:require('./assets/approved/estudio-pecas/fundo.jpg'),logo:require('./assets/approved/ilustrar-pecas/logo.png'),voltar:require('./assets/approved/ilustrar-pecas/voltar.png'),
+ sino:require('./assets/approved/animar-pecas/sino.png'),claquete:require('./assets/approved/animar-pecas/claquete.png'),camadas:require('./assets/approved/animar-pecas/camadas.png'),mais:require('./assets/approved/animar-pecas/mais.png'),
+ olho:require('./assets/approved/animar-pecas/olho.png'),textoT:require('./assets/approved/animar-pecas/texto-t.png'),imagemIc:require('./assets/approved/animar-pecas/imagem-ic.png'),trilha:require('./assets/approved/animar-pecas/trilha.png'),
+ miniaturaLivro:require('./assets/approved/animar-pecas/miniatura-livro.png'),miniaturaEfeitos:require('./assets/approved/animar-pecas/miniatura-efeitos.png'),previa:require('./assets/approved/animar-pecas/previa.jpg'),
+ telaCheia:require('./assets/approved/animar-pecas/tela-cheia.png'),telaCheia2:require('./assets/approved/animar-pecas/tela-cheia-2.png'),anterior:require('./assets/approved/animar-pecas/anterior.png'),proximo:require('./assets/approved/animar-pecas/proximo.png'),play:require('./assets/approved/animar-pecas/play.png'),volume:require('./assets/approved/animar-pecas/volume.png'),
+ linhaTempo:require('./assets/approved/animar-pecas/linha-tempo.png'),desfazer:require('./assets/approved/animar-pecas/desfazer.png'),refazer:require('./assets/approved/animar-pecas/refazer.png'),cortar:require('./assets/approved/animar-pecas/cortar.png'),duplicar:require('./assets/approved/animar-pecas/duplicar.png'),lixeira:require('./assets/approved/animar-pecas/lixeira.png'),
+ faixaLivro:require('./assets/approved/animar-pecas/faixa-livro.png'),faixaEfeitos:require('./assets/approved/animar-pecas/faixa-efeitos.png'),
+ predefinicoes:require('./assets/approved/animar-pecas/predefinicoes.png'),seta:require('./assets/approved/animar-pecas/seta.png'),entrada:require('./assets/approved/animar-pecas/entrada.png'),girar:require('./assets/approved/animar-pecas/girar.png'),zoom:require('./assets/approved/animar-pecas/zoom.png'),
+ transformacao:require('./assets/approved/animar-pecas/transformacao.png'),posicao:require('./assets/approved/animar-pecas/posicao.png'),escala:require('./assets/approved/animar-pecas/escala.png'),rotacao:require('./assets/approved/animar-pecas/rotacao.png'),opacidade:require('./assets/approved/animar-pecas/opacidade.png'),
+ easing:require('./assets/approved/animar-pecas/easing.png'),maisFerramentas:require('./assets/approved/animar-pecas/mais-ferramentas.png'),midia:require('./assets/approved/animar-pecas/midia.png'),microfone:require('./assets/approved/animar-pecas/microfone.png'),ajustes:require('./assets/approved/animar-pecas/ajustes.png'),ia:require('./assets/approved/animar-pecas/ia.png'),
+ olhoGrande:require('./assets/approved/animar-pecas/olho-grande.png'),exportar:require('./assets/approved/animar-pecas/exportar.png'),
+};
+const sombra={shadowColor:'#2b7d8c',shadowOpacity:.16,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:3};
+const s=StyleSheet.create({
+ raiz:{flex:1,backgroundColor:palette.background},corpo:{},linha:{flexDirection:'row',alignItems:'center'},
+ vidro:{backgroundColor:'rgba(246,252,254,0.80)',borderWidth:1.5,borderColor:'#ffffff',...sombra},
+ redondo:{backgroundColor:'rgba(250,253,255,0.92)',borderWidth:1.5,borderColor:'#ffffff',alignItems:'center',justifyContent:'center',...sombra},
+ turquesa:{backgroundColor:'#13a3a5',borderWidth:1.5,borderColor:'#6fe0da',alignItems:'center',justifyContent:'center',shadowColor:'#0aa6a6',shadowOpacity:.4,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:5},
+ pilula:{flexDirection:'row',alignItems:'center',justifyContent:'center'},
+ apertado:{opacity:.75,transform:[{scale:.97}]},
+ titulo:{color:'#0b2233',fontWeight:'800'},sub:{color:'#26394a'},branco:{color:'#ffffff',fontWeight:'700'},link:{color:'#0b7f87',fontWeight:'700',textDecorationLine:'underline'},tempo:{color:'#0b2233',fontWeight:'600',fontVariant:['tabular-nums']},
+ ponto:{position:'absolute',top:'8%',right:'8%',backgroundColor:'#19c2bd',borderWidth:1.5,borderColor:'#fff'},
+ camada:{flexDirection:'row',alignItems:'center',backgroundColor:'rgba(255,255,255,0.62)',borderWidth:1,borderColor:'#ffffff'},
+ camadaSel:{backgroundColor:'#7fe3dc',borderColor:'#bff3ef',shadowColor:'#13b5b0',shadowOpacity:.35,shadowRadius:8,elevation:3},camadaArrastada:{shadowColor:'#0b2233',shadowOpacity:.3,shadowRadius:12,elevation:8},
+ mini:{backgroundColor:'#e3edf2',alignItems:'center',justifyContent:'center',overflow:'hidden'},nome:{color:'#0b2233'},
+ miniBotao:{paddingHorizontal:10,paddingVertical:6,borderRadius:10,backgroundColor:'rgba(255,255,255,0.9)',borderWidth:1,borderColor:'#d6e6ec'},
+ telaCheia:{position:'absolute',backgroundColor:'rgba(8,24,38,0.55)',alignItems:'center',justifyContent:'center'},
+ duplo:{backgroundColor:'rgba(250,253,255,0.92)',borderWidth:1.5,borderColor:'#ffffff',...sombra},
+ pausa:{backgroundColor:'#ffffff',borderRadius:2},
+ chip:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'rgba(255,255,255,0.85)',borderWidth:1,borderColor:'#dbe8ee'},chipAtivo:{backgroundColor:'#13a3a5',borderColor:'#6fe0da'},chipTexto:{color:'#0b2233',fontWeight:'600'},
+ quadrado:{backgroundColor:'rgba(255,255,255,0.9)',borderWidth:1.5,borderColor:'#ffffff',alignItems:'center',justifyContent:'center',...sombra},quadradoAtivo:{borderColor:'#19b3b0',backgroundColor:'#e3f7f6'},
+ rotulo:{color:'#1b3142',textAlign:'center'},
+ fadeA:{position:'absolute',left:0,top:0,width:'68%',height:'68%',backgroundColor:'rgba(255,255,255,0.45)',borderWidth:1.5,borderColor:'rgba(255,255,255,0.85)'},fadeB:{position:'absolute',right:0,bottom:0,width:'68%',height:'68%',backgroundColor:'rgba(255,255,255,0.75)',borderWidth:1.5,borderColor:'#ffffff'},
+ grafico:{flex:1.25,backgroundColor:'rgba(255,255,255,0.85)',borderWidth:1,borderColor:'#dbe8ee'},bolinha:{position:'absolute',width:10,height:10,borderRadius:5,backgroundColor:'#14a9a8',borderWidth:2,borderColor:'#ffffff'},
+ campo:{backgroundColor:'#ffffff',padding:10,borderRadius:12,color:'#0b2233',borderWidth:1,borderColor:'#dbe8ee'},
+ faixa:{backgroundColor:'rgba(255,255,255,0.7)',borderWidth:1,borderColor:'#ffffff'},
+ aviso:{position:'absolute',bottom:24,alignSelf:'center',backgroundColor:'rgba(11,34,51,0.92)',paddingHorizontal:16,paddingVertical:12,borderRadius:16,marginHorizontal:12},avisoTexto:{color:'#ffffff',fontSize:14},
+ veu:{flex:1,backgroundColor:'rgba(8,24,38,0.35)',justifyContent:'center',padding:24},menu:{backgroundColor:'#ffffff',borderRadius:22,padding:18,gap:8,alignSelf:'center',width:'100%',maxWidth:420},
+ menuItem:{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:14,backgroundColor:'#f3f8fa'},menuTexto:{fontSize:16,color:'#0b2233',fontWeight:'600'},
+ cheia:{flex:1,backgroundColor:'#06131d'},
+ // estilos do botão simples (tela cheia)
+ button:{padding:8,backgroundColor:palette.panel,borderWidth:1,borderColor:'#fff',borderRadius:12},text:{color:palette.ink,fontSize:13},
+});

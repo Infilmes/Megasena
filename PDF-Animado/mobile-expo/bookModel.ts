@@ -6,7 +6,12 @@ export type Paragraph={text:string;style:Style;link?:string;image?:BookImage;spa
 export type Chapter={title:string;paragraphs:Paragraph[]};
 export type Font=Style['font'];
 // titleColor e titleFont são opcionais: rascunhos antigos continuam válidos e usam a cor e a letra de antes.
-export type Draft={version:1;title:string;author:string;subtitle:string;back:string;cover?:CoverDesign;margin:number;line:number;gap:number;titleColor?:string;titleFont?:Font;chapters:Chapter[]};
+export type Draft={version:1;title:string;author:string;subtitle:string;back:string;cover?:CoverDesign;margin:number;line:number;gap:number;titleColor?:string;titleFont?:Font;pageLayout?:PageLayout;chapters:Chapter[]};
+// Layout de página (os três ícones da tela): cada capítulo em página nova (padrão), capítulos seguidos separados
+// por um traço, ou capítulo com página de abertura só com o título. Opcional: rascunhos antigos ficam no padrão.
+export type PageLayout='pagina'|'continuo'|'abertura';
+export const PAGE_LAYOUTS:readonly PageLayout[]=['pagina','continuo','abertura'];
+export function layoutDaPagina(d:Draft):PageLayout{return d.pageLayout??'pagina'}
 // Padrão de livro aprovado pela dona: texto justificado, sem recuo, espaço entre parágrafos, sem hifenização,
 // margens iguais dos dois lados e nada de letra pequena.
 export const MIN_LETRA=14;
@@ -29,7 +34,7 @@ export function validateBook(d:Draft){
  require(d.version===1&&[d.title,d.author,d.subtitle,d.back].every(x=>typeof x==='string'&&x.length<=20000));
  if(d.cover!==undefined)validateCover(d.cover);
  require(Number.isFinite(d.margin)&&d.margin>=24&&d.margin<=96&&Number.isFinite(d.line)&&d.line>=1&&d.line<=2&&Number.isFinite(d.gap)&&d.gap>=0&&d.gap<=40);
- require(d.titleColor===undefined||(typeof d.titleColor==='string'&&/^#[a-fA-F0-9]{6}$/.test(d.titleColor)));require(d.titleFont===undefined||['Serif','Sans','Mono'].includes(d.titleFont));
+ require(d.titleColor===undefined||(typeof d.titleColor==='string'&&/^#[a-fA-F0-9]{6}$/.test(d.titleColor)));require(d.titleFont===undefined||['Serif','Sans','Mono'].includes(d.titleFont));require(d.pageLayout===undefined||PAGE_LAYOUTS.includes(d.pageLayout));
  require(Array.isArray(d.chapters)&&d.chapters.length>0&&d.chapters.length<=1000);
  let n=0,total=0;for(const c of d.chapters){require(typeof c.title==='string'&&c.title.length<=500&&Array.isArray(c.paragraphs)&&c.paragraphs.length>0);for(const p of c.paragraphs){n++;require(typeof p.text==='string'&&p.text.length<=200000);total+=p.text.length;if(p.link!==undefined)normalizeBookLink(p.link);if(p.image!==undefined)validateBookImage(p.image);if(p.spans!==undefined)validarTrechos(p.spans,p.text.length);const s=p.style;require(s&&['bold','italic','underline','strike'].every(k=>typeof s[k as keyof Style]==='boolean')&&['Serif','Sans','Mono'].includes(s.font)&&['left','center','right','justify'].includes(s.align)&&['none','bullet','number'].includes(s.list)&&Number.isFinite(s.size)&&s.size>=8&&s.size<=48&&/^#[a-fA-F0-9]{6}$/.test(s.color))}}
  require(n<=10000&&total<=2000000);return d;

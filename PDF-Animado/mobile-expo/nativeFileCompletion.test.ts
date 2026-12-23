@@ -24,5 +24,5 @@ test('SDK 58 native persistence uses completed writes and copies before readback
   visit(source);
  }
  assert.equal(asyncCalls,11);
- assert.equal(syncCalls,10);
+ assert.equal(syncCalls,12);
 });

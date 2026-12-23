@@ -193,6 +193,35 @@ export const DICIONARIO: [string, string][] = [
   ['espelho', 'mirror'], ['relogio', 'clock'], ['chave', 'key'], ['porta', 'door'], ['janela', 'window'], ['mesa', 'table'], ['cadeira', 'chair'], ['carro', 'car'],
   ['bicicleta', 'bicycle'], ['barco', 'boat'], ['navio', 'ship'], ['aviao', 'airplane'], ['trem', 'train'], ['coroa', 'crown'], ['espada', 'sword'], ['mascara', 'mask'],
   ['guarda-chuva', 'umbrella'], ['balao', 'balloon'], ['flores', 'flowers'], ['flor', 'flower'], ['arvore', 'tree'], ['coracao', 'heart'],
+  // comida e bebida (pratos brasileiros com descrição, para o motor saber o que desenhar)
+  ['feijoada', 'feijoada, Brazilian black bean stew with pork'], ['pao de queijo', 'Brazilian cheese bread balls'], ['brigadeiro', 'brigadeiro chocolate truffles'],
+  ['coxinha', 'coxinha, Brazilian chicken croquette'], ['acai', 'acai bowl'], ['tapioca', 'tapioca crepe'], ['pastel', 'Brazilian fried pastry'], ['farofa', 'farofa'],
+  ['churrasco', 'barbecue'], ['moqueca', 'moqueca fish stew'], ['macarrao', 'pasta noodles'], ['espaguete', 'spaghetti'], ['lasanha', 'lasagna'], ['pizza', 'pizza'],
+  ['hamburguer', 'hamburger'], ['sanduiche', 'sandwich'], ['bolo de chocolate', 'chocolate cake'], ['bolo', 'cake'], ['torta', 'pie'], ['sorvete', 'ice cream'],
+  ['chocolate', 'chocolate'], ['morango', 'strawberry'], ['banana', 'banana'], ['maca', 'apple'], ['uva', 'grapes'], ['abacaxi', 'pineapple'], ['melancia', 'watermelon'],
+  ['limao', 'lemon'], ['manga', 'mango'], ['coco', 'coconut'], ['pao', 'bread'], ['queijo', 'cheese'], ['ovo', 'egg'], ['arroz', 'rice'],
+  ['feijao', 'beans'], ['carne', 'meat'], ['frango', 'chicken'], ['salada', 'salad'], ['sopa', 'soup'], ['cafe', 'coffee'], ['cha', 'tea'], ['suco', 'juice'], ['leite', 'milk'],
+  ['vinho', 'wine'], ['cerveja', 'beer'], ['agua', 'water'], ['prato', 'plate'], ['tigela', 'bowl'], ['xicara', 'cup'], ['copo', 'glass'], ['garfo', 'fork'], ['panela', 'pot'],
+  ['cesta', 'basket'], ['bandeja', 'tray'],
+  // casa, objetos do dia a dia e tecnologia
+  ['quintal', 'backyard'], ['varanda', 'balcony'], ['sala', 'living room'], ['banheiro', 'bathroom'], ['escada', 'stairs'], ['telhado', 'roof'], ['parede', 'wall'],
+  ['sofa', 'sofa'], ['cama', 'bed'], ['tapete', 'rug'], ['madeira', 'wood'], ['pedra', 'stone'], ['vidro', 'glass'], ['metal', 'metal'],
+  ['aquario', 'aquarium fish tank'], ['celular', 'smartphone'], ['tela do celular', 'smartphone screen'], ['tela', 'screen'], ['computador', 'computer'], ['televisao', 'television'],
+  ['pipa', 'kite'], ['bola', 'ball'], ['brinquedo', 'toy'], ['bicicleta', 'bicycle'], ['moto', 'motorcycle'], ['onibus', 'bus'], ['foguete', 'rocket'], ['nave espacial', 'spaceship'],
+  ['oculos', 'glasses'], ['chapeu', 'hat'], ['vestido', 'dress'], ['camisa', 'shirt'], ['sapato', 'shoe'], ['mochila', 'backpack'], ['caneta', 'pen'], ['papel', 'paper'],
+  ['carta', 'letter'], ['vaso', 'vase'], ['planta', 'plant'], ['cacto', 'cactus'], ['folhas', 'leaves'], ['grama', 'grass'], ['nuvem', 'cloud'],
+  ['arco-iris', 'rainbow'], ['vulcao', 'volcano'], ['estrada', 'road'], ['fazenda', 'farm'], ['mercado', 'market'], ['parque', 'park'], ['hospital', 'hospital'], ['lua cheia', 'full moon'],
+  // mais animais
+  ['peixe dourado', 'goldfish'], ['vaca', 'cow'], ['porco', 'pig'], ['galinha', 'hen'], ['pato', 'duck'], ['ovelha', 'sheep'], ['cabra', 'goat'], ['girafa', 'giraffe'],
+  ['zebra', 'zebra'], ['pinguim', 'penguin'], ['tubarao', 'shark'], ['polvo', 'octopus'], ['caranguejo', 'crab'], ['abelha', 'bee'], ['formiga', 'ant'], ['aranha', 'spider'],
+  ['sapo', 'frog'], ['jacare', 'alligator'], ['capivara', 'capybara'], ['bicho-preguica', 'sloth'], ['preguica', 'sloth'], ['flamingo', 'flamingo'], ['pavao', 'peacock'],
+  ['filhote', 'puppy'], ['gatinho', 'kitten'], ['cachorrinho', 'puppy'], ['dinossauro', 'dinosaur'],
+  // ações e posições comuns
+  ['pulando', 'jumping'], ['correndo', 'running'], ['andando', 'walking'], ['nadando', 'swimming'], ['dancando', 'dancing'], ['cantando', 'singing'], ['lendo', 'reading'],
+  ['dormindo', 'sleeping'], ['comendo', 'eating'], ['bebendo', 'drinking'], ['brincando', 'playing'], ['sorrindo', 'smiling'], ['chorando', 'crying'], ['sentado', 'sitting'],
+  ['sentada', 'sitting'], ['deitado', 'lying down'], ['escorrendo', 'dripping'], ['derretendo', 'melting'], ['caindo', 'falling'], ['saindo', 'coming out'], ['explodindo', 'exploding'],
+  ['soltando pipa', 'flying a kite'], ['andando de bicicleta', 'riding a bicycle'], ['de madeira', 'wooden'], ['de vidro', 'glass'], ['de pedra', 'stone'],
+  ['dois', 'two'], ['duas', 'two'], ['tres', 'three'], ['quatro', 'four'], ['cinco', 'five'], ['muitos', 'many'], ['muitas', 'many'],
   // luz, tempo e clima
   ['por do sol', 'sunset'], ['nascer do sol', 'sunrise'], ['amanhecer', 'dawn'], ['entardecer', 'dusk'], ['luz da manha', 'morning light'], ['noite', 'night'],
   ['luar', 'moonlight'], ['lua', 'moon'], ['sol', 'sun'], ['estrelas', 'stars'], ['chuva', 'rain'], ['tempestade', 'storm'], ['nevoa', 'mist'], ['neblina', 'fog'],
@@ -212,20 +241,38 @@ export const DICIONARIO: [string, string][] = [
 
 export const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const escapar = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const termoPt = (pt: string) => new RegExp('(^|[^a-z0-9-])' + escapar(pt) + '(?=$|[^a-z0-9-])');
+/** Formas de plural da última palavra (cachorro -> cachorros, pao -> paes/paos/poes, animal -> animais, flor -> flores). */
+export function plurais(pt: string) {
+  const i = pt.lastIndexOf(' '), ini = pt.slice(0, i + 1), w = pt.slice(i + 1), f = new Set([w, w + 's']);
+  if (/[rzs]$/.test(w)) f.add(w + 'es');
+  if (w.endsWith('ao')) { f.add(w.slice(0, -2) + 'oes'); f.add(w.slice(0, -2) + 'aes'); }
+  if (/[aeou]l$/.test(w)) f.add(w.slice(0, -1) + 'is');
+  if (w.endsWith('il')) f.add(w.slice(0, -2) + 'is');
+  if (w.endsWith('m')) f.add(w.slice(0, -1) + 'ns');
+  return [...f].map(x => ini + x);
+}
+const termoPt = (pt: string) => new RegExp('(^|[^a-z0-9-])(?:' + plurais(pt).sort((a, b) => b.length - a.length).map(escapar).join('|') + ')(?=$|[^a-z0-9-])');
 
 /** Termos do dicionário presentes no pedido em português (o mais longo vence: "raposa-vermelha" antes de "raposa"). */
-export function termosDoPedido(textoPt: string) {
+export function termosDoPedido(textoPt: string) { return lerTermos(textoPt).achados; }
+const LIGACOES = new Set(['o', 'a', 'os', 'as', 'um', 'uma', 'uns', 'umas', 'de', 'do', 'da', 'dos', 'das', 'e', 'com', 'no', 'na', 'nos', 'nas', 'em', 'num', 'numa', 'ao', 'aos', 'para', 'por', 'sobre', 'sob']);
+/** Pedido curto (até 4 palavras) inteiramente coberto pelo dicionário: "farol", "prato de feijoada". */
+export function cobertoPeloDicionario(textoPt: string) {
+  const {resto, achados} = lerTermos(textoPt);
+  const palavras = semAcento(textoPt).match(/[a-z0-9-]+/g) ?? [];
+  return achados.length > 0 && palavras.length <= 4 && (resto.match(/[a-z0-9-]+/g) ?? []).every(w => LIGACOES.has(w));
+}
+function lerTermos(textoPt: string) {
   let t = ' ' + semAcento(textoPt).replace(/\s+/g, ' ') + ' ';
   const achados: {pt: string; en: string; pos: number}[] = [];
   for (const [pt, en] of [...DICIONARIO].sort((a, b) => b[0].length - a[0].length)) {
     const re = termoPt(pt), m = re.exec(t);
-    if (m) { achados.push({pt, en, pos: m.index}); t = t.replace(new RegExp(re.source, 'g'), (_x, a: string) => a + ' '.repeat(pt.length)); }
+    if (m) { achados.push({pt, en, pos: m.index}); t = t.replace(new RegExp(re.source, 'g'), (x: string, a: string) => a + ' '.repeat(x.length - a.length)); }
   }
-  return achados.sort((a, b) => a.pos - b.pos).map(({pt, en}) => ({pt, en}));
+  return {achados: achados.sort((a, b) => a.pos - b.pos).map(({pt, en}) => ({pt, en})), resto: t};
 }
 
-const contem = (en: string, termo: string) => { const e = ' ' + en.toLowerCase().replace(/[^a-z0-9 -]/g, ' ') + ' '; return termo.toLowerCase().split(' ').every(w => new RegExp('(^|[^a-z])' + escapar(w) + '(s|es)?(?=$|[^a-z])').test(e)); };
+const contem = (en: string, termo: string) => { const e = ' ' + en.toLowerCase().replace(/[^a-z0-9 -]/g, ' ') + ' '; return termo.toLowerCase().replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean).every(w => new RegExp('(^|[^a-z])' + escapar(w) + '(s|es)?(?=$|[^a-z])').test(e)); };
 
 /** Reforço: termos do pedido que a tradução deixou de fora entram em inglês no fim. */
 export function reforcar(textoPt: string, ingles: string) {
@@ -255,6 +302,8 @@ export async function prepararPedido(textoPt: string, tradutor: Tradutor | null)
   const t = textoPt.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
   if (pareceIngles(t)) return {pedidoIngles: t, metodo: 'ingles', faltando: []};
+  // Pedido curto todo coberto pelo dicionário: o dicionário manda (o tradutor pequeno erra palavras soltas: "farol" -> "headlamp").
+  if (cobertoPeloDicionario(t)) { const termos = [...new Set(termosDoPedido(t).map(x => x.en))]; return {pedidoIngles: termos.join(', '), metodo: 'dicionario', faltando: termos}; }
   if (tradutor) { const r = reforcar(t, await traduzir(tradutor, t)); return {pedidoIngles: r.texto, metodo: 'tradutor', faltando: r.faltando}; }
   const termos = [...new Set(termosDoPedido(t).map(x => x.en))];
   return {pedidoIngles: termos.length ? termos.join(', ') + '. ' + t : t, metodo: 'dicionario', faltando: termos};

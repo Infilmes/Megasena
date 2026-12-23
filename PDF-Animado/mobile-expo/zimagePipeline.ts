@@ -184,13 +184,36 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
   return {rgb, fichasUsadas: lido.usadas, cortadas: lido.cortadas, segundos: (Date.now() - t0) / 1000};
 }
 
-/** Imagem 320x320 RGB (0..1) -> latente pelo codificador "enc". NÃO usado no app: no arquivo enc.tflite o
- *  subgrafo principal recebe 576x576 (run 49785230709) e o fast-tflite não escolhe assinatura. */
-export async function codificarImagem(motor: Motor, rgb: Float32Array) {
+/** Lado de entrada do codificador "enc" (TAEF1, MIT): o arquivo só tem a entrada de 576 x 576 px (saída 36 x 36 blocos). */
+export const LADO_ENC = 576, BLOCOS_ENC = 36, DESLOCAMENTO_ENC = 128;
+
+/** Põe a imagem 320x320 (RGB 0..1) no meio de uma tela de 576x576, com as bordas espelhadas (como numpy.pad 'reflect'). */
+export function telaParaCodificar(rgb: Float32Array, d = DESLOCAMENTO_ENC) {
   if (rgb.length !== PIXELS * PIXELS * 3) throw Error('A imagem precisa ter 320 x 320 pontos.');
-  const lat = (await usar(motor, 'enc', [{forma: [1, PIXELS, PIXELS, 3], dados: rgb}]))[0];
-  if (lat.dados.length !== LADO * LADO * CANAIS_LATENTES) throw Error('Codificador devolveu tamanho inesperado.');
-  return lat.dados;
+  const out = new Float32Array(LADO_ENC * LADO_ENC * 3);
+  const espelho = (i: number) => { const n = PIXELS, p = 2 * (n - 1); let k = ((i % p) + p) % p; return k < n ? k : p - k; };
+  for (let y = 0; y < LADO_ENC; y++) {
+    const sy = espelho(y - d);
+    for (let x = 0; x < LADO_ENC; x++) {
+      const sx = espelho(x - d), o = (y * LADO_ENC + x) * 3, i = (sy * PIXELS + sx) * 3;
+      out[o] = rgb[i]; out[o + 1] = rgb[i + 1]; out[o + 2] = rgb[i + 2];
+    }
+  }
+  return out;
+}
+/** Dos 36x36 blocos latentes da tela de 576, recorta os 20x20 que cobrem a imagem. */
+export function recortarLatente(lat: Float32Array, d = DESLOCAMENTO_ENC) {
+  if (lat.length !== BLOCOS_ENC * BLOCOS_ENC * CANAIS_LATENTES) throw Error('Codificador devolveu tamanho inesperado.');
+  const b = d / 16, out = new Float32Array(LADO * LADO * CANAIS_LATENTES);
+  for (let y = 0; y < LADO; y++) out.set(lat.subarray(((y + b) * BLOCOS_ENC + b) * CANAIS_LATENTES, ((y + b) * BLOCOS_ENC + b + LADO) * CANAIS_LATENTES), y * LADO * CANAIS_LATENTES);
+  return out;
+}
+/** Imagem 320x320 RGB (0..1) -> latente [400 x 64] pelo codificador "enc" (entrada principal de 576 px, que o
+ *  react-native-fast-tflite consegue rodar). Usado por Editar, Imagem de referência e Variar a partir da imagem. */
+export async function codificarImagem(motor: Motor, rgb: Float32Array) {
+  const tela = telaParaCodificar(rgb);
+  const lat = (await usar(motor, 'enc', [{forma: [1, LADO_ENC, LADO_ENC, 3], dados: tela}]))[0];
+  return recortarLatente(lat.dados);
 }
 
 /** Estilos da tela (aprovados) -> complemento em inglês, idioma em que o modelo foi ajustado. */
@@ -202,7 +225,22 @@ export const COMPLEMENTO_ESTILO: Record<string, string> = {
   'Arte Digital': 'digital art, vivid colors, highly detailed',
   'Arte digital': 'digital art, vivid colors, highly detailed',
   'Aquarela': 'watercolor painting, soft washes of color on paper',
+  // "Ver mais": cada estilo foi gerado no teste público (Infilmes/Megasena, ramo ilustrar-v2-estilos) com o mesmo pedido
+  // fictício e semente; as imagens viraram as miniaturas da lista (assets/approved/ilustrar-pecas/estilos-extra).
+  'Anime': 'anime illustration, cel shading, vibrant colors, clean line art',
+  'Pintura a óleo': 'oil painting with thick visible brush strokes, canvas texture',
+  'Desenho a lápis': 'detailed graphite pencil sketch on white paper, black and white, cross hatching',
+  'Quadrinhos': 'comic book illustration, bold black ink outlines, halftone shading',
+  'Pixel art': 'pixel art, 16-bit retro video game sprite style, limited color palette',
+  'Fantasia': 'epic fantasy concept art, magical glowing light, mystical atmosphere',
+  'Vintage': 'vintage 1970s film photograph, film grain, faded warm colors',
+  'Neon': 'neon cyberpunk style, glowing pink and cyan neon lights, dark night background',
+  'Minimalista': 'minimalist flat vector illustration, simple geometric shapes, pastel colors',
+  'Infantil': "children's picture book illustration, soft cute cartoon style, gentle colors",
+  'Argila': 'claymation style, cute clay figure, handmade plasticine texture',
+  'Papel recortado': 'layered paper cut art, craft paper layers with soft shadows',
 };
+export const ESTILOS_EXTRAS = ['Anime', 'Pintura a óleo', 'Desenho a lápis', 'Quadrinhos', 'Pixel art', 'Fantasia', 'Vintage', 'Neon', 'Minimalista', 'Infantil', 'Argila', 'Papel recortado'];
 export function montarPedido(texto: string, estilo: string) {
   const t = texto.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');

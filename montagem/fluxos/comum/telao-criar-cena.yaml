@@ -1,0 +1,117 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "Telão: criar a cena descrita em ${DESC}"
+---
+# Já na tela "Criar meu Telão 3D". DESC = o que a pessoa escreve; NOME = prefixo das fotos.
+# Digita pelo testID, entende a descrição, cria a cena 3D, fotografa e exporta o MP4 (a gravação do simulador pega tudo).
+- scrollUntilVisible:
+    element:
+      id: telao-descricao
+    direction: UP
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: telao-descricao
+- waitForAnimationToEnd:
+    timeout: 2000
+- eraseText: 150
+- inputText: ${DESC}
+# Campo de várias linhas: fecha o teclado tocando fora (no título).
+- tapOn:
+    text: Criar meu Telão 3D
+    index: 0
+    optional: true
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: telao-entender
+- extendedWaitUntil:
+    visible:
+      text: Entendi .*
+    timeout: 10000
+    optional: true
+- takeScreenshot: 08-telao-${NOME}-entendido
+- scrollUntilVisible:
+    element:
+      id: telao-criar-cena
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: telao-criar-cena
+- waitForAnimationToEnd:
+    timeout: 3000
+# Sem o motor de imagens do Ilustrar instalado, o app avisa num alerta: fotografa e fecha (fica registrado no relato).
+- takeScreenshot: 08-telao-${NOME}-criando
+- tapOn:
+    text: Agora não
+    optional: true
+# Ilustrar + profundidade + recorte no aparelho. Enquanto cria, o botão vira "Cancelar" (telao-cancelar)
+# no mesmo lugar; quando termina, volta como "Criar de novo" (telao-criar-cena). Espera até 10 min.
+- extendedWaitUntil:
+    visible:
+      id: telao-cancelar
+    timeout: 5000
+    optional: true
+- takeScreenshot: 08-telao-${NOME}-ilustrando
+- extendedWaitUntil:
+    visible:
+      id: telao-criar-cena
+    timeout: 600000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 08-telao-${NOME}-pronto
+# A cena 3D fica logo abaixo do status: centraliza o telão e fotografa dois momentos da animação.
+- scrollUntilVisible:
+    element:
+      id: telao-exportar
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: Cena pronta.*
+    direction: UP
+    timeout: 15000
+    optional: true
+- takeScreenshot: 08-telao-${NOME}-cena
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1500
+    optional: true
+- takeScreenshot: 08-telao-${NOME}-cena-2
+# Grava o MP4: durante a exportação o botão some; quando volta, o vídeo está pronto.
+- scrollUntilVisible:
+    element:
+      id: telao-exportar
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- tapOn:
+    id: telao-exportar
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 2000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: telao-exportar
+    timeout: 300000
+    optional: true
+- takeScreenshot: 08-telao-${NOME}-video-mp4-botoes
+- scrollUntilVisible:
+    element:
+      text: Vídeo pronto.*
+    direction: UP
+    timeout: 15000
+    optional: true
+- takeScreenshot: 08-telao-${NOME}-video-mp4

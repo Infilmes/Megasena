@@ -15,7 +15,7 @@ const resumo=(d:string)=>interpretar(d).elementos.map(e=>[e.nome,e.movimento,e.q
 
 test('descrição da proprietária: prato (base), macarrão em fios que sai do prato e escorre, almôndegas voando',()=>{
  const c=interpretar('um prato de macarrão com o macarrão escorrendo saindo da tela e almôndegas voando');
- assert.deepEqual(c.elementos.map(e=>[e.nome,e.movimento,e.forma]),[['prato de macarrão','parado','relevo'],['macarrão','escorrer','fio'],['almôndegas','voar','relevo']]);
+ assert.deepEqual(c.elementos.map(e=>[e.nome,e.movimento,e.forma]),[['prato de macarrão','parado','modelo'],['macarrão','escorrer','fio'],['almôndegas','voar','modelo']]);
  assert.equal(c.elementos[1].ancora,c.elementos[0].id,'o macarrão sai do prato');
  assert.ok(c.elementos[2].quantidade>1,'almôndegas no plural viram várias');
  assert.ok(c.saiDaTela);
@@ -23,8 +23,8 @@ test('descrição da proprietária: prato (base), macarrão em fios que sai do p
 });
 
 test('qualquer coisa vira elemento (sem catálogo): casa, carro, aeronave, alface, poste, almôndega, e palavras inventadas',()=>{
- assert.deepEqual(resumo('um carro vermelho saindo da tela'),[['carro vermelho','aproximar',1,'relevo',false]]);
- assert.deepEqual(resumo('uma aeronave girando'),[['aeronave','girar',1,'relevo',false]]);
+ assert.deepEqual(resumo('um carro vermelho saindo da tela'),[['carro vermelho','aproximar',1,'modelo',false]]);
+ assert.deepEqual(resumo('uma aeronave girando'),[['aeronave','girar',1,'modelo',false]]);
  assert.deepEqual(resumo('alface caindo, um poste parado e cobras escorrendo').map(x=>x.slice(0,2)),[['alface','cair'],['poste','parado'],['cobras','escorrer']]);
  assert.deepEqual(resumo('uma casa com balões voando').map(x=>x.slice(0,3)),[['casa','parado',1],['balões','voar',8]]);
  assert.deepEqual(resumo('três aviões girando e uma chuva de confetes').map(x=>x.slice(0,3)),[['aviões','girar',3],['confetes','chover',16]]);
@@ -67,22 +67,24 @@ test('recorte do fundo: separa o objeto pela cor da borda e pela profundidade; g
  const {atlas,posicoes}=montarAtlas([r.imagem,r.imagem,r.imagem]);assert.equal(atlas.width,768);assert.equal(atlas.height,256);assert.equal(posicoes[2].x,514);
 });
 
+/** Caminho "Foto da IA" (Ilustrar + profundidade + recorte): os elementos sólidos são trocados para relevo. */
 async function cenaTeste(desc='um prato de macarrão com o macarrão escorrendo saindo da tela e almôndegas voando'){
  const cores:[number,number,number][]=[[230,230,232],[240,200,90],[150,60,40],[200,30,30]];let k=0,chamadas:string[]=[];
- const r=await montarCenaCriada(interpretar(desc),{},{ilustrar:async(p,s)=>{chamadas.push(p+'#'+s);return imagemTeste(cores[k++%4],[198,198,200])},profundidade:async()=>profTeste()});
+ const d=interpretar(desc);d.elementos=d.elementos.map(e=>e.forma==='modelo'?editarElemento(e,{forma:'relevo'}):e);
+ const r=await montarCenaCriada(d,{},{ilustrar:async(p,s)=>{chamadas.push(p+'#'+s);return imagemTeste(cores[k++%4],[198,198,200])},profundidade:async()=>profTeste()});
  return {...r,chamadas};
 }
 
 test('cena criada: cada elemento ilustrado (fundo neutro), recortado e com profundidade; validação de tudo que vem de fora',async()=>{
  const {cena,atlas,chamadas}=await cenaTeste();
- assert.equal(chamadas.length,3);assert.ok(chamadas.every(c=>/gray seamless background/.test(c)));
+ assert.equal(chamadas.length,2,'prato e almôndegas pelo Ilustrar; os fios do macarrão são montados no aparelho (cor pelo nome)');assert.equal(cena.elementos[1].origem,'procedural');assert.equal(cena.elementos[1].atlas,undefined);assert.ok(chamadas.every(c=>/gray seamless background/.test(c)));
  assert.equal(atlas.width,cena.atlas.largura);assert.equal(cena.elementos[1].forma,'fio');assert.equal(cena.elementos[1].ancora,cena.elementos[0].id);
  assert.equal(sementeDe({nome:'macarrão'}),sementeDe({nome:'macarrão'}));assert.notEqual(sementeDe({nome:'macarrão'}),sementeDe({nome:'macarrão'},1));
  const ruim=(f:(c:CenaCriada)=>void)=>{const c=structuredClone(cena);f(c);assert.throws(()=>validarCenaCriada(c))};
- ruim(c=>{c.versao=2 as 1});ruim(c=>{c.elementos[0].atlas.x=5000});ruim(c=>{c.elementos[1].ancora='nada'});ruim(c=>{c.elementos[0].movimento='x' as never});ruim(c=>{c.elementos[0].profundidade.samples='AAAA'});ruim(c=>{c.elementos=[]});ruim(c=>{c.elementos[0].cor='red'});
+ ruim(c=>{c.versao=2 as 1});ruim(c=>{c.elementos[0].atlas!.x=5000});ruim(c=>{c.elementos[1].ancora='nada'});ruim(c=>{c.elementos[0].movimento='x' as never});ruim(c=>{c.elementos[0].profundidade!.samples='AAAA'});ruim(c=>{c.elementos=[]});ruim(c=>{c.elementos[0].cor='red'});
  assert.equal(ajustarCena(cena,cena.elementos[2].id,{movimento:'chover'}).elementos[2].movimento,'chover');
  // foto da galeria no lugar do Ilustrar
- const d=interpretar('um carro saindo da tela');let usou=0;
+ const d=interpretar('um carro saindo da tela');d.elementos=[editarElemento(d.elementos[0],{forma:'relevo'})];let usou=0;
  const r=await montarCenaCriada(d,{[d.elementos[0].id]:imagemTeste([20,20,200])},{ilustrar:async()=>{usou++;return imagemTeste([0,0,0])},profundidade:async()=>profTeste()});
  assert.equal(usou,0);assert.equal(r.cena.elementos[0].origem,'galeria');
 });

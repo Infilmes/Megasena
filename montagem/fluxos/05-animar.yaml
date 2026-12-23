@@ -29,6 +29,11 @@ name: "05 Animar"
 - waitForAnimationToEnd:
     timeout: 3000
 # Camadas: adicionar duas camadas de texto, renomear, travar/destravar, ordenar.
+- tapOn:
+    id: animar-camadas-mais
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
 - scrollUntilVisible:
     element:
       text: \+ Texto
@@ -54,6 +59,11 @@ name: "05 Animar"
 - eraseText: 30
 - inputText: Fundo
 - hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    id: animar-camadas-mais
     optional: true
 - waitForAnimationToEnd:
     timeout: 2000
@@ -282,37 +292,67 @@ name: "05 Animar"
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 05-animar-easing
-# IA Motion: pedido em português.
+# IA Motion: pedido em português, digitado no campo pelo testID (o toque por texto não focava o campo).
 - scrollUntilVisible:
     element:
-      text: Pedido de movimento para a IA Motion
+      id: ia-motion-pedido
+    direction: DOWN
+    timeout: 20000
+    centerElement: true
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: ia-motion-pedido
     direction: UP
-    timeout: 8000
+    timeout: 20000
+    centerElement: true
     optional: true
 - tapOn:
-    text: Pedido de movimento para a IA Motion
-    optional: true
+    id: ia-motion-pedido
 - waitForAnimationToEnd:
-    timeout: 3000
+    timeout: 2000
+- eraseText: 80
 - inputText: entra pela esquerda girando e depois pulsa duas vezes
+# Campo de várias linhas: Enter quebraria linha; fecha o teclado tocando fora (no título da seção).
+- tapOn:
+    text: IA Motion
+    index: 0
+    optional: true
 - hideKeyboard:
     optional: true
 - waitForAnimationToEnd:
     timeout: 2000
+- assertVisible:
+    id: ia-motion-pedido
+    text: .*pulsa duas vezes.*
+    optional: true
+- takeScreenshot: 05-animar-ia-motion-pedido-digitado
 - scrollUntilVisible:
     element:
-      text: Criar movimento
+      id: ia-motion-criar
     direction: DOWN
-    timeout: 8000
+    timeout: 15000
+    centerElement: true
     optional: true
 - tapOn:
-    text: Criar movimento
+    id: ia-motion-criar
+- extendedWaitUntil:
+    visible:
+      text: IA Motion criou os quadros-chave.*
+    timeout: 15000
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
-- waitForAnimationToEnd:
-    timeout: 4000
 - takeScreenshot: 05-animar-ia-motion
+# Linha do tempo com os quadros-chave novos (faixa "Posição temporal ..." da camada).
+- scrollUntilVisible:
+    element:
+      text: Posição temporal .*
+    direction: UP
+    timeout: 20000
+    centerElement: true
+    optional: true
+- takeScreenshot: 05-animar-ia-motion-linha-do-tempo
 # Reproduzir a animação.
 - scrollUntilVisible:
     element:
@@ -360,6 +400,11 @@ name: "05 Animar"
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
+# Se a prévia abrir parada, toca Reproduzir (o botão só diz "Reproduzir" quando está parada).
+- tapOn:
+    text: Reproduzir
+    index: 0
+    optional: true
 # pausa de 3000 ms (espera um texto que não existe, sem falhar)
 - extendedWaitUntil:
     visible:
@@ -367,6 +412,12 @@ name: "05 Animar"
     timeout: 3000
     optional: true
 - takeScreenshot: 05-animar-pre-visualizar
+- extendedWaitUntil:
+    visible:
+      text: __pausa_sem_alvo__
+    timeout: 1200
+    optional: true
+- takeScreenshot: 05-animar-pre-visualizar-2
 - tapOn:
     text: Fechar prévia
     optional: true

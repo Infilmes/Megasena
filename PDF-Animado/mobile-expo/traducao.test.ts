@@ -70,7 +70,7 @@ test('frases curtas, termos do dicionário (o mais longo vence) e reforço do qu
   assert.ok(en.includes('red fox') && en.includes('snow') && en.includes('pine forest'));
   assert.ok(!en.includes('fox') && !en.includes('forest'), 'termo curto dentro do longo não conta de novo');
   assert.deepEqual(termosDoPedido('Uma mão gigante segura os fios da marionete').map(x => x.en).sort(), ['giant hand', 'puppet', 'strings']);
-  assert.equal(termosDoPedido('marionetes no mar').map(x => x.en).join(), 'sea', 'não confunde mar com marionete');
+  assert.equal(termosDoPedido('marionetes no mar').map(x => x.en).join(), 'puppet,sea', 'não confunde mar com marionete (e reconhece o plural marionetes)');
   const r = reforcar('Uma raposa-vermelha na neve', 'A gray fox in the snow');
   assert.deepEqual(r.faltando, ['red fox']);
   assert.equal(r.texto, 'A gray fox in the snow. red fox');

@@ -155,3 +155,8 @@ export function trazerFrente(t:Timeline,id:string,delta:1|-1){const a=[...t.laye
 export function propsDe(a:Acao):Property[]{if(a.tipo==='esperar')return [...properties];return Object.keys(gerar({acao:a,dur:1000},{x:.137,y:.137,scale:1.37,rotation:13,opacity:.5}).keys) as Property[]}
 /** Divide passos simultâneos que disputam a mesma propriedade em grupos sucessivos, na ordem dada. */
 export function separarConflitos(passos:Passo[]):Passo[][]{const out:Passo[][]=[];for(const p of passos){const ps=propsDe(p.acao),g=out[out.length-1];if(g&&!g.some(q=>propsDe(q.acao).some(x=>ps.includes(x))))g.push(p);else out.push([p])}return out}
+/** Arrastar pela alça ⋮⋮ na lista de camadas: a lista mostra a camada da frente no topo (ordem inversa de `layers`).
+ * `passos` > 0 = arrastou para baixo (vai para trás); < 0 = para cima (vem para a frente). */
+export function arrastarNaLista(t:Timeline,id:string,passos:number){const a=[...t.layers],i=a.findIndex(l=>l.id===id);if(i<0)throw Error('Camada ausente');const j=clamp(i-Math.round(passos),0,a.length-1);if(i===j)return t;const [l]=a.splice(i,1);a.splice(j,0,l);return validate({...t,layers:a})}
+/** Volume da prévia (0..1): multiplica o volume de cada faixa só na prévia; o projeto e o vídeo exportado ficam como estão. */
+export function volumePrevia(t:Timeline,volume:number){const v=clamp(Number.isFinite(volume)?volume:1,0,1);return v===1||!t.media?.length?t:{...t,media:t.media.map(c=>({...c,volume:Math.round(c.volume*v*1000)/1000}))}}

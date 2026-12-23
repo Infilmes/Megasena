@@ -20,6 +20,8 @@ import {executarAcao,acoesPara,rotuloDaAcao,type AcaoArquivo} from './compartilh
 import type {VideoPronto} from './exportarVideo';
 import type {Imagem} from './profundidadeImagem';
 import type {Timeline} from './timelineModel';
+import {criarRealista,exportarVideoRealista,salvarRealista,type RealistaPronto} from './telaoRealistaArquivos';
+import {FUNDOS,ANIMACOES,NOME_FUNDO,NOME_ANIMACAO} from './telaoRealista';
 
 const VERDE='#007c83',TINTA='#082438';
 const EXEMPLO='um prato de macarrão com o macarrão escorrendo saindo da tela e almôndegas voando';
@@ -32,6 +34,8 @@ export default function TelaoCriar({onBack,onAnimar,onPDF,onIlustrar}:{onBack:()
  const [novo,setNovo]=useState(''),[status,setStatus]=useState('Descreva o que você quer ver saindo da tela. Pode ser qualquer coisa.');
  const [busy,setBusy]=useState(false),[pronto,setPronto]=useState<(CriadoPronto&{folhaUri:string})|null>(null),[variacao,setVariacao]=useState(0);
  const [som,setSom]=useState(true),[giro,setGiro]=useState(true),[pausado,setPausado]=useState(false),[video,setVideo]=useState<VideoPronto|null>(null),[lado,setLado]=useState<720|1080>(720);
+ // Realista (foto da IA + profundidade) é o padrão quando o motor do Ilustrar está no aparelho; sem ele, desenho 3D.
+ const [modo,setModo]=useState<'realista'|'desenho'>(()=>{try{return ilustrarPronto()?'realista':'desenho'}catch{return 'desenho'}}),[real,setReal]=useState<RealistaPronto|null>(null),[semente,setSemente]=useState(1);
  const c=useRef<TelaoController|null>(null),player=useRef<AudioPlayer|null>(null),cancelar=useRef(false),ditado=useRef<Ditado|null>(null),somUri=useRef<string|null>(null);
  useEffect(()=>()=>{player.current?.remove();player.current=null;ditado.current?.parar()},[]);
  useEffect(()=>{if(!som||pausado||busy)player.current?.pause()},[som,pausado,busy]);
@@ -48,8 +52,9 @@ export default function TelaoCriar({onBack,onAnimar,onPDF,onIlustrar}:{onBack:()
  async function foto(e:ElementoDescrito){try{const r=await escolherDaGaleria(['image/jpeg','image/png']);if(r.canceled)return;const uri=r.assets[0].uri;setStatus('Lendo a foto…');const img=await lerFotoDaGaleria(uri);setFotos(f=>({...f,[e.id]:{uri,img}}));setPronto(null);setStatus('Foto escolhida para '+e.nome+'. O fundo será recortado com a profundidade.')}catch(x){erro(x)}}
 
  async function criar(v=variacao){if(!desc||busy)return;
-  const faltaIlustrar=desc.elementos.some(e=>!fotos[e.id]);
-  if(faltaIlustrar&&!ilustrarPronto()){Alert.alert('Criar meu Telão 3D','Para desenhar os elementos, o motor de imagens do Ilustrar precisa estar instalado (uma vez só; depois funciona sem internet). Você também pode escolher fotos da galeria para cada elemento.',[{text:'Agora não',style:'cancel'},...(onIlustrar?[{text:'Abrir o Ilustrar',onPress:onIlustrar}]:[])]);return}
+  // só a opção "Foto da IA" precisa do motor de imagens; modelo 3D e fios são montados no aparelho sem baixar nada
+  const faltaIlustrar=desc.elementos.some(e=>e.forma==='relevo'&&!fotos[e.id]);
+  if(faltaIlustrar&&!ilustrarPronto()){Alert.alert('Criar meu Telão 3D','A opção "Foto da IA" usa o motor de imagens do Ilustrar, que precisa estar instalado (uma vez só; depois funciona sem internet). Você pode trocar esse elemento para "Modelo 3D", que funciona sempre, ou escolher uma foto da galeria.',[{text:'Agora não',style:'cancel'},...(onIlustrar?[{text:'Abrir o Ilustrar',onPress:onIlustrar}]:[])]);return}
   cancelar.current=false;setBusy(true);setVideo(null);ditado.current?.parar();try{await activateKeepAwakeAsync('telao-criar')}catch{/* segue */}
   try{const f=ferramentasDoAparelho(setStatus,()=>cancelar.current);
    const r=await montarCenaCriada(desc,Object.fromEntries(Object.entries(fotos).map(([k,x])=>[k,x.img])),f,v);
@@ -62,27 +67,52 @@ export default function TelaoCriar({onBack,onAnimar,onPDF,onIlustrar}:{onBack:()
    if(!videoNativoDisponivel())throw Error('Exportar vídeo precisa do app instalado (montagem iOS/Android).');
    const r=await exportarVideoCriado(c.current,pronto.cena,som?somDaCena():null,lado,setStatus,()=>cancelar.current);setVideo(r);setStatus('Vídeo pronto: '+r.nome+' ('+(r.bytes/1048576).toFixed(1)+' MB), salvo em Documentos/videos.')}
   catch(e){erro(e)}finally{setBusy(false)}}
+ async function criarReal(v=semente){if(busy||!texto.trim())return;
+  if(!ilustrarPronto()){Alert.alert('Telão realista','A cena realista usa o motor de imagens do Ilustrar (uma vez só; depois funciona sem internet). Sem ele, a cena fica em estilo desenho.',[{text:'Usar estilo desenho',onPress:()=>setModo('desenho')},...(onIlustrar?[{text:'Baixar o motor no Ilustrar',onPress:onIlustrar}]:[])]);return}
+  cancelar.current=false;setBusy(true);setVideo(null);ditado.current?.parar();try{await activateKeepAwakeAsync('telao-criar')}catch{/* segue */}
+  try{const r=await criarRealista(texto,v,setStatus,()=>cancelar.current);salvarRealista(r);setReal(r);setPausado(false);
+   setStatus('Cena realista pronta. Incline o celular ou arraste o dedo para ver o volume. Troque a moldura ou o movimento sem fazer a foto de novo.')}
+  catch(e){erro(e)}finally{setBusy(false);try{deactivateKeepAwake('telao-criar')}catch{/* nada */}}}
+ async function exportarReal(){if(busy||!c.current||!real)return;cancelar.current=false;setVideo(null);setBusy(true);try{
+   if(!videoNativoDisponivel())throw Error('Exportar vídeo precisa do app instalado (montagem iOS/Android).');
+   const r=await exportarVideoRealista(c.current,real.cena,lado,setStatus,()=>cancelar.current);setVideo(r);setStatus('Vídeo pronto: '+r.nome+' ('+(r.bytes/1048576).toFixed(1)+' MB), salvo em Documentos/videos.')}
+  catch(e){erro(e)}finally{setBusy(false)}}
  async function sair(a:AcaoArquivo){if(!video)return;try{setStatus(await executarAcao(a,{uri:video.uri,nome:video.nome}))}catch(e){erro(e)}}
  function levar(destino:(t:Timeline)=>void){if(!pronto)return;try{destino(linhaDoTempoCriado(pronto.cena,pronto.folhaUri,som?somDaCena():null))}catch(e){erro(e)}}
 
- const botao=(rotulo:string,fn:()=>void,ativo=false,desligado=false,dica?:string)=><Pressable accessibilityRole="button" accessibilityLabel={dica??rotulo} accessibilityState={{selected:ativo,disabled:desligado}} disabled={desligado} onPress={fn} style={[s.botao,ativo&&s.ativo,desligado&&{opacity:.4}]}><Text style={[s.txtBotao,ativo&&{color:'#fff'}]}>{rotulo}</Text></Pressable>;
+ const botao=(rotulo:string,fn:()=>void,ativo=false,desligado=false,dica?:string,testID?:string)=><Pressable testID={testID} accessibilityRole="button" accessibilityLabel={dica??rotulo} accessibilityState={{selected:ativo,disabled:desligado}} disabled={desligado} onPress={fn} style={[s.botao,ativo&&s.ativo,desligado&&{opacity:.4}]}><Text style={[s.txtBotao,ativo&&{color:'#fff'}]}>{rotulo}</Text></Pressable>;
  return <ScrollView style={s.raiz} contentContainerStyle={s.corpo} scrollEnabled={!busy} keyboardShouldPersistTaps="handled">
   <View style={s.topo}>{botao('Voltar',onBack,false,busy)}<View style={{flex:1}}><Brand compact/></View></View>
-  <Text accessibilityRole="header" style={s.titulo}>Criar meu Telão 3D</Text>
-  <Text style={s.texto}>Diga o que você quer ver saindo da tela: um prato, um carro, uma casa, um avião, um poste, o que quiser, e como se mexe.</Text>
-  <TextInput value={texto} onChangeText={setTexto} multiline editable={!busy} placeholder={'Ex.: '+EXEMPLO} placeholderTextColor="#7a8c96" style={s.campo} accessibilityLabel="Descrição da cena"/>
-  <View style={s.linha}>{botao(ditado.current?'Parar ditado':'Ditar',()=>void ditar(),!!ditado.current,busy)}{botao('Entender a descrição',()=>entender(),false,busy||!texto.trim())}{!texto.trim()&&botao('Usar o exemplo',()=>{setTexto(EXEMPLO);entender(EXEMPLO)},false,busy)}</View>
+  <Text testID="telao-criar-abrir" accessibilityRole="header" style={s.titulo}>Criar meu Telão 3D</Text>
+  <Text style={s.texto}>Diga o que você quer ver saindo da tela, do seu jeito: um bicho, uma comida, um carro, um avião, qualquer coisa, quantos e como se mexem. O app monta a cena em 3D.</Text>
+  <TextInput value={texto} onChangeText={setTexto} multiline editable={!busy} placeholder={'Ex.: '+EXEMPLO} placeholderTextColor="#7a8c96" style={s.campo} accessibilityLabel="Descrição da cena" testID="telao-descricao"/>
+  <View style={s.linha}>{botao('Realista (foto)',()=>setModo('realista'),modo==='realista',busy,'Modo realista: foto da IA com profundidade','telao-modo-realista')}{botao('Desenho 3D',()=>setModo('desenho'),modo==='desenho',busy,'Modo desenho 3D montado no aparelho','telao-modo-desenho')}</View>
+  {modo==='desenho'&&!ilustrarPronto()&&<View style={s.cartao}><Text style={s.nota}>Sem o motor de imagens do Ilustrar, a cena fica em estilo desenho. Para ficar realista (como foto), baixe o motor uma vez no Ilustrar.</Text>{onIlustrar&&botao('Baixar o motor no Ilustrar',onIlustrar,false,busy)}</View>}
+  {modo==='realista'?<>
+   <View style={s.linha}>{botao(ditado.current?'Parar ditado':'Ditar',()=>void ditar(),!!ditado.current,busy)}{busy?botao('Cancelar',()=>{cancelar.current=true;cancelarMP4()},false,false,undefined,'telao-cancelar'):botao(real?'Fazer a foto de novo':'Criar a cena realista',()=>void criarReal(),true,!texto.trim(),undefined,'telao-criar-realista')}{real&&!busy&&botao('Variar (outra foto)',()=>{const v=semente+1;setSemente(v);void criarReal(v)})}</View>
+   {real&&<><Text style={s.sub}>Moldura</Text><View style={s.linha}>{FUNDOS.map(f=><React.Fragment key={f}>{botao(NOME_FUNDO[f],()=>{setReal({...real,cena:{...real.cena,fundo:f}});setVideo(null)},real.cena.fundo===f,busy)}</React.Fragment>)}</View>
+    <Text style={s.sub}>Movimento</Text><View style={s.linha}>{ANIMACOES.map(a=><React.Fragment key={a}>{botao(NOME_ANIMACAO[a],()=>{setReal({...real,cena:{...real.cena,animacao:a}});setVideo(null)},real.cena.animacao===a,busy)}</React.Fragment>)}</View>
+    <Telao3D realista={real} altura={altura} pausado={pausado||busy} giroscopio={giro&&!busy} controllerRef={c} onError={e=>setStatus('3D indisponível: '+e)}/>
+    <View style={s.linha}>{botao(pausado?'Continuar':'Pausar',()=>setPausado(v=>!v),pausado,busy)}{botao(giro?'Giroscópio: ligado':'Giroscópio: desligado',()=>setGiro(v=>!v),giro,busy)}</View>
+    <Text style={s.sub}>Vídeo MP4 (vertical)</Text>
+    <View style={s.linha}>{botao('HD 720p',()=>setLado(720),lado===720,busy)}{botao('Full HD 1080p',()=>setLado(1080),lado===1080,busy)}</View>
+    {!busy&&botao('Exportar vídeo MP4',()=>void exportarReal(),false,false,undefined,'telao-exportar-realista')}
+    {video&&<View style={s.linha}>{acoesPara(video.nome).map(a=><React.Fragment key={a}>{botao(rotuloDaAcao[a],()=>void sair(a),false,busy)}</React.Fragment>)}</View>}</>}
+   <Text accessibilityLiveRegion="polite" style={s.status}>{status}</Text>
+   <Text style={s.nota}>Tudo é feito no aparelho, sem internet: o Ilustrar faz uma foto realista do que você descreveu, a profundidade neural dá o volume e o app faz sair da moldura (tela de rede social genérica, celular ou telão).</Text>
+  </>:<>
+  <View style={s.linha}>{botao(ditado.current?'Parar ditado':'Ditar',()=>void ditar(),!!ditado.current,busy)}{botao('Entender a descrição',()=>entender(),false,busy||!texto.trim(),undefined,'telao-entender')}{!texto.trim()&&botao('Usar o exemplo',()=>{setTexto(EXEMPLO);entender(EXEMPLO)},false,busy)}</View>
   {desc&&<><Text style={s.sub}>Elementos e movimentos</Text>
    {desc.elementos.map(e=><View key={e.id} style={s.cartao}>
     <View style={s.linha}><TextInput value={e.nome} editable={!busy} onChangeText={t=>{if(t.trim())mudar(e.id,{nome:t})}} style={s.nome} accessibilityLabel={'Nome do elemento '+e.nome}/>{botao('Tirar',()=>tirar(e.id),false,busy,'Tirar '+e.nome)}</View>
-    <Text style={s.nota}>{e.ancora?'Sai de: '+(desc.elementos.find(x=>x.id===e.ancora)?.nome??'')+' · ':''}{e.forma==='fio'?'Fios moles (escorrem)':'Objeto 3D'}{fotos[e.id]?' · foto da galeria':' · desenhado pelo Ilustrar'}</Text>
+    <Text style={s.nota}>{e.ancora?'Sai de: '+(desc.elementos.find(x=>x.id===e.ancora)?.nome??'')+' · ':''}{fotos[e.id]?'Foto da galeria em relevo 3D':e.forma==='fio'?'Fios moles (escorrem), montados no aparelho':e.forma==='modelo'?'Modelo 3D montado no aparelho':'Foto da IA (Ilustrar) em relevo 3D'}</Text>
     <View style={s.linha}>{MOVIMENTOS.map(m=><React.Fragment key={m}>{botao(NOME_MOVIMENTO[m],()=>mudar(e.id,{movimento:m}),e.movimento===m,busy)}</React.Fragment>)}</View>
     <View style={s.linha}>{botao('−',()=>mudar(e.id,{quantidade:Math.max(1,e.quantidade-1)}),false,busy||e.quantidade<=1,'Menos '+e.nome)}<Text style={s.texto}>Quantidade: {e.quantidade}</Text>{botao('+',()=>mudar(e.id,{quantidade:Math.min(30,e.quantidade+1)}),false,busy||e.quantidade>=30,'Mais '+e.nome)}
-     {botao(e.forma==='fio'?'Virar objeto':'Virar fios',()=>mudar(e.id,{forma:e.forma==='fio'?'relevo':'fio'}),false,busy)}
-     {botao(fotos[e.id]?'Trocar foto':'Foto da galeria',()=>void foto(e),!!fotos[e.id],busy)}{fotos[e.id]&&botao('Desenhar com IA',()=>{setFotos(f=>{const x={...f};delete x[e.id];return x});setPronto(null)},false,busy)}</View>
+     {botao('Modelo 3D',()=>mudar(e.id,{forma:'modelo'}),e.forma==='modelo',busy,'Usar modelo 3D em '+e.nome)}{botao('Fios',()=>mudar(e.id,{forma:'fio'}),e.forma==='fio',busy,'Usar fios moles em '+e.nome)}{botao('Foto da IA',()=>mudar(e.id,{forma:'relevo'}),e.forma==='relevo',busy,'Desenhar '+e.nome+' com o Ilustrar')}
+     {botao(fotos[e.id]?'Trocar foto':'Foto da galeria',()=>void foto(e),!!fotos[e.id],busy)}{fotos[e.id]&&botao('Tirar a foto',()=>{setFotos(f=>{const x={...f};delete x[e.id];return x});setPronto(null)},false,busy)}</View>
    </View>)}
    <View style={s.linha}><TextInput value={novo} onChangeText={setNovo} editable={!busy} placeholder="Acrescentar: ex. balões" placeholderTextColor="#7a8c96" style={[s.nome,{minWidth:160}]} accessibilityLabel="Novo elemento"/>{botao('Acrescentar',acrescentar,false,busy||!novo.trim())}</View>
-   {busy?botao('Cancelar',()=>{cancelar.current=true;cancelarMP4()}):botao(pronto?'Criar de novo':'Criar a cena 3D',()=>void criar(),true)}
+   {busy?botao('Cancelar',()=>{cancelar.current=true;cancelarMP4()},false,false,undefined,'telao-cancelar'):botao(pronto?'Criar de novo':'Criar a cena 3D',()=>void criar(),true,false,undefined,'telao-criar-cena')}
    {pronto&&!busy&&botao('Variar (outros desenhos)',()=>{const v=variacao+1;setVariacao(v);void criar(v)})}
   </>}
   <Text accessibilityLiveRegion="polite" style={s.status}>{status}</Text>
@@ -91,12 +121,13 @@ export default function TelaoCriar({onBack,onAnimar,onPDF,onIlustrar}:{onBack:()
    <View style={s.linha}>{botao(pausado?'Continuar':'Pausar',()=>setPausado(v=>!v),pausado,busy)}{botao(som?'Som: ligado':'Som: desligado',()=>setSom(v=>!v),som,busy)}{botao(giro?'Giroscópio: ligado':'Giroscópio: desligado',()=>setGiro(v=>!v),giro,busy)}</View>
    <Text style={s.sub}>Vídeo MP4 (vertical)</Text>
    <View style={s.linha}>{botao('HD 720p',()=>setLado(720),lado===720,busy)}{botao('Full HD 1080p',()=>setLado(1080),lado===1080,busy)}</View>
-   {!busy&&botao('Exportar vídeo MP4',()=>void exportar())}
+   {!busy&&botao('Exportar vídeo MP4',()=>void exportar(),false,false,undefined,'telao-exportar')}
    {video&&<View style={s.linha}>{acoesPara(video.nome).map(a=><React.Fragment key={a}>{botao(rotuloDaAcao[a],()=>void sair(a),false,busy)}</React.Fragment>)}</View>}
    <Text style={s.sub}>Levar para</Text>
    <View style={s.linha}>{onAnimar&&botao('Animar (camada Telão 3D)',()=>levar(onAnimar),false,busy)}{onPDF&&botao('Criar meu PDF Animado',()=>levar(onPDF),false,busy)}</View>
   </>}
-  <Text style={s.nota}>Tudo é feito no aparelho, sem internet: o Ilustrar desenha cada elemento, a profundidade neural dá volume e o fundo é recortado. Os sons são sintetizados pelo app.</Text>
+  <Text style={s.nota}>Tudo é feito no aparelho, sem internet. Cada coisa descrita vira um modelo 3D montado na hora (forma, cores, partes que se mexem); se preferir, "Foto da IA" desenha o elemento com o Ilustrar e a profundidade neural dá o volume. Os sons são sintetizados pelo app.</Text>
+  </>}
  </ScrollView>;
 }
 const s=StyleSheet.create({raiz:{flex:1,backgroundColor:'#ffffff'},corpo:{padding:14,gap:10,paddingBottom:48},topo:{flexDirection:'row',alignItems:'center',gap:8},linha:{flexDirection:'row',flexWrap:'wrap',gap:6,alignItems:'center'},

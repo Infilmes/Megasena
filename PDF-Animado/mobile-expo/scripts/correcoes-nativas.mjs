@@ -7,6 +7,7 @@ if(!existsSync('node_modules')){console.log('sem node_modules; nada a corrigir')
 if(existsSync('node_modules/expo-modules-jsi')) run('patch-expo-jsi-apple.mjs');
 if(existsSync('node_modules/onnxruntime-react-native')) run('scripts/patch-onnxruntime-rn.mjs');
 if(existsSync('node_modules/react-native-webgpu/scripts/apple-binaries-utils.sh')) run('scripts/patch-webgpu-variant.mjs');
+if(existsSync('node_modules/react-native-fast-tflite')) run('scripts/patch-fast-tflite-mmap.mjs');
 // react-native-pdf-jsi: abs() ambíguo no Swift 6.2 (correção do próprio projeto upstream).
 const pdf='node_modules/react-native-pdf-jsi/ios/RNPDFPdf/HybridPdfDocument.swift';
 if(existsSync(pdf)){

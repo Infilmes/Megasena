@@ -2,7 +2,7 @@ import {PDFDocument,StandardFonts,rgb,PDFHexString,type PDFFont} from 'pdf-lib';
 import {readBookImage,bookImageSize} from './bookImage.ts';
 import type {Digest} from './nativePortableWriter.ts';
 import {coverMime,coverRect} from './bookCover.ts';
-import {validateBook,textFor,normalizeBookLink,MIN_LETRA,corDoTitulo,letraDoTitulo,type Draft,type Style,type Paragraph} from './bookModel.ts';
+import {validateBook,textFor,normalizeBookLink,MIN_LETRA,corDoTitulo,letraDoTitulo,layoutDaPagina,type Draft,type Style,type Paragraph} from './bookModel.ts';
 import {pedacos,quebrarLinhas} from './ebookTrechos.ts';
 export async function exportBook(d:Draft,readCover?:(uri:string)=>Promise<Uint8Array>,digest?:Digest){
  validateBook(d);if(!d.title.trim()||!d.chapters.some(c=>c.paragraphs.some(p=>p.text.trim())))throw Error('Escreva título e conteúdo.');
@@ -37,7 +37,12 @@ export async function exportBook(d:Draft,readCover?:(uri:string)=>Promise<Uint8A
  const cover:Style={font:letraDoTitulo(d),size:30,bold:true,italic:false,underline:false,strike:false,align:'center',color:'#07192c',list:'none'},titulo:Style={...cover,color:corDoTitulo(d)};
  if(d.cover){if(!readCover)throw Error('Arquivo de capa local indisponível.');const bytes=await readCover(d.cover.uri),mime=coverMime(bytes);if(mime!==d.cover.mime)throw Error('Tipo de capa alterado.');const image=mime==='image/png'?await pdf.embedPng(bytes):await pdf.embedJpg(bytes);if(image.width*image.height>24000000)throw Error('Imagem de capa excede 24 megapixels.');page.drawImage(image,coverRect(image.width,image.height,W,H,d.cover.fit));if(d.cover.showText){page.drawRectangle({x:0,y:H*.31,width:W,height:H*.4,color:rgb(1,1,1),opacity:.88});y=H*.68;write(d.title,titulo);write(d.subtitle,{...cover,size:16,bold:false});write(d.author,{...cover,size:18})}}
  else{y=H*.68;write(d.title,titulo);write(d.subtitle,{...cover,size:16,bold:false});write(d.author,{...cover,size:18})}
- for(const c of d.chapters){next();write(c.title,{...titulo,size:23,align:'left'});for(const [i,p] of c.paragraphs.entries()){{const link=p.link===undefined?undefined:normalizeBookLink(p.link);if(p.spans?.length)writeRich(p,i,link);else write(textFor(p,i),p.style,link)}if(p.image){if(!readCover||!digest)throw Error('Imagem interna local indisponível.');const bytes=await readBookImage(p.image,readCover,digest),image=p.image.mime==='image/png'?await pdf.embedPng(bytes):await pdf.embedJpg(bytes),size=bookImageSize(image.width,image.height,usable,H-2*M-30,p.image.widthPercent);if(y-size.height<M)next();page.drawImage(image,{x:(W-size.width)/2,y:y-size.height,...size});y-=size.height+d.gap;if(p.image.caption.trim())write(p.image.caption,{...p.style,size:tam(p.style.size-2),align:'center',list:'none'})}}}
+ const layout=layoutDaPagina(d),tituloCap:Style={...titulo,size:23,align:'left'};
+ for(const [ci,c] of d.chapters.entries()){
+  if(layout==='abertura'){next();y=H*.58;write(c.title,{...titulo,size:28,align:'center'});next()}
+  else if(layout==='continuo'&&ci>0&&y-(23*d.line+tam(18)*d.line*2+40)>=M){y-=Math.max(d.gap,12);page.drawLine({start:{x:W/2-40,y},end:{x:W/2+40,y},thickness:.8,color:rgb(.6,.6,.6)});y-=24;write(c.title,tituloCap)}
+  else{next();write(c.title,tituloCap)}
+  for(const [i,p] of c.paragraphs.entries()){{const link=p.link===undefined?undefined:normalizeBookLink(p.link);if(p.spans?.length)writeRich(p,i,link);else write(textFor(p,i),p.style,link)}if(p.image){if(!readCover||!digest)throw Error('Imagem interna local indisponível.');const bytes=await readBookImage(p.image,readCover,digest),image=p.image.mime==='image/png'?await pdf.embedPng(bytes):await pdf.embedJpg(bytes),size=bookImageSize(image.width,image.height,usable,H-2*M-30,p.image.widthPercent);if(y-size.height<M)next();page.drawImage(image,{x:(W-size.width)/2,y:y-size.height,...size});y-=size.height+d.gap;if(p.image.caption.trim())write(p.image.caption,{...p.style,size:tam(p.style.size-2),align:'center',list:'none'})}}}
  if(d.back.trim()){next();write(d.back,{...cover,size:16,bold:false,align:'left'})}
  return pdf.save({useObjectStreams:false});
 }
