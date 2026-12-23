@@ -70,6 +70,21 @@ name: "04 Reprodutor de áudio e vídeo"
 - tapOn:
     text: −10 s
     optional: true
+# fixar-repetir: com "Repetir: esta" o vídeo da fala não passa para o próximo item enquanto o teste abre as legendas.
+- repeat:
+    while:
+      notVisible: "Repetir: esta"
+    times: 3
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: reprodutor-repetir
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          id: reprodutor-repetir
+          optional: true
 # reselecionar-fala: o +10 s pode passar do fim e a lista segue para o próximo item (visto no Android).
 - scrollUntilVisible:
     element:

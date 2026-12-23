@@ -89,12 +89,40 @@ name: "Escanear (botão) e assinar com o dedo"
     timeout: 15000
 - tapOn:
     id: assinatura-maior
+    optional: true
 - takeScreenshot: 09d-posicionar
+- repeat:
+    while:
+      notVisible: "Assinar aqui"
+    times: 6
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 78%"
+          duration: 400
 - tapOn: "Assinar aqui"
-- extendedWaitUntil:
-    visible: "Compartilhar PDF assinado"
-    timeout: 30000
+- waitForAnimationToEnd:
+    timeout: 10000
+- repeat:
+    while:
+      notVisible: "Compartilhar PDF assinado"
+    times: 6
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 78%"
+          duration: 400
+- assertVisible: "Compartilhar PDF assinado"
 - takeScreenshot: 09e-pdf-assinado
+- repeat:
+    while:
+      notVisible: "Assinar com o dedo"
+    times: 6
+    commands:
+      - swipe:
+          start: "50%, 92%"
+          end: "50%, 78%"
+          duration: 400
 - tapOn: "Assinar com o dedo"
 - extendedWaitUntil:
     visible: "Usar minha assinatura guardada"
