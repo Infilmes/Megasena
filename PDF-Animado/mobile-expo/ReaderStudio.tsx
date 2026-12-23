@@ -4,7 +4,7 @@
 // "Ler em voz alta" com as vozes do Rápido (vozesRapido.ts, só leitura) quando a página não tem narração embutida.
 // A narração aprovada do livro continua tocando os arquivos prontos; a dissolução da ilustração (NativeDepthOverlay) não foi tocada.
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {AccessibilityInfo,Alert,Animated,Easing,Image,Linking,Modal,ScrollView,View,Text,Pressable,StyleSheet,SafeAreaView} from 'react-native';
+import {AccessibilityInfo,Alert,Animated,Easing,Image,Linking,Modal,ScrollView,View,Text,Pressable,StyleSheet,SafeAreaView,ImageBackground} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {useAudioPlaylist,useAudioPlaylistStatus} from 'expo-audio';
 import {Directory,File,Paths} from 'expo-file-system';
@@ -38,6 +38,8 @@ import {estaInstalado,lerEmVozAlta,lerVozEscolhida,type Leitura} from './vozesRa
 import {avisar} from './studioNotifications';
 import Svg,{Path,Circle,Rect} from 'react-native-svg';
 import {PDFDocument} from 'pdf-lib';
+import {Brand,BottomNavigation} from './ApprovedGlass';
+const FUNDO_APROVADO=require('./assets/approved/estudio-pecas/fundo.jpg');
 import AssinarDedo from './AssinarDedo';
 import PosicionarAssinatura,{BotoesTamanho,retanguloPagina} from './PosicionarAssinatura';
 import {assinarPdf,dataBrasil,proporcao,limitarLugar,type Lugar,type Traco} from './documentoPdf';
@@ -187,15 +189,9 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
  const q=quadroFolhear(flipDir,0,reduced),v=(a:number,b:number)=>flip.interpolate({inputRange:[0,1],outputRange:[a,b],extrapolate:'clamp'});
  const giro=flip.interpolate({inputRange:[0,1],outputRange:[q.giroY+'deg','0deg'],extrapolate:'clamp'});
  const ajuste=(nome:string,campo:'letra'|'zoom'|'velocidade')=><View style={s.row}><Text style={[sub,s.prefLabel]}>{nome}: {rotulo(prefs[campo])}</Text>{button('−',()=>mudarPrefs(passo(prefs,campo,-1)),!podeMudar(prefs,campo,-1))}{button('+',()=>mudarPrefs(passo(prefs,campo,1)),!podeMudar(prefs,campo,1))}</View>;
- return <SafeAreaView style={[s.root,{backgroundColor:cores.fundo}]}><View style={s.body}>
-  <View style={s.row}><Text style={[s.title,{color:cores.titulo,fontSize:30*k}]}>PDF Animado</Text>{preview?button('Voltar ao projeto',()=>{pauseNarration();onClosePreview?.()}):button('Menu lateral',()=>setDrawerOpen(true))}{button('Preferências',()=>setPrefsOpen(true))}</View>{!preview&&!source&&<ScrollView testID="leitor-inicio" style={{flex:1}} contentContainerStyle={{gap:14,paddingBottom:8}}>
-  {button('Conta',()=>{pauseNarration();onAccount()})}
-  {button('Vozes',()=>{pauseNarration();onVoices()})}
-  {button('Animar',()=>{pauseNarration();onAnimation()})}
-  {button('Criar em 3D',()=>{pauseNarration();onSpatial()})}
-  {button('Criar meu PDF Animado',()=>{pauseNarration();onAnimatedPDF()})}
-  {button('Criar meu e-book',()=>{pauseNarration();onEbook()})}
-  {button('Reprodutor de áudio e vídeo',()=>{pauseNarration();onMedia()})}
+ const claro=prefs.tema==='claro';
+ return <ImageBackground source={claro?FUNDO_APROVADO:undefined} resizeMode="cover" style={[s.root,{backgroundColor:cores.fundo}]}><SafeAreaView style={{flex:1}}><View style={s.body}>
+  <View style={[s.row,{alignItems:'center'}]}>{claro?<Brand compact/>:<Text style={[s.title,{color:cores.titulo,fontSize:30*k}]}>PDF Animado</Text>}{preview?button('Voltar ao projeto',()=>{pauseNarration();onClosePreview?.()}):button('Menu lateral',()=>setDrawerOpen(true))}{button('Preferências',()=>setPrefsOpen(true))}</View>{!preview&&!source&&<ScrollView testID="leitor-inicio" style={{flex:1}} contentContainerStyle={{gap:14,paddingBottom:8}}>
   <Pressable testID="escanear-documento" accessibilityRole="button" accessibilityLabel="Escanear documento. Tire uma foto para escanear." disabled={busy} onPress={()=>void escanear()} style={[s.scan,{backgroundColor:cores.painel},busy&&s.disabled]}><IconeCamera cor={cores.titulo}/><Text style={[s.scanText,{color:cores.texto,fontSize:16*k}]}>Tire uma foto para escanear</Text></Pressable>
   <View style={s.row}>{button(busy?'Verificando…':'Abrir PDF local',()=>void importPDF(),busy)}{button('Biblioteca ('+biblioteca.length+')',()=>setLibraryOpen(true))}</View>
   {biblioteca.length>0&&<ScrollView horizontal style={s.shelf} contentContainerStyle={s.shelfContent}>{biblioteca.slice(0,12).map(item=><Pressable key={item.id} accessibilityRole="button" accessibilityLabel={'Abrir '+item.titulo+', '+descricaoLivro(item)} onPress={()=>void abrirDaBiblioteca(item)} style={[s.book,{backgroundColor:cores.painel}]}>{item.capa?<Image source={{uri:item.capa}} style={s.cover} resizeMode="cover"/>:<View style={[s.cover,s.noCover]}><Text style={s.noCoverText}>PDF</Text></View>}<Text numberOfLines={2} style={[s.bookTitle,{color:cores.texto,fontSize:13*k}]}>{item.titulo}</Text><Text style={[s.bookPage,{color:cores.texto,fontSize:11*k}]}>{descricaoLivro(item)}</Text></Pressable>)}</ScrollView>}</ScrollView>}
@@ -240,9 +236,10 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
   {biblioteca.map(item=><View key={item.id} style={s.libRow}><Pressable accessibilityRole="button" accessibilityLabel={'Abrir '+item.titulo+', '+descricaoLivro(item)} onPress={()=>void abrirDaBiblioteca(item)} style={s.libOpen}>{item.capa?<Image source={{uri:item.capa}} style={s.libCover} resizeMode="cover"/>:<View style={[s.libCover,s.noCover]}><Text style={s.noCoverText}>PDF</Text></View>}<View style={s.libText}><Text numberOfLines={2} style={[s.bookTitle,{color:cores.texto,fontSize:15*k}]}>{item.titulo}</Text><Text style={[s.bookPage,{color:cores.texto,fontSize:13*k}]}>{descricaoLivro(item)}</Text></View></Pressable>{button('Tirar',()=>esquecer(item))}</View>)}
   {button('Fechar',()=>setLibraryOpen(false))}
  </ScrollView></SafeAreaView></View></Modal>
- </SafeAreaView>
+ {!preview&&<BottomNavigation active="reader" onNavigate={onNavigate}/>}
+ </SafeAreaView></ImageBackground>
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{flex:1,padding:20,gap:14},title:{color:'#33d6ba',fontSize:30,fontWeight:'700'},subtitle:{color:'#c0cddd',fontSize:14},paper:{flex:1,minHeight:240,backgroundColor:'#fffdf6',borderRadius:14,overflow:'hidden'},pdf:{flex:1},row:{flexDirection:'row',gap:12,flexWrap:'wrap',alignItems:'center'},button:{backgroundColor:'#16645e',padding:12,borderRadius:14},disabled:{opacity:0.4},buttonText:{color:'white',fontSize:15,fontWeight:'600'},
+const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{flex:1,padding:20,gap:14},title:{color:'#33d6ba',fontSize:30,fontWeight:'700'},subtitle:{color:'#c0cddd',fontSize:14},paper:{flex:1,minHeight:240,backgroundColor:'#fffdf6',borderRadius:14,overflow:'hidden'},pdf:{flex:1},row:{flexDirection:'row',gap:12,flexWrap:'wrap',alignItems:'center'},button:{backgroundColor:'#16645e',paddingVertical:12,paddingHorizontal:16,borderRadius:20,borderWidth:1,borderColor:'rgba(255,255,255,0.95)',shadowColor:'#0a4c5a',shadowOpacity:0.12,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2},disabled:{opacity:0.4},buttonText:{color:'white',fontSize:15,fontWeight:'600'},
  scan:{flexDirection:'row',alignItems:'center',gap:14,padding:14,borderRadius:16},scanText:{fontWeight:'700',flexShrink:1},
  controles:{flexGrow:0,flexShrink:1,maxHeight:'40%'},
  flipShade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'#000'},

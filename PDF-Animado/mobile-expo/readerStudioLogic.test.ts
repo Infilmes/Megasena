@@ -35,12 +35,12 @@ test('biblioteca: título legível a partir do arquivo',()=>{
 });
 test('preferências: padrão igual ao Leitor antigo, limites e leitura tolerante',()=>{
  assert.deepEqual(lerPreferencias(null),PADRAO_LEITOR);assert.deepEqual(lerPreferencias('lixo'),PADRAO_LEITOR);
- assert.equal(PADRAO_LEITOR.tema,'escuro');assert.equal(coresDoTema('escuro').fundo,'#07192c');assert.equal(coresDoTema('escuro').titulo,'#33d6ba');
+ assert.equal(PADRAO_LEITOR.tema,'claro');assert.equal(coresDoTema('claro').titulo,'#007c83');assert.equal(coresDoTema('escuro').fundo,'#07192c');assert.equal(coresDoTema('escuro').titulo,'#33d6ba');
  let p=PADRAO_LEITOR;for(let i=0;i<20;i++)p=passo(p,'zoom',1);assert.equal(p.zoom,3);assert.equal(podeMudar(p,'zoom',1),false);
  p=passo(p,'velocidade',-1);p=passo(p,'velocidade',-1);assert.equal(p.velocidade,0.75);assert.equal(podeMudar(p,'velocidade',-1),false);
  p=passo(PADRAO_LEITOR,'letra',1);assert.equal(p.letra,1.15);
- assert.deepEqual(normalizarPreferencias({letra:99,zoom:-1,tema:'roxo',velocidade:'rápido',folhear:false}),{versao:1,letra:1.6,zoom:1,tema:'escuro',velocidade:1,folhear:false});
- assert.equal(lerPreferencias(JSON.stringify({...PADRAO_LEITOR,tema:'claro'})).tema,'claro');
+ assert.deepEqual(normalizarPreferencias({letra:99,zoom:-1,tema:'roxo',velocidade:'rápido',folhear:false}),{versao:1,letra:1.6,zoom:1,tema:'claro',velocidade:1,folhear:false});
+ assert.equal(lerPreferencias(JSON.stringify({...PADRAO_LEITOR,tema:'escuro'})).tema,'escuro');
 });
 test('folhear: sentido, respeito ao efeito próprio do livro e ao movimento reduzido',()=>{
  assert.equal(sentidoFolhear(null,3),0);assert.equal(sentidoFolhear(2,3),1);assert.equal(sentidoFolhear(3,2),-1);assert.equal(sentidoFolhear(2,2),0);
