@@ -1,0 +1,31 @@
+#!/bin/bash
+# Roda no emulador: instala o APK, semeia aceite e livro de teste, roda os fluxos e grava vídeo de cada um.
+set -uo pipefail
+aqui=$(cd "$(dirname "$0")" && pwd); out="$SAIDA/telas-android"; mkdir -p "$out"; relato="$out/relato.txt"
+pkg=com.aistudio.pdfanimado.k7m2vx
+echo "início: $(date -u)" > "$relato"
+adb wait-for-device; adb shell getprop ro.build.version.release >> "$relato"
+adb install -r "$SAIDA/pdf-animado-android-x86_64.apk" >> "$relato" 2>&1 || { echo "instalação falhou" >> "$relato"; exit 1; }
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; adb shell am force-stop $pkg
+# Documentos do app (Paths.document no Android = files/). Emulador google_apis aceita adb root.
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+dados=/data/data/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
+adb shell mkdir -p $dados/pdfanimado-leitor-v1
+adb push "$aqui/consentimento-teste.json" $dados/pdfanimado-legal-consent.json >/dev/null && echo "aceite: gravado" >> "$relato"
+adb push "$aqui/contrato-teste.pdf" $dados/pdfanimado-leitor-v1/contrato-teste.pdf >/dev/null
+sha=$(sha256sum "$aqui/contrato-teste.pdf" | cut -d' ' -f1)
+printf '{"versao":1,"livros":[{"id":"%s","titulo":"Contrato de teste","arquivo":"file://%s/pdfanimado-leitor-v1/contrato-teste.pdf","capa":null,"paginas":1,"ultimaPagina":0,"abertoEm":"%s"}]}' "$sha" "$dados" "$(date -u +%FT%T.000Z)" > /tmp/biblioteca.json
+adb push /tmp/biblioteca.json $dados/pdfanimado-leitor-v1/biblioteca.json >/dev/null && echo "leitor: contrato de teste fictício na biblioteca" >> "$relato"
+adb shell chown -R $uid:$uid $dados; adb shell restorecon -R $dados
+adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
+command -v maestro >/dev/null || { curl -Ls https://get.maestro.mobile.dev | bash >/dev/null 2>&1; export PATH="$PATH:$HOME/.maestro/bin"; }
+filtro=$(cat "$aqui/fluxos-filtro" 2>/dev/null || echo .)
+echo "--- fluxos" >> "$relato"
+for f in "$aqui"/fluxos/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
+  adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
+  maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+  kill -INT $rec 2>/dev/null; sleep 3; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
+  echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
+done
+adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1
+echo "fim: $(date -u)" >> "$relato"; cat "$relato"
