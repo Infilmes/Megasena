@@ -12,7 +12,7 @@ concurrency:
 jobs:
   simulador:
     if: ${{ !contains(github.event.head_commit.message, '[so-aparelho]') }}
-    runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-15' }}
     timeout-minutes: 240
     env:
       SAIDA: ${{ github.workspace }}/_saida
@@ -28,7 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           ws="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"; scheme="$(basename "$ws" .xcworkspace)"
-          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { grep -E "error:|\*\* BUILD" "$SAIDA/build-simulador.log" | head -80; exit 1; }
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { if grep -q "Scanning for @ExpoModule classes didn't complete" "$SAIDA/build-simulador.log"; then echo "scanner do Expo falhou (rodada 51212937192); diagnóstico e nova compilação"; s="$(node -p 'require.resolve("expo-modules-macros/package.json")' | xargs dirname)/apple/ExpoModulesMacros"; file "$s"; "$s" --help 2>&1 | head -5; mv "$SAIDA/build-simulador.log" "$SAIDA/build-simulador-1.log"; xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1; else false; fi; } || { grep -E "error:|\*\* BUILD" "$SAIDA/build-simulador.log" | head -80; exit 1; }
           tail -3 "$SAIDA/build-simulador.log"
       - name: Ferramenta de toque (Maestro)
         continue-on-error: true
