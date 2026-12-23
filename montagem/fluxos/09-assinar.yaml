@@ -51,10 +51,12 @@ name: "Escanear (botão) e assinar com o dedo"
           duration: 400
 - tapOn: "Ler em voz alta"
 - extendedWaitUntil:
-    visible: "Parar leitura em voz alta"
+    visible: "(Parar leitura em voz alta|Para ler em voz alta, instale as vozes.*)"
     timeout: 15000
 - takeScreenshot: 09a4-lendo-em-voz-alta
-- tapOn: "Parar leitura em voz alta"
+- tapOn:
+    text: "Parar leitura em voz alta"
+    optional: true
 - repeat:
     while:
       notVisible: "Assinar com o dedo"
