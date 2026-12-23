@@ -206,6 +206,7 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
     onLoad={({pageCount})=>{if(documentRevision.current!==viewGeneration)return;try{const start=preview?previewStart(preview,pageCount):0;pendingStart.current=start||null;if(start)viewer.current?.goToPage(start);else acceptPage(0,pageCount)}catch(e){setStatus(String(e));setVerified(false)}}}
     onPageChange={({page:next,pageCount})=>{if(documentRevision.current!==viewGeneration)return;if(pendingStart.current!==null&&next!==pendingStart.current)return;pendingStart.current=null;acceptPage(next,pageCount)}}
     onError={error=>{if(documentRevision.current===viewGeneration){resetNarration();setVerified(false);setStatus(error.message)}}}/>{pub&&verified&&<TextoAnimadoSobre itens={textosDaPagina((pub.manifest as {pageTextAnimations?:unknown}).pageTextAnimations,count,page)} visita={viewGeneration+':'+page}/>}</PageEffectSurface>{tracos&&<PosicionarAssinatura tracos={tracos} area={areaPapel} aspecto={aspecto} pagina={lugar.pagina} lugar={lugar} onLugar={setLugar}/>}{flipDir!==0&&!reduced&&<Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.flipShade,{opacity:v(q.sombra,0)}]}/>}</Animated.View>
+   <ScrollView testID="leitor-controles" style={s.controles} contentContainerStyle={{gap:10}}>
    <View style={s.row}>{button('Anterior',()=>viewer.current?.goToPage(page-1),!verified||page===0)}{button('Próxima',()=>viewer.current?.goToPage(page+1),!verified||page+1>=count)}</View>
    {!preview&&verified&&path&&count>0&&<ReaderCheckpoint key={viewGeneration} path={path} count={count} page={page} onGo={p=>viewer.current?.goToPage(p)}/>}
    <View style={s.row}>{button(preparing?'Verificando áudio…':'Ouvir a partir desta página',()=>{if(currentTrack)void listen(currentTrack)},!currentTrack||preparing)}{button('Pausar',pauseNarration,!preparing&&!audioPages.length)}{button('Continuar narração',()=>audio.play(),preparing||!audioPages.length||audioStatus.playing)}</View>
@@ -219,6 +220,7 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
    {pub&&verified&&<NativePageAnimation key={viewGeneration+':animation:'+page} publication={pub} page={page}/>}
    {pub&&verified&&<NativePageMedia key={viewGeneration+':'+page} publication={pub} page={page}/>}
    {pub&&verified&&!seen.current.has(page)&&selectIllustration(pub,page,true)&&button('Visualizar arte pendente (revisão)',()=>void reviewArt())}
+   </ScrollView>
   </>}
   <Text accessibilityLiveRegion="polite" style={sub}>{status}</Text>
  </View>{art&&<NativeDepthOverlay asset={art} onPresented={()=>{if(art.page===page)seen.current.mark(art.page)}} onClose={()=>setArt(null)} onError={message=>{setArt(null);setStatus('3D indisponível: '+message)}}/>}{notesOpen&&verified&&path&&<ReaderNotes key={viewGeneration} path={path} count={count} page={page} onGo={p=>viewer.current?.goToPage(p)} onClose={()=>setNotesOpen(false)}/>}<StudioDrawer visible={drawerOpen} onClose={()=>setDrawerOpen(false)} onNavigate={next=>{setDrawerOpen(false);if(next!=='reader')pauseNarration();onNavigate(next)}}/>
@@ -240,8 +242,9 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
  </ScrollView></SafeAreaView></View></Modal>
  </SafeAreaView>
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{flex:1,padding:20,gap:14},title:{color:'#33d6ba',fontSize:30,fontWeight:'700'},subtitle:{color:'#c0cddd',fontSize:14},paper:{flex:1,backgroundColor:'#fffdf6',borderRadius:14,overflow:'hidden'},pdf:{flex:1},row:{flexDirection:'row',gap:12,flexWrap:'wrap',alignItems:'center'},button:{backgroundColor:'#16645e',padding:12,borderRadius:14},disabled:{opacity:0.4},buttonText:{color:'white',fontSize:15,fontWeight:'600'},
+const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{flex:1,padding:20,gap:14},title:{color:'#33d6ba',fontSize:30,fontWeight:'700'},subtitle:{color:'#c0cddd',fontSize:14},paper:{flex:1,minHeight:240,backgroundColor:'#fffdf6',borderRadius:14,overflow:'hidden'},pdf:{flex:1},row:{flexDirection:'row',gap:12,flexWrap:'wrap',alignItems:'center'},button:{backgroundColor:'#16645e',padding:12,borderRadius:14},disabled:{opacity:0.4},buttonText:{color:'white',fontSize:15,fontWeight:'600'},
  scan:{flexDirection:'row',alignItems:'center',gap:14,padding:14,borderRadius:16},scanText:{fontWeight:'700',flexShrink:1},
+ controles:{flexGrow:0,flexShrink:1,maxHeight:'40%'},
  flipShade:{position:'absolute',top:0,right:0,bottom:0,left:0,backgroundColor:'#000'},
  shelf:{flexGrow:0},shelfContent:{gap:12,paddingVertical:4},book:{width:120,borderRadius:12,padding:8,gap:4},cover:{width:104,height:140,borderRadius:8,backgroundColor:'#fffdf6'},noCover:{alignItems:'center',justifyContent:'center'},noCoverText:{color:'#16645e',fontWeight:'800',fontSize:20},bookTitle:{fontWeight:'700'},bookPage:{opacity:0.85},
  scrim:{flex:1,backgroundColor:'rgba(0,0,0,0.5)',justifyContent:'flex-end'},sheet:{maxHeight:'85%',borderTopLeftRadius:22,borderTopRightRadius:22},sheetBody:{padding:20,gap:14},sheetTitle:{fontWeight:'800'},prefLabel:{flexShrink:1,minWidth:160},

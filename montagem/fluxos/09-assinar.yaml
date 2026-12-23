@@ -36,28 +36,34 @@ name: "Escanear (botão) e assinar com o dedo"
 - scroll
 - scroll
 - takeScreenshot: 09a16-rolado
-- scrollUntilVisible:
-    element:
-      text: "PDF convencional aberto localmente."
-    direction: DOWN
+- extendedWaitUntil:
+    visible: "PDF convencional aberto localmente."
     timeout: 30000
 - takeScreenshot: 09a2-contrato-aberto
-- scrollUntilVisible:
-    element:
-      text: "Ler em voz alta"
-    direction: DOWN
-    timeout: 8000
+- repeat:
+    while:
+      notVisible: "Ler em voz alta"
+    times: 6
+    commands:
+      - swipe:
+          start: "50%, 90%"
+          end: "50%, 72%"
+          duration: 400
 - tapOn: "Ler em voz alta"
 - extendedWaitUntil:
     visible: "Parar leitura em voz alta"
     timeout: 15000
 - takeScreenshot: 09a4-lendo-em-voz-alta
 - tapOn: "Parar leitura em voz alta"
-- scrollUntilVisible:
-    element:
-      text: "Assinar com o dedo"
-    direction: DOWN
-    timeout: 8000
+- repeat:
+    while:
+      notVisible: "Assinar com o dedo"
+    times: 6
+    commands:
+      - swipe:
+          start: "50%, 90%"
+          end: "50%, 72%"
+          duration: 400
 - tapOn: "Assinar com o dedo"
 - extendedWaitUntil:
     visible: "Utilize o dedo.*"
