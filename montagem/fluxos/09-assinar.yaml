@@ -16,6 +16,12 @@ name: "Escanear (botão) e assinar com o dedo"
       id: escanear-documento
     timeout: 15000
 - takeScreenshot: 09a-leitor-escanear
+# rolar-biblioteca: o início do Leitor agora rola em telas pequenas.
+- scrollUntilVisible:
+    element:
+      text: "Biblioteca.*"
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     text: "Biblioteca.*"
 - waitForAnimationToEnd:
