@@ -16,6 +16,12 @@ def pos(n):
     if n == N: return img
     t = np.arange(160); return np.concatenate([img, np.stack([1 + t, 0 * t, 0 * t], 1)])
 m = fu.read_model(str(src))
+raw = src.read_bytes()
+for b in m.buffers:  # dados guardados depois do flatbuffer (offset/size): trazer para dentro
+    off, tam = int(getattr(b, 'offset', 0) or 0), int(getattr(b, 'size', 0) or 0)
+    if (b.data is None or not len(b.data)) and off > 1 and tam:
+        b.data = np.frombuffer(raw[off:off + tam], np.uint8); b.offset = 0; b.size = 0
+del raw
 rel = {'formas': 0, 'constantes': [], 'rope': [], 'suspeitas': []}
 for sg in m.subgraphs:
     usados = {}
