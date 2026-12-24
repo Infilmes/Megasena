@@ -22,7 +22,8 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -q voxcpm==2.0.3 soundfile librosa num2words faster-whisper speechbrain
+          python -m pip install -q voxcpm==2.0.3 soundfile librosa num2words faster-whisper speechbrain transformers pydantic huggingface_hub
+          git clone -q --depth 1 https://github.com/anurag12-webster/rapido-tts rapido-src && git -C rapido-src log -1 --format=%H
       - name: Gerar
         env: {LIMITE_MIN: '${{ vars.LIMITE_MIN || 265 }}'}
         run: python vozes/professor.py ${{ matrix.voz }} ${{ matrix.parte }} 2>&1 | tee /tmp/log.txt

@@ -9,7 +9,7 @@ T0 = time.time(); torch.set_num_threads(os.cpu_count() or 4)
 E = f'vozes/escolha/v{v}'; OUT = f'/tmp/prof/v{v}p{parte}'; os.makedirs(OUT, exist_ok=True)
 PROVA = open('vozes/frase-prova.txt', encoding='utf-8').read().strip()
 proprias = [l.strip() for l in open('vozes/frases-proprias.txt', encoding='utf-8') if l.strip()]
-wiki = [l.strip() for l in open('vozes/escolha/frases-wiki.txt', encoding='utf-8') if l.strip()]
+wiki = [l.strip() for l in open('vozes/escolha/frases-wiki.txt', encoding='utf-8') if l.strip() and not any(x in l for x in ['  ', ' .', ' ,', '...', ' e .', '()'])]
 # 10 frases próprias ficam fora do treino (avaliação do aluno)
 teste = proprias[-10:]; proprias = proprias[:-10]
 lista = proprias[parte::4] + wiki[v * 900 + parte * 225: v * 900 + (parte + 1) * 225]
@@ -32,9 +32,13 @@ def wer(a, b):
         for z in range(1, len(b) + 1): d[x, z] = min(d[x - 1, z] + 1, d[x, z - 1] + 1, d[x - 1, z - 1] + (a[x - 1] != b[z - 1]))
     return d[-1, -1] / max(1, len(a))
 
+import preparo  # teste do alinhamento logo no início (falha cedo)
+_t = preparo.preparar(f'{E}/ref.wav', ouvir(librosa.load(f'{E}/ref.wav', sr=16000)[0]), 0)
+print('autoteste preparo', _t if isinstance(_t, str) else {'palavras': _t['counts'].shape[1], 'quadros': _t['x1'].shape[1], 'contagens': _t['counts'][0].tolist()[:12]}, flush=True)
 from voxcpm import VoxCPM
 m = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, device='cpu', optimize=False); sr = m.tts_model.sample_rate
-ref = f'{E}/ref.wav'; reftxt = open(f'{E}/ref.txt', encoding='utf-8').read().strip()
+ref = f'{E}/ref.wav'; reftxt = ouvir(librosa.load(ref, sr=16000)[0])  # transcrição em grafia atual (a do MLS é antiga)
+print('referencia', reftxt, flush=True)
 meta = []; gerado = 0.0; gasto = 0.0
 for k, txt in enumerate(lista):
     if time.time() - T0 > LIMITE: break
@@ -54,5 +58,13 @@ for k, txt in enumerate(lista):
                  'ouvido': ouvido, 'segAudio': round(len(w) / sr, 2), 'segGerar': round(g, 1)})
     gerado += len(w) / sr; gasto += g
     print(k, papel, ok, round(e, 2), round(s, 3), round(len(w) / sr, 1), round(g, 1), flush=True)
-json.dump({'voz': v, 'parte': parte, 'frases': meta, 'segAudio': round(gerado, 1), 'segGerar': round(gasto, 1),
+del m; import gc; gc.collect(); desc = {}
+for fr in meta:
+    if fr['papel'] != 'treino' or not fr['aprovada']: continue
+    try: r = preparo.preparar(f"{OUT}/{fr['arquivo']}.flac", fr['texto'], 0)
+    except Exception as ex: r = 'erro'; print('erro preparo', fr['arquivo'], ex, flush=True)
+    if isinstance(r, str): desc[r] = desc.get(r, 0) + 1
+    else: torch.save(r, f"{OUT}/{fr['arquivo']}.pt")
+print('preparo', desc, flush=True)
+json.dump({'descartesPreparo': desc, 'voz': v, 'parte': parte, 'frases': meta, 'segAudio': round(gerado, 1), 'segGerar': round(gasto, 1),
            'rtf': round(gasto / max(gerado, 1e-6), 2), 'cpus': os.cpu_count()}, open(f'{OUT}/meta.json', 'w'), ensure_ascii=False, indent=1)
