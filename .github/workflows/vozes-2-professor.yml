@@ -1,0 +1,43 @@
+name: vozes-2-professor
+on:
+  push:
+    branches: [vozes-ci]
+    paths: ['vozes/pedido-professor.txt']
+permissions:
+  contents: write
+jobs:
+  prof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        voz: [0, 1, 2, 3]
+        parte: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Instalar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q voxcpm==2.0.3 soundfile librosa num2words faster-whisper speechbrain
+      - name: Gerar
+        env: {LIMITE_MIN: '${{ vars.LIMITE_MIN || 265 }}'}
+        run: python vozes/professor.py ${{ matrix.voz }} ${{ matrix.parte }} 2>&1 | tee /tmp/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prof-v${{ matrix.voz }}p${{ matrix.parte }}
+          path: /tmp/prof/v${{ matrix.voz }}p${{ matrix.parte }}
+          retention-days: 30
+      - name: Guardar resumo
+        if: always()
+        run: |
+          d=vozes/professor/v${{ matrix.voz }}p${{ matrix.parte }}; mkdir -p $d
+          cp /tmp/log.txt $d/log.txt || true; cp /tmp/prof/v${{ matrix.voz }}p${{ matrix.parte }}/meta.json $d/ || true
+          for f in /tmp/prof/v${{ matrix.voz }}p${{ matrix.parte }}/prova-*-48k.wav; do [ -f "$f" ] && ffmpeg -v error -y -i "$f" -b:a 160k $d/prova-professor.mp3; done
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vozes/professor; git commit -q -m "professor v${{ matrix.voz }}p${{ matrix.parte }} (run ${{ github.run_id }})" || true
+          for t in $(seq 1 20); do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && break; sleep $((RANDOM%20+3)); done
