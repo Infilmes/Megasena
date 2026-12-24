@@ -13,7 +13,8 @@ if nome.startswith('Qwen'):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(nome); m = AutoModelForCausalLM.from_pretrained(nome, torch_dtype=torch.bfloat16 if '4B' in nome else torch.float32).eval()
     def tr(t):
-        ids = tok.apply_chat_template([{'role': 'system', 'content': SIS}, {'role': 'user', 'content': t}], add_generation_prompt=True, enable_thinking=False, return_tensors='pt')
+        txt = tok.apply_chat_template([{'role': 'system', 'content': SIS}, {'role': 'user', 'content': t}], add_generation_prompt=True, enable_thinking=False, tokenize=False)
+        ids = tok(txt, return_tensors='pt').input_ids
         out = m.generate(ids, max_new_tokens=200, do_sample=False)
         return tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip()
 elif 'm2m100' in nome:
