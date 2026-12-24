@@ -16,6 +16,13 @@ jobs:
       - run: python ci/baixar.py modelo
       - run: python ci/qualidade_litert.py modelo saida
       - run: python ci/qualidade_vae.py saida
+      - name: Levar resultados
+        if: always()
+        run: |
+          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-ci-q-litert && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-q-litert
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: qualidade-litert, path: saida }
@@ -25,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tamanho: ['240x416', '576x1024']
+        tamanho: ['240x416', '576x1024', '720x1280']
     steps:
       - uses: actions/checkout@v5
       - name: Liberar disco e memória virtual
@@ -38,6 +45,13 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install -q numpy pillow huggingface_hub torch transformers accelerate "git+https://github.com/huggingface/diffusers.git" --extra-index-url https://download.pytorch.org/whl/cpu
       - run: HF_HOME=/mnt/hf python ci/qualidade_original.py saida ${{ matrix.tamanho }}
+      - name: Levar resultados
+        if: always()
+        run: |
+          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-ci-q-original-${{ matrix.tamanho }} && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-q-original-${{ matrix.tamanho }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
