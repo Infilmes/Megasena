@@ -1,0 +1,54 @@
+name: vozes-3-aluno
+on:
+  push:
+    branches: [vozes-ci]
+    paths: ['vozes/pedido-aluno.txt']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  aluno:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - id: p
+        run: echo "run=$(head -1 vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT; echo "lim=$(sed -n 2p vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ steps.p.outputs.run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: prof-*
+          path: /tmp/art
+      - name: Instalar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q numpy soundfile librosa num2words faster-whisper speechbrain pydantic huggingface_hub onnx onnxruntime
+          git clone -q --depth 1 https://github.com/anurag12-webster/rapido-tts rapido-src && git -C rapido-src log -1 --format=%H
+          du -sh /tmp/art; ls /tmp/art | head -20
+      - name: Treinar
+        env: {LIMITE_MIN: '${{ steps.p.outputs.lim }}'}
+        run: python vozes/aluno.py 2>&1 | tee /tmp/treino-log.txt
+      - name: Avaliar
+        run: python vozes/avaliar.py 2>&1 | tee /tmp/avaliar-log.txt
+      - name: ONNX e medida no onnxruntime
+        run: |
+          python vozes/exportar.py /tmp/aluno/aluno.pt /tmp/aluno/onnx 2>&1 | tail -8 | tee /tmp/export-log.txt
+          spk=$(python -c "import json;print(json.load(open('vozes/escolha/escolha.json'))['escolhidas'][0]['falanteRapido'])")
+          for f in 1 2 4; do python vozes/ort_frase.py /tmp/aluno/onnx $spk $f /tmp/ort-$f.wav; done | tee vozes/aluno/onnxruntime.jsonl
+          ls -l /tmp/aluno/onnx | tee vozes/aluno/tamanhos-onnx.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: aluno, path: /tmp/aluno, retention-days: 30}
+      - name: Guardar
+        if: always()
+        run: |
+          mkdir -p vozes/aluno/onnx; cp /tmp/*-log.txt vozes/aluno/ || true; cp /tmp/aluno/treino.json vozes/aluno/ || true
+          for f in texto condicao velocidade; do cp /tmp/aluno/onnx/$f.onnx vozes/aluno/onnx/ || true; done; cp /tmp/aluno/onnx/rapido.json vozes/aluno/onnx/ || true
+          (cd /tmp/aluno/onnx && sha256sum *.onnx rapido.json) > vozes/aluno/onnx/SHA256SUMS || true
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vozes/aluno; git commit -q -m "aluno (run ${{ github.run_id }})" || true
+          for t in $(seq 1 10); do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && break; sleep 9; done
