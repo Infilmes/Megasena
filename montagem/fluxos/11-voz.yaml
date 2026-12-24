@@ -1,0 +1,112 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e Narrar"
+---
+# Prova da voz offline (Rápido, 42 vozes, onnxruntime). "Lendo frase"/"Tocando frase" só aparece depois que o
+# motor gerou o áudio da frase e o tocador começou a tocar o WAV gerado no aparelho.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Leitor
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn: "Vozes"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 11a-vozes-antes
+- tapOn:
+    text: "Instalar vozes"
+    optional: true
+- extendedWaitUntil:
+    visible: "(Vozes instaladas neste aparelho.*|.*chegou diferente.*|Falta .*|.*Não foi possível.*|.*rror.*)"
+    timeout: 1800000
+- takeScreenshot: 11b-vozes-instaladas
+- assertVisible: "Vozes instaladas neste aparelho.*"
+- tapOn: "Texto para ler em voz alta"
+- inputText: "Olá. Este é um teste da voz no Android."
+- scrollUntilVisible:
+    element:
+      text: "Ler em voz alta com.*"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Ler em voz alta com.*"
+- extendedWaitUntil:
+    visible: ".*(Lendo frase|leitura terminada|ainda não|Não foi possível|initialized|rror).*"
+    timeout: 900000
+- takeScreenshot: 11c-vozes-lendo
+- assertVisible: ".*(Lendo frase|leitura terminada).*"
+- extendedWaitUntil:
+    visible: ".*leitura terminada.*"
+    timeout: 600000
+    optional: true
+- takeScreenshot: 11d-vozes-terminou
+# Leitor: Ler em voz alta na página do contrato fictício semeado na biblioteca.
+- tapOn: "Leitor"
+- waitForAnimationToEnd:
+    timeout: 4000
+- scrollUntilVisible:
+    element:
+      text: "Biblioteca.*"
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    text: "Biblioteca.*"
+- waitForAnimationToEnd:
+    timeout: 3000
+- tapOn:
+    text: "Abrir Contrato de teste.*"
+- extendedWaitUntil:
+    visible: "PDF convencional aberto localmente."
+    timeout: 30000
+- repeat:
+    while:
+      notVisible: "Ler em voz alta"
+    times: 6
+    commands:
+      - swipe:
+          start: "50%, 78%"
+          end: "50%, 60%"
+          duration: 400
+- tapOn: "Ler em voz alta"
+- extendedWaitUntil:
+    visible: ".*(Lendo frase|Leitura em voz alta.*|instale as vozes|não tem texto).*"
+    timeout: 900000
+- takeScreenshot: 11e-leitor-lendo
+- assertVisible: ".*Lendo frase.*"
+- tapOn:
+    text: "Parar leitura em voz alta"
+    optional: true
+# Narrar: narrar e ouvir um texto curto.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Narrar
+- waitForAnimationToEnd:
+    timeout: 4000
+- tapOn: "Texto para narrar"
+- inputText: "Narração de teste no Android."
+- scrollUntilVisible:
+    element:
+      text: "Narrar e ouvir"
+    direction: DOWN
+    timeout: 8000
+- tapOn: "Narrar e ouvir"
+- extendedWaitUntil:
+    visible: ".*(Tocando frase|Narração pronta|Não foi possível|ainda não|initialized|rror).*"
+    timeout: 900000
+- takeScreenshot: 11f-narrar
+- assertVisible: ".*(Tocando frase|Narração pronta).*"
+- extendedWaitUntil:
+    visible: ".*Narração pronta.*"
+    timeout: 600000
+    optional: true
+- takeScreenshot: 11g-narrar-pronta

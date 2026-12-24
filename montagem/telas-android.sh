@@ -50,5 +50,5 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   adb shell pkill -INT screenrecord 2>/dev/null; wait $rec 2>/dev/null; sleep 2; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
-adb logcat -d -s ReactNativeJS:V AndroidRuntime:E > "$out/logcat.txt" 2>&1
+adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
 echo "fim: $(date -u)" >> "$relato"; cat "$relato"

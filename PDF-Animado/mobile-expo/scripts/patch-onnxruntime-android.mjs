@@ -87,3 +87,20 @@ public class OnnxruntimePackage extends BaseReactPackage {
 `);console.log('pacote android: BaseReactPackage');
  } else console.log('pacote android: já corrigido');
 }
+
+// 7) Causa real do módulo nulo no Android (investigação de 24/12/2026): o pacote traz unimodule.json com
+//    "android". O autolinking do Expo 58 (expo-modules-autolinking, androidResolver.js) trata isso como
+//    módulo Expo e, como há build.gradle sem react-native.config.js, PULA o pacote no autolinking do React
+//    Native ("they will conflict"). Resultado: a biblioteca nativa compila (libonnxruntimejsi.so estava no APK
+//    do run 51465721389), mas OnnxruntimePackage nunca entra no PackageList (a classe nem ficou no dex).
+//    Tirar "android" do unimodule.json faz o autolinking do React Native registrar o pacote. iOS fica igual.
+{
+ const p=base+'/unimodule.json';
+ if(existsSync(p)){
+  const j=JSON.parse(readFileSync(p,'utf8'));
+  if(Array.isArray(j.platforms)&&j.platforms.includes('android')){j.platforms=j.platforms.filter(x=>x!=='android');writeFileSync(p,JSON.stringify(j,null,2)+'\n');console.log('unimodule.json: android retirado (autolinking do React Native registra o pacote)')}
+  else console.log('unimodule.json: já corrigido');
+ }
+}
+// 8) install() só pegava Exception: UnsatisfiedLinkError (Error) derrubaria o app. Pega Throwable e registra no logcat.
+trocar(base+'/android/src/main/java/ai/onnxruntime/reactnative/OnnxruntimeModule.java','      return true;\n    } catch (Exception e) {\n      return false;\n    }','      android.util.Log.i("PDFAnimadoOrt", "onnxruntime JSI instalado"); // pdfanimado\n      return true;\n    } catch (Throwable e) {\n      android.util.Log.e("PDFAnimadoOrt", "onnxruntime JSI falhou", e); // pdfanimado\n      return false;\n    }','java install Throwable');
