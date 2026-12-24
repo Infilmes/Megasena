@@ -1,0 +1,48 @@
+name: tradutores
+on:
+  push:
+    branches: [ilustrar-tradutores]
+permissions:
+  contents: write
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - run: pip install -q huggingface_hub && npm i --no-save onnxruntime-node@1.24.3 fflate@0.8.2 jpeg-js@0.4.4
+      - run: python ci/baixar_extras.py tradutor ampliador && node --experimental-strip-types ci/traduzir30.ts tradutor saida
+      - uses: actions/upload-artifact@v4
+        with: { name: trad-app, path: saida }
+  modelos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        modelo: ['Helsinki-NLP/opus-mt-ROMANCE-en', 'facebook/m2m100_418M', 'facebook/m2m100_1.2B', 'Qwen/Qwen3-0.6B', 'Qwen/Qwen3-1.7B', 'Qwen/Qwen3-4B']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q torch transformers sentencepiece sacremoses huggingface_hub --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: python ci/avaliar_tradutores.py ${{ matrix.modelo }} saida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trad-${{ strategy.job-index }}
+          path: saida
+  juntar:
+    needs: [app, modelos]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: r, merge-multiple: true }
+      - run: |
+          cd r && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && ls
+          git init -q && git checkout -q -b ilustrar-tradutores-saida && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-tradutores-saida

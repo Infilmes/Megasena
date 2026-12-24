@@ -274,9 +274,11 @@ function lerTermos(textoPt: string) {
 
 const contem = (en: string, termo: string) => { const e = ' ' + en.toLowerCase().replace(/[^a-z0-9 -]/g, ' ') + ' '; return termo.toLowerCase().replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean).every(w => new RegExp('(^|[^a-z])' + escapar(w) + '(s|es)?(?=$|[^a-z])').test(e)); };
 
+/** Sinônimos que a tradução pode usar no lugar do termo do dicionário (não reforçar à toa: "duas mãos" -> "both hands"). */
+const SINONIMOS: Record<string, string[]> = {two: ['both', 'pair'], photograph: ['photography', 'photo', 'photographer'], photorealistic: ['realistic'], realistic: ['photorealistic']};
 /** Reforço: termos do pedido que a tradução deixou de fora entram em inglês no fim. */
 export function reforcar(textoPt: string, ingles: string) {
-  const faltando = [...new Set(termosDoPedido(textoPt).map(x => x.en).filter(en => !contem(ingles, en)))];
+  const faltando = [...new Set(termosDoPedido(textoPt).map(x => x.en).filter(en => !contem(ingles, en) && !(SINONIMOS[en] ?? []).some(s => contem(ingles, s))))];
   return {texto: faltando.length ? ingles.replace(/[.\s]+$/, '') + '. ' + faltando.join(', ') : ingles, faltando};
 }
 
@@ -304,7 +306,64 @@ export async function prepararPedido(textoPt: string, tradutor: Tradutor | null)
   if (pareceIngles(t)) return {pedidoIngles: t, metodo: 'ingles', faltando: []};
   // Pedido curto todo coberto pelo dicionário: o dicionário manda (o tradutor pequeno erra palavras soltas: "farol" -> "headlamp").
   if (cobertoPeloDicionario(t)) { const termos = [...new Set(termosDoPedido(t).map(x => x.en))]; return {pedidoIngles: termos.join(', '), metodo: 'dicionario', faltando: termos}; }
-  if (tradutor) { const r = reforcar(t, await traduzir(tradutor, t)); return {pedidoIngles: r.texto, metodo: 'tradutor', faltando: r.faltando}; }
+  if (tradutor) { const r = reforcar(t, await traduzirComGlossario(tradutor, t)); return {pedidoIngles: r.texto, metodo: 'tradutor', faltando: r.faltando}; }
   const termos = [...new Set(termosDoPedido(t).map(x => x.en))];
   return {pedidoIngles: termos.length ? termos.join(', ') + '. ' + t : t, metodo: 'dicionario', faltando: termos};
+}
+
+// ---------------- glossário de fotografia, moda e aparência ----------------
+// O tradutor pequeno erra termos de fotografia e moda ("câmera grande angular" -> "large angular camera",
+// "scarpin" -> "scarpin's pants"). Antes de traduzir, cada trecho (entre vírgulas) passa pelo glossário:
+// trecho inteiro conhecido vai direto em inglês; dentro dos outros, a expressão conhecida é trocada pelo inglês
+// e o resto vai ao tradutor. Inclui grafias do jeito que as pessoas escrevem ("escarpão", "escarpim", "louro").
+// Chave sem acento e minúscula; variações separadas por "|".
+export const GLOSSARIO: [string, string][] = [
+  ['fotografia realista de fotografo profissional|foto realista de fotografo profissional|como se fosse uma fotografia realista de um fotografo|fotografia de fotografo profissional', 'realistic photograph taken by a professional photographer'],
+  ['camera grande angular|camera grande-angular|lente grande angular|lente grande-angular|grande angular|grande-angular|grandeangular', 'wide-angle lens'],
+  ['teleobjetiva|lente tele', 'telephoto lens'], ['lente macro|macro', 'macro lens'], ['olho de peixe', 'fisheye lens'],
+  ['fotografo profissional', 'professional photographer'], ['foto profissional|fotografia profissional', 'professional photograph'],
+  ['profundidade de campo rasa|fundo desfocado|desfoque de fundo|fundo borrado', 'shallow depth of field, blurred background bokeh'],
+  ['luz natural', 'natural light'], ['luz suave', 'soft light'], ['contraluz|contra luz', 'backlight'], ['hora dourada|por do sol dourado', 'golden hour light'],
+  ['luz de estudio', 'studio lighting'], ['luz de janela', 'window light'],
+  ['corpo inteiro', 'full body shot'], ['plano americano', 'medium shot'], ['close no rosto|close do rosto|close-up|close', 'close-up'], ['meio corpo', 'half body shot'],
+  ['pele com microporos visiveis|pele com microporos|microporos na pele|microporos visiveis|microporos|pele com poros visiveis|pele com poros|poros visiveis|poros da pele|pele realista|textura de pele', 'realistic skin texture with visible pores'],
+  ['sorrindo com dentes brancos estilo hollywood|dentes brancos estilo hollywood|dentes hollywoodianos|dentes de hollywood|sorriso hollywoodiano|sorriso de hollywood|dentes estilo hollywood', 'bright white Hollywood smile'],
+  ['sorrindo com dentes brancos', 'smiling with bright white teeth'],
+  ['escarpao|escarpoes|escarpim|escarpins|scarpin|scarpins|sapato de salto alto|salto alto', 'high-heel pumps'],
+  ['tenis', 'sneakers'], ['rasteirinha|rasteira', 'flat sandals'], ['sandalia de salto', 'heeled sandals'],
+  ['calca jeans', 'jeans'], ['calca', 'trousers'], ['camiseta|camisetinha', 't-shirt'], ['blusa', 'blouse'], ['saia', 'skirt'], ['terno', 'suit'],
+  ['cabelos louros|cabelo louro|cabelos loiros|cabelo loiro|loura|loira|louro|loiro', 'blonde hair'],
+  ['cabelos castanhos|cabelo castanho', 'brown hair'], ['cabelos ruivos|cabelo ruivo|ruiva|ruivo', 'red hair'], ['cabelos pretos|cabelo preto', 'black hair'],
+  ['olhos azuis', 'blue eyes'], ['olhos verdes', 'green eyes'], ['olhos castanhos', 'brown eyes'],
+  ['com as duas maos apoiadas no sofa|as duas maos apoiadas no sofa|com as maos apoiadas no sofa|maos apoiadas no sofa', 'both hands resting on the sofa'],
+  ['sofa azul', 'blue sofa'], ['sofa bege', 'beige sofa'], ['sofa claro', 'light-colored sofa'],
+];
+/** Minúsculas sem acento, com o mesmo número de caracteres do original (para trocar no lugar certo). */
+export function normalizarIgual(s: string) { return [...s].map(c => c.normalize('NFD')[0].toLowerCase()).join(''); }
+const ENTRADAS = GLOSSARIO.flatMap(([pt, en]) => pt.split('|').map(v => ({v, en}))).sort((a, b) => b.v.length - a.v.length);
+/** Troca as expressões conhecidas pelo inglês. inteiro = o trecho todo era do glossário (não precisa do tradutor). */
+export function aplicarGlossario(trecho: string) {
+  let t = trecho; const achados: string[] = [];
+  for (const {v, en} of ENTRADAS) {
+    const re = new RegExp('(^|[^a-z0-9-])(' + escapar(v) + ')(?=$|[^a-z0-9-])');
+    for (let m = re.exec(normalizarIgual(t)); m; m = re.exec(normalizarIgual(t))) {
+      const ini = m.index + m[1].length;
+      t = t.slice(0, ini) + '\u0000' + achados.length + '\u0001' + t.slice(ini + m[2].length); achados.push(en);
+    }
+  }
+  const resto = t.replace(/\u0000\d+\u0001/g, '').replace(/\b(com|de|da|do|e|na|no|numa|num|em|a|o|as|os|uma|um|estilo)\b/gi, '').replace(/[\s,.;]+/g, '');
+  return {texto: t.replace(/\u0000(\d+)\u0001/g, (_, i) => achados[+i]), inteiro: achados.length > 0 && !resto, achados};
+}
+/** Tradução por trechos (entre vírgulas), com o glossário antes do tradutor. */
+export async function traduzirComGlossario(t: Tradutor, texto: string) {
+  const saida: string[] = [];
+  for (const f of frases(texto)) {
+    const partes: string[] = [];
+    for (const trecho of f.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean)) {
+      const g = aplicarGlossario(trecho.replace(/[.;!?]+$/, ''));
+      partes.push(g.inteiro ? g.texto : (await traduzirFrase(t, g.texto)).replace(/[.;]+$/, ''));
+    }
+    saida.push(partes.join(', '));
+  }
+  return saida.join('. ');
 }
