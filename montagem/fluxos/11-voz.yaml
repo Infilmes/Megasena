@@ -35,6 +35,19 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
     direction: DOWN
     timeout: 8000
 - tapOn: "Ler em voz alta com.*"
+# Com o teclado aberto, o 1º toque só fecha o teclado (ScrollView sem keyboardShouldPersistTaps). Toca de novo se o botão não mudou.
+- waitForAnimationToEnd:
+    timeout: 2000
+- tapOn:
+    text: "Ler em voz alta com.*"
+    optional: true
+# O estado fica no alto da tela: volta ao topo para vê-lo.
+- scrollUntilVisible:
+    element:
+      text: "Vozes do aparelho.*"
+    direction: UP
+    timeout: 8000
+    optional: true
 - extendedWaitUntil:
     visible: ".*(Lendo frase|leitura terminada|ainda não|Não foi possível|initialized|rror).*"
     timeout: 900000
@@ -100,6 +113,12 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
     direction: DOWN
     timeout: 8000
 - tapOn: "Narrar e ouvir"
+- scrollUntilVisible:
+    element:
+      text: "Voltar"
+    direction: UP
+    timeout: 8000
+    optional: true
 - extendedWaitUntil:
     visible: ".*(Tocando frase|Narração pronta|Não foi possível|ainda não|initialized|rror).*"
     timeout: 900000

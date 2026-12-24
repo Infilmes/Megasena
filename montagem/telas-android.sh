@@ -43,6 +43,8 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
     s=open(p).read();n=re.sub(r'- hideKeyboard:\n(    optional: true\n)?','',s);n=re.sub(r'      - tapOn:\n          point: "50%,9[0-9]%"\n          optional: true\n','',n)
     if n!=s:open(p,'w').write(n)
 PY
+# Logcat do app gravado durante os fluxos (o Maestro enche o buffer e o "logcat -d" do fim saía vazio, run 51585209805).
+adb logcat -c 2>/dev/null; adb logcat -v time ReactNativeJS:V PDFAnimadoOrt:V onnxruntime:V AndroidRuntime:E DEBUG:V libc:F '*:S' > "$out/logcat-app.txt" 2>&1 & logpid=$!
 echo "--- fluxos" >> "$relato"
 for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
@@ -50,5 +52,5 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   adb shell pkill -INT screenrecord 2>/dev/null; wait $rec 2>/dev/null; sleep 2; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
-adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
+kill $logpid 2>/dev/null; adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
 echo "fim: $(date -u)" >> "$relato"; cat "$relato"
