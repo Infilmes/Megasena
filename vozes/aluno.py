@@ -2,6 +2,8 @@
 com a fala do professor VoxCPM2. O Rápido usa o mesmo AudioVAE do VoxCPM2, então o aluno
 aprende direto os latentes do professor (destilação por dados).
 Alinhamento palavra a palavra: CTC forçado com wav2vec2 pt (Apache-2.0), só no treino."""
+import torch as _t
+if not hasattr(_t.jit, 'script'): _t.jit.script = lambda f: f
 import glob, json, os, random, sys, time, copy
 import numpy as np, soundfile as sf, torch, torchaudio, librosa
 sys.path.insert(0, 'rapido-src')

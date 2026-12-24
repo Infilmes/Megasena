@@ -1,4 +1,6 @@
 # Exporta o Rápido (42 vozes) para ONNX em 4 partes e confere com o PyTorch.
+import torch as _t
+if not hasattr(_t.jit, 'script'): _t.jit.script = lambda f: f
 import sys, json, os, numpy as np, torch, onnxruntime as ort, soundfile as sf
 sys.path.insert(0, 'rapido-src')
 from rapido import Rapido, Config

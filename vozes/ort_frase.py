@@ -2,8 +2,9 @@
 Uso: ort_frase.py PASTA_ONNX FALANTE FIOS SAIDA.wav"""
 import json, resource, sys, time
 import numpy as np, onnxruntime as ort, soundfile as sf
-sys.path.insert(0, 'rapido-src')
-from rapido.frontend import normalize, encode, VOCAB
+import importlib.util  # só o frontend (sem torch), como no app
+_sp = importlib.util.spec_from_file_location('frontend', 'rapido-src/rapido/frontend.py'); _fe = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_fe)
+normalize, encode, VOCAB = _fe.normalize, _fe.encode, _fe.VOCAB
 D, spk, fios, saida = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 cfg = json.load(open(f'{D}/rapido.json')); stoi = {c: i for i, c in enumerate(VOCAB)}
 so = ort.SessionOptions(); so.intra_op_num_threads = fios; so.inter_op_num_threads = 1

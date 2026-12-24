@@ -1,5 +1,7 @@
 """Etapa 4: mesma frase nova em (a) gravação original do conjunto, (b) professor, (c) aluno,
 (d) Rápido atual (antes do ajuste); medidas de texto (Whisper), voz (ECAPA), tempo e memória."""
+import torch as _t
+if not hasattr(_t.jit, 'script'): _t.jit.script = lambda f: f
 import glob, json, os, re, subprocess, sys, time, unicodedata, hashlib
 import numpy as np, soundfile as sf, torch, librosa
 from num2words import num2words

@@ -1,6 +1,7 @@
 """Alinhamento palavra a palavra (CTC forçado, wav2vec2 pt Apache-2.0) e latentes do AudioVAE
 (o mesmo do VoxCPM2 e do Rápido) para o treino do aluno."""
 import sys, numpy as np, torch, librosa
+if not hasattr(torch.jit, 'script'): torch.jit.script = lambda f: f  # algumas libs trocam torch.jit
 sys.path.insert(0, 'rapido-src')
 from rapido import Rapido, Config
 from rapido.frontend import normalize, encode
