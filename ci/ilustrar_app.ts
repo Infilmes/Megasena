@@ -15,7 +15,7 @@ import {gerar, montarPedido, ajustar, codificarImagem, type Motor, type Parte} f
 import {gradePara, prepararGrade, type ArquivosRope, type Grade} from './app/zimageGrade.ts';
 import {prepararModo, FICHAS_GRANDE} from './app/zimageRemendo.ts';
 import {codificarPng, lerPng} from './app/zimageArquivos.ts';
-import {paraReferencia, rgbParaFloat, rgbParaImagem, recortarRegiao, FORCA} from './app/ilustrarReferencia.ts';
+import {paraReferencia, rgbParaFloat, rgbParaImagem, recortarRegiao, suavizarReferencia, FORCA} from './app/ilustrarReferencia.ts';
 import {ampliar} from './app/realce.ts';
 import {TokenizadorMarian, prepararPedido, type Tradutor} from './app/traducaoPt.ts';
 
@@ -99,7 +99,23 @@ async function criar(id: string, texto: string, estilo: string, proporcao: strin
   return {id, grade: g, fonte, final};
 }
 
-if (process.env.ROTEIRO === 'correcao') {
+if (process.env.ROTEIRO === 'qwen') {
+  const q = JSON.parse(readFileSync('qwen/qwen.json', 'utf8'));
+  rel.qwenLoira = q.casos[0].en;
+  await criar('31-loira-pt-qwen-9x16', q.casos[0].en, 'Realista', '9:16', 7);
+  await criar('32-loira-en-enquadramento-9x16', ingles.loiraEn, 'Realista', '9:16', 7);
+  await criar('33-mulher-curto-enquadramento-9x16', ingles.mulher, 'Realista', '9:16', 0);
+  const cafe = await criar('02-cafe-16x9', ingles.cafe, 'Realista', '16:9', 2);
+  const base = {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura)};
+  await criar('34-cafe-editar-croissant-forca90', ingles.croissant, 'Realista', '16:9', 2, {...base, forca: 0.9});
+  for (const f of [0.75, 0.85]) {
+    const g = gradePara('9:16', FICHAS_GRANDE), t0 = Date.now();
+    const lat = await codificarImagem(motor, suavizarReferencia(paraReferencia(base.img, g.largura, g.altura), g.largura, g.altura), g);
+    const r = await gerar(motor, tok, {texto: montarPedido(ingles.referencia, 'Aquarela'), passos: 4, semente: 4, partida: lat, forca: f, grade: g});
+    const id = '35-cha-referencia-suavizada-aquarela-forca' + Math.round(f * 100);
+    rel.imagens.push({id, forca: f, segundos: (Date.now() - t0) / 1000, shaFinal: guardar(id, ajustar(r.rgb, g))});
+  }
+} else if (process.env.ROTEIRO === 'correcao') {
   await criar('21-loira-pt-app-glossario-corrigido-9x16', ingles.loiraPt, 'Realista', '9:16', 7);
   const cafe = await criar('02-cafe-16x9', ingles.cafe, 'Realista', '16:9', 2);
   const base = {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura)};

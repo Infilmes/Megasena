@@ -91,6 +91,16 @@ export class TokenizadorQwen {
     return ids;
   }
 
+  /** Fichas -> texto (ignora fichas especiais que não estão no vocab.json). */
+  decodificar(ids: number[]): string {
+    if (!this.inverso) { this.inverso = new Map([...this.vocab].map(([k, v]) => [v, k])); this.byteDe = new Map(this.bytes.map((c, b) => [c, b])); }
+    const out: number[] = [];
+    for (const id of ids) { const t = this.inverso.get(id); if (t) for (const c of t) { const b = this.byteDe!.get(c); if (b !== undefined) out.push(b); } }
+    return new TextDecoder().decode(Uint8Array.from(out));
+  }
+  private inverso?: Map<number, string>;
+  private byteDe?: Map<string, number>;
+
   codificar(texto: string): number[] {
     const ids: number[] = [];
     for (const parte of dividir(texto.normalize('NFC'))) {

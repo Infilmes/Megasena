@@ -353,7 +353,13 @@ export function montarPedido(texto: string, estilo: string) {
   const t = texto.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
   const c = COMPLEMENTO_ESTILO[estilo];
-  return c ? t + '. ' + c : t;
+  // Enquadramento: o pedido curto com lente 50 mm cortou o rosto (run 51665151180) e o scarpin pedido não apareceu
+  // (saiu descalça). Pede o assunto inteiro no quadro e, se há calçado no pedido, corpo inteiro com os pés à vista.
+  const extra: string[] = [];
+  if (/\b(woman|man|girl|boy|person|people|lady|child|baby|she|he)\b/i.test(t)) extra.push('the whole head and face fully inside the frame');
+  if (/\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');
+  const fim = [c, ...extra].filter(Boolean).join(', ');
+  return fim ? t + '. ' + fim : t;
 }
 
 /** Recorte central na proporção escolhida (o motor desenha quadrado de 320 px). */

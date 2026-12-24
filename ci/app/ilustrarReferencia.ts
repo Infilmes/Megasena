@@ -60,3 +60,27 @@ export function infoResultados(n: number, idMaisNovo: string | null, agora = new
   const dia = mesmoDia ? 'Hoje' : d.toDateString() === ontem.toDateString() ? 'Ontem' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0');
   return base + ' • ' + dia + ', ' + hh;
 }
+
+/**
+ * Referência de ESTILO: tira a textura fotográfica da referência (reduz para 1/fator e volta com interpolação
+ * bilinear) e deixa só formas e cores. Com a textura, o img2img copiava a foto e o estilo pedido não aparecia
+ * (força 0,8-0,9, runs 51597140460 e 51665151180); a 0,97 a referência era ignorada (run 51670755312).
+ */
+export function suavizarReferencia(rgb: Float32Array, largura: number, altura: number, fator = 8) {
+  const w = Math.max(2, Math.round(largura / fator)), h = Math.max(2, Math.round(altura / fator)), p = new Float32Array(w * h * 3), out = new Float32Array(rgb.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const y0 = Math.floor(y * altura / h), y1 = Math.max(y0 + 1, Math.floor((y + 1) * altura / h)), x0 = Math.floor(x * largura / w), x1 = Math.max(x0 + 1, Math.floor((x + 1) * largura / w));
+    for (let c = 0; c < 3; c++) { let soma = 0; for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) soma += rgb[(yy * largura + xx) * 3 + c]; p[(y * w + x) * 3 + c] = soma / ((y1 - y0) * (x1 - x0)); }
+  }
+  for (let y = 0; y < altura; y++) {
+    const fy = Math.min(h - 1, Math.max(0, (y + 0.5) * h / altura - 0.5)), a = Math.floor(fy), b = Math.min(h - 1, a + 1), ty = fy - a;
+    for (let x = 0; x < largura; x++) {
+      const fx = Math.min(w - 1, Math.max(0, (x + 0.5) * w / largura - 0.5)), e = Math.floor(fx), d = Math.min(w - 1, e + 1), tx = fx - e;
+      for (let c = 0; c < 3; c++) {
+        const v = (1 - ty) * ((1 - tx) * p[(a * w + e) * 3 + c] + tx * p[(a * w + d) * 3 + c]) + ty * ((1 - tx) * p[(b * w + e) * 3 + c] + tx * p[(b * w + d) * 3 + c]);
+        out[(y * largura + x) * 3 + c] = v;
+      }
+    }
+  }
+  return out;
+}

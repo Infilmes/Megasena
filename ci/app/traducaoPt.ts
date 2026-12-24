@@ -300,12 +300,21 @@ export type PedidoPreparado = {pedidoIngles: string; metodo: 'tradutor' | 'dicio
  * Pedido da pessoa (em português) -> descrição em inglês para o motor de imagens.
  * Com o tradutor instalado: tradução + reforço do dicionário. Sem ele: o texto original + os termos do dicionário em inglês.
  */
-export async function prepararPedido(textoPt: string, tradutor: Tradutor | null): Promise<PedidoPreparado> {
+/** Intérprete maior (Qwen3 1.7B, qwenTradutor.ts): recebe o pedido em português e devolve a descrição em inglês. */
+export type Interprete = (textoPt: string) => Promise<string>;
+export async function prepararPedido(textoPt: string, tradutor: Tradutor | null, interprete?: Interprete | null): Promise<PedidoPreparado> {
   const t = textoPt.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
   if (pareceIngles(t)) return {pedidoIngles: t, metodo: 'ingles', faltando: []};
   // Pedido curto todo coberto pelo dicionário: o dicionário manda (o tradutor pequeno erra palavras soltas: "farol" -> "headlamp").
   if (cobertoPeloDicionario(t)) { const termos = [...new Set(termosDoPedido(t).map(x => x.en))]; return {pedidoIngles: termos.join(', '), metodo: 'dicionario', faltando: termos}; }
+  if (interprete) {
+    // Glossário como reforço: os termos de foto/moda que o intérprete deixou de fora entram no fim.
+    let en = (await interprete(t)).replace(/\s+/g, ' ').trim();
+    const g = t.split(/\s*,\s*/).flatMap(x => aplicarGlossario(x).achados), faltou = [...new Set(g)].filter(x => !en.toLowerCase().includes(x.toLowerCase()));
+    if (faltou.length) en = en.replace(/[.\s]+$/, '') + ', ' + faltou.join(', ');
+    const r = reforcar(t, en); return {pedidoIngles: r.texto, metodo: 'tradutor', faltando: [...faltou, ...r.faltando]};
+  }
   if (tradutor) { const r = reforcar(t, await traduzirComGlossario(tradutor, t)); return {pedidoIngles: r.texto, metodo: 'tradutor', faltando: r.faltando}; }
   const termos = [...new Set(termosDoPedido(t).map(x => x.en))];
   return {pedidoIngles: termos.length ? termos.join(', ') + '. ' + t : t, metodo: 'dicionario', faltando: termos};
