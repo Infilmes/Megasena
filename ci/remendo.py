@@ -20,7 +20,9 @@ def achar(raw, N):
     m = tflite.Model.GetRootAsModel(raw, 0)
     ed, rope = {}, []
     def buf_ext(bi):
-        b = m.Buffers(bi); o6, o8 = b._tab.Offset(6), b._tab.Offset(8)
+        b = m.Buffers(bi); o4, o6, o8 = b._tab.Offset(4), b._tab.Offset(6), b._tab.Offset(8)
+        if o4 and b._tab.VectorLen(o4):  # dados dentro do flatbuffer
+            return b._tab.Vector(o4), b._tab.VectorLen(o4), None, None
         if not o6: return None
         off = struct.unpack_from('<Q', raw, b._tab.Pos + o6)[0]; tam = struct.unpack_from('<Q', raw, b._tab.Pos + o8)[0] if o8 else 0
         return off, tam, b._tab.Pos + o6, (b._tab.Pos + o8) if o8 else None
@@ -45,7 +47,7 @@ def achar(raw, N):
                 for k, x in enumerate(v):
                     if int(x) in MAPA: ed[off + 4 * k] = (int(x), MAPA[int(x)])
                 vistos.add(t.Buffer())
-            elif t.Type() == 0 and tam in (400 * 256, 560 * 256):
+            elif t.Type() == 0 and tam in (400 * 256, 560 * 256) and pos_off is not None:
                 n = tam // 256; v = np.frombuffer(raw, np.float32, n * 64, off).reshape(n, 64)
                 tipo = 'sin' if np.abs(np.sin(A20[n]) - v).max() < 1e-5 else 'cos' if np.abs(np.cos(A20[n]) - v).max() < 1e-5 else None
                 if tipo: rope.append({'tipo': tipo, 'n': n, 'campoOffset': pos_off, 'campoSize': pos_tam, 'offsetOriginal': off, 'sizeOriginal': tam}); vistos.add(t.Buffer())
