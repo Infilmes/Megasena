@@ -99,7 +99,13 @@ async function criar(id: string, texto: string, estilo: string, proporcao: strin
   return {id, grade: g, fonte, final};
 }
 
-if (process.env.ROTEIRO === 'realismo') {
+if (process.env.ROTEIRO === 'correcao') {
+  await criar('21-loira-pt-app-glossario-corrigido-9x16', ingles.loiraPt, 'Realista', '9:16', 7);
+  const cafe = await criar('02-cafe-16x9', ingles.cafe, 'Realista', '16:9', 2);
+  const base = {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura)};
+  await criar('22-cafe-editar-vermelha-forca-padrao', ingles.editar, 'Realista', '16:9', 2, {...base, forca: FORCA.editar});
+  await criar('23-cha-referencia-aquarela-forca97', ingles.referencia, 'Aquarela', '9:16', 4, {...base, forca: 0.97});
+} else if (process.env.ROTEIRO === 'realismo') {
   // Realismo pelo caminho do app: pedido da proprietária em português (tradutor do app + glossário) x inglês direto,
   // pedido curto com o complemento fotográfico novo do estilo Realista; e Editar/Referência com forças maiores.
   await criar('11-loira-pt-app-9x16', ingles.loiraPt, 'Realista', '9:16', 7);

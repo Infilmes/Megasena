@@ -361,7 +361,11 @@ export async function traduzirComGlossario(t: Tradutor, texto: string) {
     const partes: string[] = [];
     for (const trecho of f.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean)) {
       const g = aplicarGlossario(trecho.replace(/[.;!?]+$/, ''));
-      partes.push(g.inteiro ? g.texto : (await traduzirFrase(t, g.texto)).replace(/[.;]+$/, ''));
+      let en = g.inteiro ? g.texto : (await traduzirFrase(t, g.texto)).replace(/[.;]+$/, '');
+      // O tradutor às vezes some com um termo já trocado ("trousers" sumiu no run 51665151180): devolve o que faltou.
+      const faltou = g.achados.filter(x => !en.toLowerCase().includes(x.toLowerCase()));
+      if (faltou.length) en += ', ' + faltou.join(', ');
+      partes.push(en);
     }
     saida.push(partes.join(', '));
   }

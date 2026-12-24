@@ -45,7 +45,8 @@ export function recortarBytes(rgb: Uint8Array, lado: number, proporcao: string) 
 }
 
 /** Força do img2img: quanto da imagem de partida é refeito (0 = nada, 1 = do zero). Valores escolhidos no teste público. */
-export const FORCA = {referencia: 0.8, editar: 0.6, variar: 0.8};
+/** Editar 0,9: a 0,6-0,8 a cor da xícara não mudava; a 0,9 mudou mantendo a cena (run 51665151180). */
+export const FORCA = {referencia: 0.8, editar: 0.9, variar: 0.8};
 
 /** "4 imagens • Hoje, 21:37" a partir do id (data ISO com ':' e '.' trocados por '-'). */
 export function infoResultados(n: number, idMaisNovo: string | null, agora = new Date()) {
