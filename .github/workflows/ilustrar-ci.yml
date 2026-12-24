@@ -5,30 +5,33 @@ on:
 permissions:
   contents: write
 jobs:
-  grade:
+  app:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: free -g; nproc; df -h .
-      - run: pip install -q ai-edge-litert numpy pillow "tokenizers<1" huggingface_hub tflite
-      - name: Baixar e conferir as 24 partes
-        run: python ci/baixar.py modelo
-      - name: Sonda das tabelas de posição (RoPE)
-        run: python ci/sonda_rope.py modelo saida 2>&1 | tee saida-sonda.txt
-      - name: Gerar 9:16 e 16:9 com a grade reescrita
-        continue-on-error: true
-        run: python ci/gerar_grade.py modelo saida 2>&1 | tee saida/grade.txt
+      - uses: actions/setup-node@v5
+        with: { node-version: '22' }
+      - name: Ambientes
+        run: |
+          free -g; nproc; df -h .
+          pip install -q numpy huggingface_hub
+          python -m venv /tmp/tf && /tmp/tf/bin/pip install -q tensorflow-cpu==2.17.1
+          npm i --no-save fflate@0.8.2 jpeg-js@0.4.4 onnxruntime-node@1.24.3 || npm i --no-save fflate@0.8.2 jpeg-js@0.4.4 onnxruntime-node
+      - name: Baixar e conferir as 24 partes, o tradutor e o ampliador
+        run: python ci/baixar.py modelo && python ci/baixar_extras.py tradutor ampliador
+      - name: Ilustrar com o código do app (9:16, 16:9, Variar, Editar, Referência, Aprimorar)
+        run: node --experimental-strip-types ci/ilustrar_app.ts modelo tradutor ampliador/esrgan.tflite saida /tmp/tf/bin/python 2>&1 | tee saida-log.txt; exit ${PIPESTATUS[0]}
       - name: Levar resultados
         if: always()
         run: |
-          mkdir -p saida && cp saida-sonda.txt saida/ || true
-          cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
-          git init -q && git checkout -q -b ilustrar-ci-saida && git add .
+          mkdir -p saida && cp saida-log.txt saida/log.txt || true
+          cd saida && echo "run ${GITHUB_RUN_ID} tentativa ${GITHUB_RUN_ATTEMPT} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-ci-app-saida && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-saida
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-app-saida
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: grade, path: saida }
+        with: { name: ilustrar-app, path: saida }
