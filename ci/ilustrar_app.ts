@@ -13,6 +13,7 @@ import * as ort from 'onnxruntime-node';
 import {TokenizadorQwen} from './app/zimageTokenizer.ts';
 import {gerar, montarPedido, ajustar, codificarImagem, type Motor, type Parte} from './app/zimagePipeline.ts';
 import {gradePara, prepararGrade, type ArquivosRope, type Grade} from './app/zimageGrade.ts';
+import {prepararModo, FICHAS_GRANDE} from './app/zimageRemendo.ts';
 import {codificarPng, lerPng} from './app/zimageArquivos.ts';
 import {paraReferencia, rgbParaFloat, rgbParaImagem, recortarRegiao, FORCA} from './app/ilustrarReferencia.ts';
 import {ampliar} from './app/realce.ts';
@@ -56,7 +57,7 @@ const motor: Motor = {
     closeSync(fd);
     return {linhas: lin, escalas: e};
   },
-  async prepararGrade(c) { await prepararGrade(io, c); },
+  async prepararGrade(c, f) { await prepararModo(io, f, c); if (f === 400) await prepararGrade(io, c); },
 };
 const tok = new TokenizadorQwen(readFileSync(join(pasta, 'vocab.json'), 'utf8'), readFileSync(join(pasta, 'merges.txt'), 'utf8'));
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
@@ -71,7 +72,8 @@ const tr: Tradutor = {ort: ort as any, codificador: cod as any, decodificador: d
 const textos = {
   farol: 'um farol azul no litoral ao entardecer',
   cafe: 'uma xícara de café sobre uma mesa de madeira',
-  editar: 'uma xícara de café vermelha sobre uma mesa de madeira',
+  editar: 'uma xícara vermelha com café sobre uma mesa de madeira',
+  mulher: 'uma mulher de vestido verde segurando uma xícara de café numa sala de estar clara com um sofá bege, janelas grandes',
   referencia: 'uma xícara de chá sobre uma mesa de madeira',
 };
 const ingles: Record<string, string> = {};
@@ -82,8 +84,8 @@ type Img = {id: string; grade: Grade; fonte: {largura: number; altura: number; r
 const guardar = (id: string, x: {largura: number; altura: number; rgb: Uint8Array}) => { const png = codificarPng(x.largura, x.altura, x.rgb); writeFileSync(join(saida, id + '.png'), png); return sha(png); };
 
 // Igual a IlustrarTela.criar: grade da proporção, partida (quando há) no tamanho da grade, gerar, ajustar.
-async function criar(id: string, texto: string, estilo: string, proporcao: string, semente: number, partida?: {img: ReturnType<typeof rgbParaImagem>; forca: number}): Promise<Img> {
-  const g = gradePara(proporcao), t0 = Date.now();
+async function criar(id: string, texto: string, estilo: string, proporcao: string, semente: number, partida?: {img: ReturnType<typeof rgbParaImagem>; forca: number}, fichas = FICHAS_GRANDE): Promise<Img> {
+  const g = gradePara(proporcao, fichas), t0 = Date.now();
   const lat = partida ? await codificarImagem(motor, paraReferencia(partida.img, g.largura, g.altura), g) : undefined;
   const r = await gerar(motor, tok, {texto: montarPedido(texto, estilo), passos: 4, semente, partida: lat, forca: partida?.forca, grade: g}, e => { if (e.fase !== 'passo' || e.parte === 'cond') console.log(id, e.fase, e.parte, e.passo ?? ''); });
   const fonte = ajustar(r.rgb, {...g, final: {largura: g.largura, altura: g.altura, x: 0, y: 0}}), final = ajustar(r.rgb, g);
@@ -98,8 +100,8 @@ const farol = await criar('01-farol-9x16', ingles.farol, 'Realista', '9:16', 1);
 const cafe = await criar('02-cafe-16x9', ingles.cafe, 'Realista', '16:9', 2);
 // Variar: mesma descrição e proporção, outra semente, partindo da imagem (FORCA.variar)
 await criar('03-farol-9x16-variar', ingles.farol, 'Realista', '9:16', 3, {img: rgbParaImagem(farol.fonte.rgb, farol.fonte.largura, farol.fonte.altura), forca: FORCA.variar});
-// Editar: texto novo, partindo da própria imagem (FORCA.editar)
-await criar('04-cafe-16x9-editar-vermelha', ingles.editar, 'Realista', '16:9', 2, {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura), forca: FORCA.editar});
+// Editar: texto novo, partindo da própria imagem (FORCA.editar e um valor mais forte, para comparar)
+for (const f of [FORCA.editar, 0.7, 0.8]) await criar('04-cafe-16x9-editar-vermelha-forca' + Math.round(f * 100), ingles.editar, 'Realista', '16:9', 2, {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura), forca: f});
 // Imagem de referência (a foto 16:9 do café) para um pedido novo em 9:16 e outro estilo (FORCA.referencia)
 await criar('05-cha-9x16-com-referencia-aquarela', ingles.referencia, 'Aquarela', '9:16', 4, {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura), forca: FORCA.referencia});
 // Aprimorar (igual IlustrarTela.aprimorar): Real-ESRGAN x4 na imagem inteira da grade e o mesmo ajuste final x4
@@ -111,10 +113,13 @@ await criar('05-cha-9x16-com-referencia-aquarela', ingles.referencia, 'Aquarela'
   rel.aprimorar = {de: '01-farol-9x16', px: [c.largura, c.altura], segundos: (Date.now() - t0) / 1000, sha: guardar('06-farol-9x16-aprimorar-x4', c)};
   console.log(rel.aprimorar);
 }
+// Mesmo pedido do teste de qualidade, em português pelo tradutor do app; e o modo rápido (400 fichas) depois do nítido
+await criar('07-mulher-vestido-verde-9x16', ingles.mulher, 'Realista', '9:16', 0);
+await criar('08-farol-9x16-modo-rapido', ingles.farol, 'Realista', '9:16', 1, undefined, 400);
 // Volta das tabelas ao original exato: o SHA-256 das 7 partes tem de conferir com o manifesto
-await prepararGrade(io, 20);
+await prepararModo(io, 400, 20); await prepararGrade(io, 20);
 const man = JSON.parse(readFileSync('ci/manifesto.json', 'utf8'));
-rel.restauradoIgualAoBaixado = Object.fromEntries(['x0', 's0', 's1', 's2', 's3', 's4', 's5'].map(p => [p, sha(readFileSync(join(pasta, p + '.tflite'))) === man.arquivos.find((a: any) => a.nome === p + '.tflite').sha256]));
+rel.restauradoIgualAoBaixado = Object.fromEntries(['cond', 'x0', 's0', 's1', 's2', 's3', 's4', 's5', 'final'].map(p => [p, sha(readFileSync(join(pasta, p + '.tflite')).subarray(0, man.arquivos.find((a: any) => a.nome === p + '.tflite').bytes)) === man.arquivos.find((a: any) => a.nome === p + '.tflite').sha256]));
 rel.memoria = await pedir({op: 'pico'});
 writeFileSync(join(saida, 'relatorio.json'), JSON.stringify(rel, null, 1));
 console.log(rel.restauradoIgualAoBaixado, rel.memoria);

@@ -18,38 +18,40 @@ export const ROPE_ZIMAGE: Record<string, {deslocamento: number; n: number}> = {
 };
 export const bytesTabela = (n: number) => n * LARGURA_ROPE * 4;
 
-export type Grade = {proporcao: string; colunas: number; linhas: number; largura: number; altura: number; final: {largura: number; altura: number; x: number; y: number}};
+export type Grade = {proporcao: string; fichas: number; colunas: number; linhas: number; largura: number; altura: number; final: {largura: number; altura: number; x: number; y: number}};
+/** Modo nítido: o mesmo motor remontado para 2304 fichas (9:16 = 576 x 1024), ver zimageRemendo.ts. */
+export const FICHAS_NITIDO = 2304;
 
 /** Grade de no máximo 400 fichas mais perto da proporção pedida (mais fichas no empate) e o ajuste final exato. */
-export function gradePara(proporcao: string): Grade {
+export function gradePara(proporcao: string, fichas = FICHAS): Grade {
   const [a, b] = proporcao.split(':').map(Number);
   if (!(a > 0 && b > 0)) throw Error('Proporção inválida.');
   const alvo = a / b;
-  let melhor = {c: 20, erro: Infinity, fichas: 0};
-  for (let c = 8; c <= 50; c++) {
-    const l = Math.floor(FICHAS / c); if (l < 8) continue;
-    const erro = Math.abs(Math.log(c / l / alvo)), fichas = c * l;
-    if (erro < melhor.erro - 1e-9 || (Math.abs(erro - melhor.erro) <= 1e-9 && fichas > melhor.fichas)) melhor = {c, erro, fichas};
+  let melhor = {c: 20, erro: Infinity, usadas: 0};
+  for (let c = 8; c <= Math.floor(fichas / 8); c++) {
+    const l = Math.floor(fichas / c); if (l < 8) continue;
+    const erro = Math.abs(Math.log(c / l / alvo)), usadas = c * l;
+    if (erro < melhor.erro - 1e-9 || (Math.abs(erro - melhor.erro) <= 1e-9 && usadas > melhor.usadas)) melhor = {c, erro, usadas};
   }
-  const colunas = melhor.c, linhas = Math.floor(FICHAS / colunas), largura = colunas * PX, altura = linhas * PX;
+  const colunas = melhor.c, linhas = Math.floor(fichas / colunas), largura = colunas * PX, altura = linhas * PX;
   let fw = largura, fh = altura;
   if (largura / altura > alvo) fw = Math.round(altura * alvo); else fh = Math.round(largura / alvo);
-  return {proporcao, colunas, linhas, largura, altura, final: {largura: fw, altura: fh, x: Math.floor((largura - fw) / 2), y: Math.floor((altura - fh) / 2)}};
+  return {proporcao, fichas, colunas, linhas, largura, altura, final: {largura: fw, altura: fh, x: Math.floor((largura - fw) / 2), y: Math.floor((altura - fh) / 2)}};
 }
 
 /** Posições (t, h, w) das fichas: imagem primeiro (linha a linha), depois texto, como no arquivo. */
-export function posicoes(n: number, colunas: number) {
+export function posicoes(n: number, colunas: number, fichas = FICHAS) {
   const p = new Int32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    if (i < FICHAS) { p[i * 3] = T_IMAGEM; p[i * 3 + 1] = Math.floor(i / colunas); p[i * 3 + 2] = i % colunas; }
-    else p[i * 3] = T_TEXTO + (i - FICHAS);
+    if (i < fichas) { p[i * 3] = T_IMAGEM; p[i * 3 + 1] = Math.floor(i / colunas); p[i * 3 + 2] = i % colunas; }
+    else p[i * 3] = T_TEXTO + (i - fichas);
   }
   return p;
 }
 
 /** Tabelas seno e cosseno [n x 64] float32, com a mesma conta do Z-Image (ângulo em double, arredondado para float32). */
-export function tabelas(n: number, colunas: number) {
-  const pos = posicoes(n, colunas), sen = new Float32Array(n * LARGURA_ROPE), cos = new Float32Array(n * LARGURA_ROPE);
+export function tabelas(n: number, colunas: number, fichas = FICHAS) {
+  const pos = posicoes(n, colunas, fichas), sen = new Float32Array(n * LARGURA_ROPE), cos = new Float32Array(n * LARGURA_ROPE);
   const freq: number[] = [], eixo: number[] = [];
   EIXOS.forEach((d, e) => { for (let j = 0; j < d / 2; j++) { freq.push(1 / Math.pow(THETA, (2 * j) / d)); eixo.push(e); } });
   for (let i = 0; i < n; i++) for (let k = 0; k < LARGURA_ROPE; k++) {
@@ -60,19 +62,19 @@ export function tabelas(n: number, colunas: number) {
 }
 
 /** Bytes (little-endian) das duas tabelas seguidas, como ficam no arquivo. */
-export function bytesTabelas(n: number, colunas: number) {
-  const {sen, cos} = tabelas(n, colunas), out = new Uint8Array(2 * bytesTabela(n)), v = new DataView(out.buffer);
+export function bytesTabelas(n: number, colunas: number, fichas = FICHAS) {
+  const {sen, cos} = tabelas(n, colunas, fichas), out = new Uint8Array(2 * bytesTabela(n)), v = new DataView(out.buffer);
   sen.forEach((x, i) => v.setFloat32(i * 4, x, true));
   cos.forEach((x, i) => v.setFloat32(bytesTabela(n) + i * 4, x, true));
   return out;
 }
 
 /** Qual grade (colunas) está gravada nestes bytes, entre as candidatas; null se nenhuma confere. */
-export function detectarColunas(bytes: Uint8Array, n: number, candidatas: number[]) {
+export function detectarColunas(bytes: Uint8Array, n: number, candidatas: number[], fichas = FICHAS) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), total = 2 * n * LARGURA_ROPE;
   if (bytes.byteLength !== total * 4) throw Error('Tabela de posição com tamanho errado.');
   for (const c of candidatas) {
-    const {sen, cos} = tabelas(n, c);
+    const {sen, cos} = tabelas(n, c, fichas);
     let ok = true;
     for (let i = 0; i < total && ok; i += 3) {
       const e = i < n * LARGURA_ROPE ? sen[i] : cos[i - n * LARGURA_ROPE];

@@ -25,8 +25,9 @@ export interface Motor {
   carregar(nome: string): Promise<Parte>;
   /** Linhas int8 [ids.length x 2560] e escalas float32 de embed_i8.bin / embed_scale.bin. */
   lerPalavras(ids: number[]): Promise<{linhas: Int8Array; escalas: Float32Array}>;
-  /** Grava em x0 e s0..s5 as posições da grade (zimageGrade.prepararGrade). Sem isto, só o quadrado de 20 colunas. */
-  prepararGrade?(colunas: number): Promise<void>;
+  /** Deixa as partes com o número de fichas (400 ou 2304, zimageRemendo) e as posições da grade (zimageGrade).
+   *  Sem isto, só o quadrado de 20 colunas. */
+  prepararGrade?(colunas: number, fichas: number): Promise<void>;
 }
 export type Etapa = {fase: 'texto' | 'passo' | 'decodificar' | 'pronto'; parte: string; feito: number; total: number; passo?: number; passos?: number};
 
@@ -149,13 +150,13 @@ export async function lerTexto(motor: Motor, tok: TokenizadorQwen, texto: string
 
 export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, avisar: (e: Etapa) => void = () => {}, cancelado: () => boolean = () => false): Promise<Resultado> {
   const t0 = Date.now(), passos = Math.max(1, Math.min(12, Math.round(pedido.passos ?? 4))), g = pedido.grade ?? gradePara('1:1');
-  if (motor.prepararGrade) await motor.prepararGrade(g.colunas);
-  else if (g.colunas !== LADO) throw Error('Este motor só desenha quadrado.');
+  if (motor.prepararGrade) await motor.prepararGrade(g.colunas, g.fichas);
+  else if (g.colunas !== LADO || g.fichas !== FICHAS) throw Error('Este motor só desenha quadrado.');
   const forca = pedido.partida ? Math.max(0.05, Math.min(1, pedido.forca ?? 0.6)) : 1;
   const parar = () => { if (cancelado()) throw Error('Geração cancelada.'); };
   const lido = await lerTexto(motor, tok, pedido.texto, avisar);
   parar();
-  const n = LADO * LADO * CANAIS_LATENTES;
+  const n = g.fichas * CANAIS_LATENTES;
   const eps = pedido.ruidoInicial ?? ruido(pedido.semente ?? 0, n);
   if (eps.length !== n) throw Error('Ruído inicial com tamanho errado.');
   const l = niveis(passos, 1);
@@ -169,7 +170,7 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
     const agora = corte[p], depois = corte[p + 1];
     parar();
     avisar({fase: 'passo', parte: 'cond', feito: 6 + p * 9, total, passo: p + 1, passos});
-    const [oculto0, ajustes, ultimo] = await usar(motor, 'cond', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: imagem}, {forma: [1], dados: Float32Array.of(1 - agora)}]);
+    const [oculto0, ajustes, ultimo] = await usar(motor, 'cond', [{forma: [1, g.fichas, CANAIS_LATENTES], dados: imagem}, {forma: [1], dados: Float32Array.of(1 - agora)}]);
     avisar({fase: 'passo', parte: 'x0', feito: 7 + p * 9, total, passo: p + 1, passos});
     const x0 = (await usar(motor, 'x0', [oculto0, fatias(ajustes.dados, ajustes.forma, 0, 8)]))[0];
     let oculto: {forma: number[]; dados: Float32Array} = juntar(x0, lido.texto);
@@ -194,10 +195,10 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
 const espelhar = (i: number, n: number) => { if (n === 1) return 0; const p = 2 * (n - 1); const k = ((i % p) + p) % p; return k < n ? k : p - k; };
 
 /** Começos das janelas de 20 fichas ao longo de um eixo de n fichas (n <= 20: uma janela centrada, bordas espelhadas). */
-export function janelas(n: number) {
-  if (n <= LADO) return [-Math.floor((LADO - n) / 2)];
-  const k = Math.ceil((n - LADO) / 12) + 1;
-  return Array.from({length: k}, (_, i) => Math.round(i * (n - LADO) / (k - 1)));
+export function janelas(n: number, lado = LADO, passo = 12) {
+  if (n <= lado) return [-Math.floor((lado - n) / 2)];
+  const k = Math.ceil((n - lado) / passo) + 1;
+  return Array.from({length: k}, (_, i) => Math.round(i * (n - lado) / (k - 1)));
 }
 /** Peso de cada janela em cada ponto do eixo: 1 no miolo, rampa linear onde duas janelas se sobrepõem (somam 1). */
 export function pesosEixo(n: number, inicios: number[]) {
@@ -211,6 +212,8 @@ export function pesosEixo(n: number, inicios: number[]) {
       pesos[i][p] = w;
     }
   });
+  // Com 3 janelas sobrepostas as rampas não somam 1 sozinhas: normaliza para a soma ser exatamente 1.
+  for (let p = 0; p < P; p++) { let t = 0; for (const w of pesos) t += w[p]; if (t > 0) for (const w of pesos) w[p] /= t; }
   return pesos;
 }
 
@@ -220,7 +223,7 @@ export function pesosEixo(n: number, inicios: number[]) {
  * janelas se juntam com rampas nas sobreposições. A linha extra incompleta da grade fica de fora.
  */
 export async function decodificarGrade(motor: Motor, lat: Float32Array, g: Grade) {
-  if (lat.length !== FICHAS * CANAIS_LATENTES) throw Error('Latente com tamanho errado.');
+  if (lat.length !== g.fichas * CANAIS_LATENTES) throw Error('Latente com tamanho errado.');
   const jy = janelas(g.linhas), jx = janelas(g.colunas), py = pesosEixo(g.linhas, jy), px = pesosEixo(g.colunas, jx);
   const W = g.largura, H = g.altura, out = new Float32Array(W * H * 3), janela = new Float32Array(LADO * LADO * CANAIS_LATENTES);
   for (let a = 0; a < jy.length; a++) for (let b = 0; b < jx.length; b++) {
@@ -257,7 +260,7 @@ export const LADO_ENC = 576, BLOCOS_ENC = 36, DESLOCAMENTO_ENC = 128;
 
 /** Deslocamento (px, múltiplo de 16) da imagem da grade dentro da tela de 576 do "enc", contando a linha extra. */
 export function deslocamentoEnc(g: Grade) {
-  const linhasTotal = Math.ceil(FICHAS / g.colunas);
+  const linhasTotal = Math.ceil(g.fichas / g.colunas);
   return {x: PX * Math.floor((BLOCOS_ENC - g.colunas) / 2), y: PX * Math.floor((BLOCOS_ENC - linhasTotal) / 2)};
 }
 
@@ -287,10 +290,36 @@ export function recortarLatente(lat: Float32Array, d: number | {x: number; y: nu
 /** Imagem da grade (largura x altura da grade, RGB 0..1) -> latente [400 x 64] pelo codificador "enc" (entrada principal
  *  de 576 px, que o react-native-fast-tflite consegue rodar). Usado por Editar, Variar e Imagem de referência. */
 export async function codificarImagem(motor: Motor, rgb: Float32Array, g: Grade = gradePara('1:1')) {
+  if (g.fichas !== FICHAS || g.colunas > BLOCOS_ENC || Math.ceil(g.fichas / g.colunas) > BLOCOS_ENC) return codificarPorJanelas(motor, rgb, g);
   const d = deslocamentoEnc(g);
   const tela = telaParaCodificar(rgb, d, g.largura, g.altura);
   const lat = (await usar(motor, 'enc', [{forma: [1, LADO_ENC, LADO_ENC, 3], dados: tela}]))[0];
   return recortarLatente(lat.dados, d, g.colunas);
+}
+
+/** Grade maior que a tela de 576 do "enc" (modo nítido): codifica por janelas de 36 x 36 fichas e cada ficha vem
+ *  da janela em que ela fica mais longe da borda. */
+export async function codificarPorJanelas(motor: Motor, rgb: Float32Array, g: Grade) {
+  if (rgb.length !== g.largura * g.altura * 3) throw Error('A imagem precisa ter ' + g.largura + ' x ' + g.altura + ' pontos.');
+  const R = Math.ceil(g.fichas / g.colunas), C = g.colunas, out = new Float32Array(g.fichas * CANAIS_LATENTES), melhor = new Float32Array(g.fichas).fill(-1);
+  const tela = new Float32Array(LADO_ENC * LADO_ENC * 3);
+  for (const oy of janelas(R, BLOCOS_ENC, 20)) for (const ox of janelas(C, BLOCOS_ENC, 20)) {
+    for (let y = 0; y < LADO_ENC; y++) {
+      const sy = espelhar(oy * PX + y, g.altura);
+      for (let x = 0; x < LADO_ENC; x++) {
+        const sx = espelhar(ox * PX + x, g.largura), o = (y * LADO_ENC + x) * 3, i = (sy * g.largura + sx) * 3;
+        tela[o] = rgb[i]; tela[o + 1] = rgb[i + 1]; tela[o + 2] = rgb[i + 2];
+      }
+    }
+    const lat = (await usar(motor, 'enc', [{forma: [1, LADO_ENC, LADO_ENC, 3], dados: tela}]))[0].dados;
+    for (let i = 0; i < g.fichas; i++) {
+      const ty = Math.floor(i / C) - oy, tx = (i % C) - ox;
+      if (ty < 0 || tx < 0 || ty >= BLOCOS_ENC || tx >= BLOCOS_ENC) continue;
+      const nota = Math.min(R <= BLOCOS_ENC ? 99 : Math.min(ty, BLOCOS_ENC - 1 - ty), C <= BLOCOS_ENC ? 99 : Math.min(tx, BLOCOS_ENC - 1 - tx));
+      if (nota > melhor[i]) { melhor[i] = nota; const k = (ty * BLOCOS_ENC + tx) * CANAIS_LATENTES; out.set(lat.subarray(k, k + CANAIS_LATENTES), i * CANAIS_LATENTES); }
+    }
+  }
+  return out;
 }
 
 /** Estilos da tela (aprovados) -> complemento em inglês, idioma em que o modelo foi ajustado. */
