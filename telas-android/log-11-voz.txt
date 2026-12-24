@@ -1,0 +1,39 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow 11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e Narrar
+Launch app "${APP_ID}"... COMPLETED
+Wait for animation to end within 10000 ms... COMPLETED
+Run comum/abrir-tela.yaml...
+  Tap on (Optional) "Menu lateral"... COMPLETED
+  Wait for animation to end within 3000 ms... COMPLETED
+  Scrolling DOWN until "${TELA}" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+  Tap on (Optional) "${TELA}"... COMPLETED
+  Wait for animation to end within 10000 ms... COMPLETED
+Run comum/abrir-tela.yaml... COMPLETED
+Wait for animation to end within 4000 ms... COMPLETED
+Tap on "Vozes"... COMPLETED
+Wait for animation to end within 4000 ms... COMPLETED
+Take screenshot 11a-vozes-antes... COMPLETED
+Tap on (Optional) "Instalar vozes"... COMPLETED
+Assert that "(Vozes instaladas neste aparelho.*|.*chegou diferente.*|Falta .*|.*Não foi possível.*|.*rror.*)" is visible... COMPLETED
+Take screenshot 11b-vozes-instaladas... COMPLETED
+Assert that "Vozes instaladas neste aparelho.*" is visible... COMPLETED
+Tap on "Texto para ler em voz alta"... COMPLETED
+Input text Olá. Este é um teste da voz no Android.... COMPLETED
+Scrolling DOWN until "Ler em voz alta com.*" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+Tap on "Ler em voz alta com.*"... COMPLETED
+Assert that ".*(Lendo frase|leitura terminada|ainda não|Não foi possível|initialized|rror).*" is visible... FAILED
+
+Assertion is false: ".*(Lendo frase|leitura terminada|ainda não|Não foi possível|initialized|rror).*" is visible
+
+Assertion '".*(Lendo frase|leitura terminada|ainda não|Não foi possível|initialized|rror).*" is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/Megasena/Megasena/_saida/telas-android/11-voz/2026-12-24_124414
