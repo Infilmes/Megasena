@@ -1,0 +1,72 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow 11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e Narrar
+Launch app "${APP_ID}"... COMPLETED
+Wait for animation to end within 10000 ms... COMPLETED
+Run comum/abrir-tela.yaml...
+  Tap on (Optional) "Menu lateral"... COMPLETED
+  Wait for animation to end within 3000 ms... COMPLETED
+  Scrolling DOWN until "${TELA}" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+  Tap on (Optional) "${TELA}"... COMPLETED
+  Wait for animation to end within 10000 ms... COMPLETED
+Run comum/abrir-tela.yaml... COMPLETED
+Wait for animation to end within 4000 ms... COMPLETED
+Tap on "Vozes"... COMPLETED
+Wait for animation to end within 4000 ms... COMPLETED
+Take screenshot 11a-vozes-antes... COMPLETED
+Tap on (Optional) "Instalar vozes"... COMPLETED
+Assert that "(Vozes instaladas neste aparelho.*|.*chegou diferente.*|Falta .*|.*Não foi possível.*|.*rror.*)" is visible... COMPLETED
+Take screenshot 11b-vozes-instaladas... COMPLETED
+Assert that "Vozes instaladas neste aparelho.*" is visible... COMPLETED
+Tap on "Texto para ler em voz alta"... COMPLETED
+Input text Olá. Este é um teste da voz no Android.... COMPLETED
+Scrolling DOWN until "Ler em voz alta com.*" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+Tap on "Ler em voz alta com.*"... COMPLETED
+Wait for animation to end within 2000 ms... COMPLETED
+Tap on (Optional) "Ler em voz alta com.*"... COMPLETED
+Scrolling UP until "Vozes do aparelho.*" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+Assert that ".*(Lendo frase|leitura terminada|ainda não|Não foi possível|initialized|rror).*" is visible... COMPLETED
+Take screenshot 11c-vozes-lendo... COMPLETED
+Assert that ".*(Lendo frase|leitura terminada).*" is visible... COMPLETED
+Assert that (Optional) ".*leitura terminada.*" is visible... COMPLETED
+Take screenshot 11d-vozes-terminou... COMPLETED
+Tap on "Leitor"... COMPLETED
+Wait for animation to end within 4000 ms... COMPLETED
+Scrolling DOWN until "Biblioteca.*" is visible with speed 40, visibility percentage 100%, timeout 10000 ms, with centering disabled... COMPLETED
+Tap on "Biblioteca.*"... COMPLETED
+Wait for animation to end within 3000 ms... COMPLETED
+Tap on "Abrir Contrato de teste.*"... COMPLETED
+Assert that "PDF convencional aberto localmente." is visible... COMPLETED
+Repeat while "Ler em voz alta" is not visible (up to 6 times)...
+  Swipe from (50%, 78%) to (50%, 60%) in 400 ms... COMPLETED
+Repeat while "Ler em voz alta" is not visible (up to 6 times)... COMPLETED
+Tap on "Ler em voz alta"... COMPLETED
+Assert that ".*(Lendo frase|Leitura em voz alta.*|instale as vozes|não tem texto).*" is visible... COMPLETED
+Assert that ".*Lendo frase.*" is visible... COMPLETED
+Take screenshot 11e-leitor-lendo... COMPLETED
+Tap on (Optional) "Parar leitura em voz alta"... COMPLETED
+Launch app "${APP_ID}"... COMPLETED
+Wait for animation to end within 10000 ms... COMPLETED
+Run comum/abrir-tela.yaml...
+  Tap on (Optional) "Menu lateral"... COMPLETED
+  Wait for animation to end within 3000 ms... COMPLETED
+  Scrolling DOWN until "${TELA}" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+  Tap on (Optional) "${TELA}"... COMPLETED
+  Wait for animation to end within 10000 ms... COMPLETED
+Run comum/abrir-tela.yaml... COMPLETED
+Wait for animation to end within 4000 ms... COMPLETED
+Tap on "Texto para narrar"... COMPLETED
+Input text Narração de teste no Android.... COMPLETED
+Press Back key... COMPLETED
+Wait for animation to end within 2000 ms... COMPLETED
+Scrolling DOWN until "Narrar e ouvir" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+Tap on "Narrar e ouvir"... COMPLETED
+Scrolling UP until "Voltar" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled... COMPLETED
+Assert that ".*(Tocando frase|Narração pronta|Não foi possível|ainda não|initialized|rror).*" is visible... COMPLETED
+Take screenshot 11f-narrar... COMPLETED
+Assert that ".*(Tocando frase|Narração pronta).*" is visible... COMPLETED
+Assert that (Optional) ".*Tocando frase.*" is visible... COMPLETED
+Take screenshot 11f2-narrar-tocando... COMPLETED
+Assert that (Optional) ".*Narração pronta.*" is visible... COMPLETED
+Take screenshot 11g-narrar-pronta... COMPLETED
