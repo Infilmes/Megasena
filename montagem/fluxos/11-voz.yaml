@@ -89,8 +89,10 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
 - extendedWaitUntil:
     visible: ".*(Lendo frase|Leitura em voz alta.*|instale as vozes|não tem texto).*"
     timeout: 900000
+- extendedWaitUntil:
+    visible: ".*Lendo frase.*"
+    timeout: 600000
 - takeScreenshot: 11e-leitor-lendo
-- assertVisible: ".*Lendo frase.*"
 - tapOn:
     text: "Parar leitura em voz alta"
     optional: true
@@ -107,6 +109,10 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
     timeout: 4000
 - tapOn: "Texto para narrar"
 - inputText: "Narração de teste no Android."
+# Teclado aberto cobre a tela e trava a rolagem (run 51591892041): fecha com Voltar.
+- pressKey: Back
+- waitForAnimationToEnd:
+    timeout: 2000
 - scrollUntilVisible:
     element:
       text: "Narrar e ouvir"
@@ -124,6 +130,11 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
     timeout: 900000
 - takeScreenshot: 11f-narrar
 - assertVisible: ".*(Tocando frase|Narração pronta).*"
+- extendedWaitUntil:
+    visible: ".*Tocando frase.*"
+    timeout: 600000
+    optional: true
+- takeScreenshot: 11f2-narrar-tocando
 - extendedWaitUntil:
     visible: ".*Narração pronta.*"
     timeout: 600000
