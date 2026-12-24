@@ -7,7 +7,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 from zi import Motor, png
 pasta, grande, saida, C, L = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 saida.mkdir(parents=True, exist_ok=True); N = C * L
-PEDIDO = json.load(open(Path(__file__).with_name('pedido_qualidade.json')))['ingles']
+import os
+PEDIDO = json.load(open(Path(__file__).with_name('pedido_qualidade.json')))[os.environ.get('PEDIDO', 'ingles')]
+PASSOS = [int(x) for x in os.environ.get('PASSOS', '4').split(',')]
+SEMENTE = int(os.environ.get('SEMENTE', '0'))
 rss = lambda: int(open('/proc/self/status').read().split('VmRSS:')[1].split()[0]) * 1024
 class Grande(Motor):
     pico = {}
@@ -25,7 +28,8 @@ class Grande(Motor):
             for k in range(6): h = s.usar(f's{k}', h, st[:, 8 + k * 20: 28 + k * 20])
             pic = pic + np.float32(now - after) * s.usar('final', h, last)
         return pic
-m = Grande(pasta); texto = m.texto(PEDIDO); rel = {'grade': [C, L], 'fichas': N, 'casos': []}
+m = Grande(pasta); texto = m.texto(PEDIDO); ids = m.q.encode(PEDIDO).ids
+rel = {'grade': [C, L], 'fichas': N, 'pedido': PEDIDO, 'fichasDoPedido': len(ids), 'cabem': 160 - 9, 'casos': []}
 def janelas(n):
     if n <= 36: return [-((36 - n) // 2)]
     k = int(np.ceil((n - 36) / 20)) + 1
@@ -53,8 +57,8 @@ def dec(lat):
                     x0, x1 = max(0, ox * 16), min(C * 16, ox * 16 + 576)
                     out[yy, x0:x1] += py[a][yy] * px[b][x0:x1, None] * rgb[sy, x0 - ox * 16:x1 - ox * 16]
     return out
-for passos in (4,):
-    t = time.time(); lat = m.gerar_n(texto, 0, passos)
+for passos in PASSOS:
+    t = time.time(); lat = m.gerar_n(texto, SEMENTE, passos); np.save(saida / f'lat-{C}x{L}-{passos}.npy', lat)
     png(dec(lat), saida / f'litert-int4-{C * 16}x{L * 16}-{passos}passos-s0.png')
     rel['casos'].append({'passos': passos, 'segundos': time.time() - t}); print(rel['casos'][-1], flush=True)
 rel['picoPorParteBytes'] = m.pico

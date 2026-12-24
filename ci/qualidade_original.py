@@ -8,7 +8,9 @@ from diffusers import ZImagePipeline
 from huggingface_hub import snapshot_download
 saida = Path(sys.argv[1]); saida.mkdir(parents=True, exist_ok=True)
 tamanhos = [tuple(map(int, t.split('x'))) for t in sys.argv[2].split(',')]
-PEDIDO = json.load(open(Path(__file__).with_name('pedido_qualidade.json')))['ingles']
+import os
+PASSOS = int(os.environ.get('PASSOS', '9')); SEMENTE = int(os.environ.get('SEMENTE', '0'))
+PEDIDO = json.load(open(Path(__file__).with_name('pedido_qualidade.json')))[__import__('os').environ.get('PEDIDO', 'ingles')]
 torch.set_num_threads(4)
 p = snapshot_download('Tongyi-MAI/Z-Image-Turbo', allow_patterns=['*.json', '*.txt', 'text_encoder/*', 'tokenizer/*', 'transformer/*', 'vae/*', 'scheduler/*'])
 pico = lambda: resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6
@@ -27,7 +29,7 @@ gc.collect()
 for w, h in tamanhos:
     t = time.time()
     with torch.no_grad():
-        img = pipe(prompt_embeds=pe, height=h, width=w, num_inference_steps=9, guidance_scale=0.0, generator=torch.Generator('cpu').manual_seed(0)).images[0]
-    img.save(saida / f'original-bf16-{w}x{h}-9passos.png')
+        img = pipe(prompt_embeds=pe, height=h, width=w, num_inference_steps=PASSOS, guidance_scale=0.0, generator=torch.Generator('cpu').manual_seed(SEMENTE)).images[0]
+    img.save(saida / f'original-bf16-{w}x{h}-{PASSOS}passos-{__import__("os").environ.get("PEDIDO","ingles")}.png')
     rel['casos'].append({'tamanho': [w, h], 'segundos': time.time() - t, 'picoGB': pico()}); print(rel['casos'][-1], flush=True)
     json.dump(rel, open(saida / f'original.json', 'w'), indent=1)

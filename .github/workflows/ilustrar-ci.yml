@@ -1,36 +1,64 @@
-name: ilustrar-ci-grande
+name: ilustrar-ci-realismo
 on:
   push:
-    branches: [ilustrar-ci-grande]
+    branches: [ilustrar-ci-realismo]
 permissions:
   contents: write
 jobs:
-  grande:
+  original:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: ['720x1280 9 detalhado', '576x1024 9 detalhado', '720x1280 4 detalhado']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Liberar disco e memória virtual
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
+          sudo mkdir -p /mnt/hf && sudo chown $USER /mnt/hf
+          sudo fallocate -l 12G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile || true
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow huggingface_hub torch transformers accelerate "git+https://github.com/huggingface/diffusers.git" --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          set -- ${{ matrix.caso }}
+          HF_HOME=/mnt/hf PASSOS=$2 PEDIDO=$3 SEMENTE=20261205 python ci/qualidade_original.py saida $1
+          echo "$1-$2-$3" | tr 'x ' '__' > nome.txt
+      - name: Levar resultados
+        if: always()
+        run: |
+          B=ilustrar-ci-r-orig-$(echo "${{ matrix.caso }}" | tr ' ' '-')
+          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
+          git init -q && git checkout -q -b $B && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B
+  int4:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: ['36 64 4,8 detalhado', '45 80 8 detalhado', '36 64 8 ingles']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q tensorflow-cpu==2.17.1 ai-edge-litert tflite numpy pillow "tokenizers<1" huggingface_hub
+      - run: pip install -q ai-edge-litert tflite numpy pillow "tokenizers<1" huggingface_hub torch diffusers transformers --extra-index-url https://download.pytorch.org/whl/cpu
       - run: python ci/baixar.py modelo
-      - name: Cirurgia das formas (400 -> 2304 fichas, grade 36 x 64 = 576 x 1024)
-        run: |
-          mkdir -p grande saida
-          for p in cond x0 s0 s1 s2 s3 s4 s5 final; do python ci/cirurgia.py modelo/$p.tflite grande/$p.tflite 2304 36 | tail -30; cp grande/$p.tflite.json saida/cirurgia-$p.json; done
-      - name: Remendo no lugar (o que o app aplica) para 9:16 (36x64) e 16:9 (64x36)
-        run: |
-          mkdir -p r916 r169
-          for p in cond x0 s0 s1 s2 s3 s4 s5 final; do python ci/remendo.py modelo/$p.tflite r916/$p.tflite saida 2304 36; python ci/remendo.py modelo/$p.tflite r169/$p.tflite saida 2304 64 > /dev/null; done
-          sha256sum r916/*.tflite grande/*.tflite | sort
-      - name: Gerar 9:16 576 x 1024 (remendo) e 16:9 1024 x 576 (remendo)
-        run: |
-          mkdir -p saida/r916 saida/r169
-          python ci/gerar_grande.py modelo r916 saida/r916 36 64 2>&1 | tee saida/r916.txt; python ci/gerar_grande.py modelo r169 saida/r169 64 36 2>&1 | tee saida/r169.txt
+      - run: |
+          set -- ${{ matrix.caso }}
+          mkdir -p r saida
+          for p in cond x0 s0 s1 s2 s3 s4 s5 final; do python ci/remendo.py modelo/$p.tflite r/$p.tflite saida $(( $1 * $2 )) $1; done
+          PASSOS=$3 PEDIDO=$4 SEMENTE=20261205 python ci/gerar_grande.py modelo r saida $1 $2 2>&1 | tee saida/log.txt
+          python ci/vae_grande.py saida $1 $2
+          rm -f saida/remendo-*.json
       - name: Levar resultados
         if: always()
         run: |
+          B=ilustrar-ci-r-int4-$(echo "${{ matrix.caso }}" | tr ' ,' '--')
           mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
-          git init -q && git checkout -q -b ilustrar-ci-q-grande && git add .
+          git init -q && git checkout -q -b $B && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-q-grande
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B
