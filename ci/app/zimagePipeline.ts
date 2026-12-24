@@ -324,7 +324,9 @@ export async function codificarPorJanelas(motor: Motor, rgb: Float32Array, g: Gr
 
 /** Estilos da tela (aprovados) -> complemento em inglês, idioma em que o modelo foi ajustado. */
 export const COMPLEMENTO_ESTILO: Record<string, string> = {
-  'Realista': 'photorealistic photograph, natural light, sharp detail',
+  // Realista: descrição fotográfica como a do ensaio do Z-Image original (luz, lente, pele, tecido, anatomia). Com o
+  // complemento curto antigo, pedidos curtos saíam com pele de "boneca de plástico" (avaliação da proprietária, 24/12).
+  'Realista': 'realistic editorial photograph, natural soft daylight, natural shadow transitions, realistic skin texture with visible pores, natural fabric folds, accurate hands and anatomy, eye-level camera, 50 mm lens, moderate depth of field, no illustration or cartoon style',
   'Cinemático': 'cinematic film still, dramatic lighting, shallow depth of field',
   '3D': '3D render, soft studio lighting, detailed materials',
   'Ilustração': 'illustration, clean lines, rich colors',

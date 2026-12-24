@@ -23,15 +23,15 @@ jobs:
       - name: Baixar e conferir as 24 partes, o tradutor e o ampliador
         run: python ci/baixar.py modelo && python ci/baixar_extras.py tradutor ampliador
       - name: Ilustrar com o código do app modo nítido 2304 fichas (9:16, 16:9, Variar, Editar, Referência, Aprimorar, rápido)
-        run: node --experimental-strip-types ci/ilustrar_app.ts modelo tradutor ampliador/esrgan.tflite saida /tmp/tf/bin/python 2>&1 | tee saida-log.txt; exit ${PIPESTATUS[0]}
+        run: ROTEIRO=realismo node --experimental-strip-types ci/ilustrar_app.ts modelo tradutor ampliador/esrgan.tflite saida /tmp/tf/bin/python 2>&1 | tee saida-log.txt; exit ${PIPESTATUS[0]}
       - name: Levar resultados
         if: always()
         run: |
           mkdir -p saida && cp saida-log.txt saida/log.txt || true
           cd saida && echo "run ${GITHUB_RUN_ID} tentativa ${GITHUB_RUN_ATTEMPT} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
-          git init -q && git checkout -q -b ilustrar-ci-app-nitido-saida && git add .
+          git init -q && git checkout -q -b ilustrar-ci-realismo-app-saida && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-app-nitido-saida
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-ci-realismo-app-saida
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ilustrar-app, path: saida }

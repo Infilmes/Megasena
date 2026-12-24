@@ -70,6 +70,9 @@ const cod = await ort.InferenceSession.create(join(pastaTr, 'encoder_model_quant
 const dec = await ort.InferenceSession.create(join(pastaTr, 'decoder_model_quantized.onnx'), opc);
 const tr: Tradutor = {ort: ort as any, codificador: cod as any, decodificador: dec as any, tok: new TokenizadorMarian(new Uint8Array(readFileSync(join(pastaTr, 'source.spm'))), readFileSync(join(pastaTr, 'vocab.json'), 'utf8'))};
 const textos = {
+  loiraPt: 'Mulher de 30 anos com aparência de 28, europeia, cabelos loiros, olhos azuis, pele com microporos visíveis, sentada num sofá azul, vestindo camiseta branca e calça da Loro Piana e scarpin, com as duas mãos apoiadas no sofá, sorrindo com dentes brancos estilo Hollywood, câmera grande angular, fotografia realista de fotógrafo profissional.',
+  loiraEn: 'Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic.',
+  croissant: 'uma xícara de café sobre uma mesa de madeira com um croissant ao lado',
   farol: 'um farol azul no litoral ao entardecer',
   cafe: 'uma xícara de café sobre uma mesa de madeira',
   editar: 'uma xícara vermelha com café sobre uma mesa de madeira',
@@ -96,6 +99,18 @@ async function criar(id: string, texto: string, estilo: string, proporcao: strin
   return {id, grade: g, fonte, final};
 }
 
+if (process.env.ROTEIRO === 'realismo') {
+  // Realismo pelo caminho do app: pedido da proprietária em português (tradutor do app + glossário) x inglês direto,
+  // pedido curto com o complemento fotográfico novo do estilo Realista; e Editar/Referência com forças maiores.
+  await criar('11-loira-pt-app-9x16', ingles.loiraPt, 'Realista', '9:16', 7);
+  await criar('12-loira-en-direto-9x16', ingles.loiraEn, 'Realista', '9:16', 7);
+  await criar('13-mulher-curto-realista-novo-9x16', ingles.mulher, 'Realista', '9:16', 0);
+  const cafe = await criar('02-cafe-16x9', ingles.cafe, 'Realista', '16:9', 2);
+  const base = {img: rgbParaImagem(cafe.fonte.rgb, cafe.fonte.largura, cafe.fonte.altura)};
+  for (const f of [0.9, 0.95]) await criar('04-cafe-editar-vermelha-forca' + Math.round(f * 100), ingles.editar, 'Realista', '16:9', 2, {...base, forca: f});
+  await criar('04-cafe-editar-croissant-forca70', ingles.croissant, 'Realista', '16:9', 2, {...base, forca: 0.7});
+  await criar('05-cha-referencia-aquarela-forca90', ingles.referencia, 'Aquarela', '9:16', 4, {...base, forca: 0.9});
+} else {
 const farol = await criar('01-farol-9x16', ingles.farol, 'Realista', '9:16', 1);
 const cafe = await criar('02-cafe-16x9', ingles.cafe, 'Realista', '16:9', 2);
 // Variar: mesma descrição e proporção, outra semente, partindo da imagem (FORCA.variar)
@@ -116,6 +131,7 @@ await criar('05-cha-9x16-com-referencia-aquarela', ingles.referencia, 'Aquarela'
 // Mesmo pedido do teste de qualidade, em português pelo tradutor do app; e o modo rápido (400 fichas) depois do nítido
 await criar('07-mulher-vestido-verde-9x16', ingles.mulher, 'Realista', '9:16', 0);
 await criar('08-farol-9x16-modo-rapido', ingles.farol, 'Realista', '9:16', 1, undefined, 400);
+}
 // Volta das tabelas ao original exato: o SHA-256 das 7 partes tem de conferir com o manifesto
 await prepararModo(io, 400, 20); await prepararGrade(io, 20);
 const man = JSON.parse(readFileSync('ci/manifesto.json', 'utf8'));
