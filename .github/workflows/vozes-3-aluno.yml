@@ -17,6 +17,7 @@ jobs:
       - id: p
         run: echo "run=$(head -1 vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT; echo "lim=$(sed -n 2p vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT
       - uses: actions/download-artifact@v4
+        if: steps.p.outputs.run != 'teste'
         with:
           run-id: ${{ steps.p.outputs.run }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -26,9 +27,12 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -q numpy soundfile librosa num2words faster-whisper speechbrain pydantic huggingface_hub onnx onnxruntime
+          python -m pip install -q transformers numpy soundfile librosa num2words faster-whisper speechbrain pydantic huggingface_hub onnx onnxruntime
           git clone -q --depth 1 https://github.com/anurag12-webster/rapido-tts rapido-src && git -C rapido-src log -1 --format=%H
           du -sh /tmp/art; ls /tmp/art | head -20
+      - name: Montar dados de teste
+        if: steps.p.outputs.run == 'teste'
+        run: python -m pip install -q transformers && python vozes/art_teste.py
       - name: Treinar
         env: {LIMITE_MIN: '${{ steps.p.outputs.lim }}'}
         run: python vozes/aluno.py 2>&1 | tee /tmp/treino-log.txt
@@ -50,5 +54,6 @@ jobs:
           for f in texto condicao velocidade; do cp /tmp/aluno/onnx/$f.onnx vozes/aluno/onnx/ || true; done; cp /tmp/aluno/onnx/rapido.json vozes/aluno/onnx/ || true
           (cd /tmp/aluno/onnx && sha256sum *.onnx rapido.json) > vozes/aluno/onnx/SHA256SUMS || true
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vozes/aluno; git commit -q -m "aluno (run ${{ github.run_id }})" || true
+          [ "${{ steps.p.outputs.run }}" = teste ] && { rm -rf vozes/aluno-teste; mv vozes/aluno vozes/aluno-teste; rm -rf vozes/aluno-teste/onnx/*.onnx; }
+          git add -A vozes; git commit -q -m "aluno ${{ steps.p.outputs.run }} (run ${{ github.run_id }})" || true
           for t in $(seq 1 10); do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && break; sleep 9; done
