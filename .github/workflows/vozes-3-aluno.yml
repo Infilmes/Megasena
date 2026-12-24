@@ -3,6 +3,10 @@ on:
   push:
     branches: [vozes-ci]
     paths: ['vozes/pedido-aluno.txt']
+  workflow_dispatch:
+    inputs:
+      run: {required: true}
+      lim: {default: '230'}
 permissions:
   contents: write
   actions: read
@@ -15,7 +19,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - id: p
-        run: echo "run=$(head -1 vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT; echo "lim=$(sed -n 2p vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT
+        run: |
+          if [ -n "${{ inputs.run }}" ]; then echo "run=${{ inputs.run }}" >> $GITHUB_OUTPUT; echo "lim=${{ inputs.lim }}" >> $GITHUB_OUTPUT
+          else echo "run=$(head -1 vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT; echo "lim=$(sed -n 2p vozes/pedido-aluno.txt)" >> $GITHUB_OUTPUT; fi
       - uses: actions/download-artifact@v4
         if: steps.p.outputs.run != 'teste'
         with:

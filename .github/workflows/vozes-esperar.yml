@@ -1,0 +1,21 @@
+name: vozes-esperar
+on:
+  push:
+    branches: [vozes-ci]
+    paths: ['vozes/pedido-esperar.txt']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  esperar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v5
+      - name: Esperar o professor e chamar o aluno
+        env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+        run: |
+          R=$(head -1 vozes/pedido-esperar.txt); L=$(sed -n 2p vozes/pedido-esperar.txt)
+          while [ "$(gh api repos/${{ github.repository }}/actions/runs/$R --jq .status)" != completed ]; do sleep 120; done
+          gh api repos/${{ github.repository }}/actions/runs/$R/jobs --paginate --jq '.jobs[]|[.name,.conclusion]|@tsv'
+          gh workflow run vozes-3-aluno.yml --ref vozes-ci -f run=$R -f lim=$L -R ${{ github.repository }}
