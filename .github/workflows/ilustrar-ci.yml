@@ -18,8 +18,15 @@ jobs:
         run: |
           mkdir -p grande saida
           for p in cond x0 s0 s1 s2 s3 s4 s5 final; do python ci/cirurgia.py modelo/$p.tflite grande/$p.tflite 2304 36 | tail -30; cp grande/$p.tflite.json saida/cirurgia-$p.json; done
-      - name: Gerar 576 x 1024 com os pesos int4 do app
-        run: python ci/gerar_grande.py modelo grande saida 36 64 2>&1 | tee saida/grande.txt; exit ${PIPESTATUS[0]}
+      - name: Remendo no lugar (o que o app aplica) para 9:16 (36x64) e 16:9 (64x36)
+        run: |
+          mkdir -p r916 r169
+          for p in cond x0 s0 s1 s2 s3 s4 s5 final; do python ci/remendo.py modelo/$p.tflite r916/$p.tflite saida 2304 36; python ci/remendo.py modelo/$p.tflite r169/$p.tflite saida 2304 64 > /dev/null; done
+          sha256sum r916/*.tflite grande/*.tflite | sort
+      - name: Gerar 9:16 576 x 1024 (remendo) e 16:9 1024 x 576 (remendo)
+        run: |
+          mkdir -p saida/r916 saida/r169
+          python ci/gerar_grande.py modelo r916 saida/r916 36 64 2>&1 | tee saida/r916.txt; python ci/gerar_grande.py modelo r169 saida/r169 64 36 2>&1 | tee saida/r169.txt
       - name: Levar resultados
         if: always()
         run: |

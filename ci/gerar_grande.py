@@ -26,19 +26,34 @@ class Grande(Motor):
             pic = pic + np.float32(now - after) * s.usar('final', h, last)
         return pic
 m = Grande(pasta); texto = m.texto(PEDIDO); rel = {'grade': [C, L], 'fichas': N, 'casos': []}
+def janelas(n):
+    if n <= 36: return [-((36 - n) // 2)]
+    k = int(np.ceil((n - 36) / 20)) + 1
+    return [int(round(i * (n - 36) / (k - 1))) for i in range(k)]
+def pesos(n, inis):
+    P = n * 16; out = []
+    for i, s0 in enumerate(inis):
+        w = np.ones(P, np.float32); p = np.arange(P) + 0.5
+        if i > 0: a, b = s0 * 16, (inis[i - 1] + 36) * 16; w *= np.clip((p - a) / max(1, b - a), 0, 1)
+        if i < len(inis) - 1: a, b = inis[i + 1] * 16, (s0 + 36) * 16; w *= 1 - np.clip((p - a) / max(1, b - a), 0, 1)
+        out.append(w)
+    return out
+def refl(i, n):
+    p = 2 * (n - 1); k = i % p; return k if k < n else p - k
 def dec(lat):
-    g = lat.reshape(L, C, 64); out = np.zeros((L * 16, C * 16, 3), np.float32); peso = np.zeros((L * 16, 1, 1), np.float32)
-    inis = [0] if L <= 36 else list(np.linspace(0, L - 36, int(np.ceil((L - 36) / 20)) + 1).round().astype(int))
-    for k, y in enumerate(inis):
-        jan = g[y:y + 36]; x0 = (36 - C) // 2
-        tela = np.pad(jan, ((0, 0), (x0, 36 - C - x0), (0, 0)), mode='reflect')
-        rgb = m.usar('dec', tela.reshape(1, 1296, 64), sig='r576')[0][:, x0 * 16:(x0 + C) * 16]
-        w = np.ones(576, np.float32)
-        if k > 0: a = (inis[k - 1] + 36 - y) * 16; w[:a] = np.linspace(0, 1, a)
-        if k < len(inis) - 1: b = (y + 36 - inis[k + 1]) * 16; w[576 - b:] = np.minimum(w[576 - b:], np.linspace(1, 0, b))
-        out[y * 16:(y + 36) * 16] += rgb * w[:, None, None]; peso[y * 16:(y + 36) * 16] += w[:, None, None]
-    return out / np.maximum(peso, 1e-6)
-for passos in (4, 8):
+    g = lat.reshape(L, C, 64); out = np.zeros((L * 16, C * 16, 3), np.float32)
+    jy, jx = janelas(L), janelas(C); py, px = pesos(L, jy), pesos(C, jx)
+    for a, oy in enumerate(jy):
+        for b, ox in enumerate(jx):
+            ys = [refl(oy + y, L) for y in range(36)]; xs = [refl(ox + x, C) for x in range(36)]
+            rgb = m.usar('dec', g[ys][:, xs].reshape(1, 1296, 64), sig='r576')[0]
+            for yy in range(L * 16):
+                sy = yy - oy * 16
+                if 0 <= sy < 576 and py[a][yy] > 0:
+                    x0, x1 = max(0, ox * 16), min(C * 16, ox * 16 + 576)
+                    out[yy, x0:x1] += py[a][yy] * px[b][x0:x1, None] * rgb[sy, x0 - ox * 16:x1 - ox * 16]
+    return out
+for passos in (4,):
     t = time.time(); lat = m.gerar_n(texto, 0, passos)
     png(dec(lat), saida / f'litert-int4-{C * 16}x{L * 16}-{passos}passos-s0.png')
     rel['casos'].append({'passos': passos, 'segundos': time.time() - t}); print(rel['casos'][-1], flush=True)
