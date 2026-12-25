@@ -1,0 +1,80 @@
+name: ilustrar-hires
+on:
+  push:
+    branches: [ilustrar-hires]
+permissions:
+  contents: write
+jobs:
+  int4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q ai-edge-litert tflite numpy pillow "tokenizers<1" huggingface_hub
+      - run: python ci/baixar.py modelo
+      - run: |
+          mkdir -p r2304 r1296 saida
+          for p in cond x0 s0 s1 s2 s3 s4 s5 final; do python ci/remendo.py modelo/$p.tflite r2304/$p.tflite saida 2304 36; python ci/remendo.py modelo/$p.tflite r1296/$p.tflite saida 1296 36; done
+          rm -f saida/remendo-*.json
+      - run: PEDIDO=loira_en SEMENTE=7 PASSOS=8 FORCA=0.35 PASSOS_H=4 python ci/hires.py modelo r2304 r1296 saida 2>&1 | tee saida/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: int4, path: saida }
+      - name: Levar resultados
+        if: always()
+        run: |
+          mkdir -p saida && cd saida && rm -f *.npy.big; echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS ! -name '*.npy' | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-hires-saida-int4 && git add $(ls | grep -v '.npy$')
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-hires-saida-int4
+
+  bf16:
+    needs: int4
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: int4, path: int4 }
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          sudo mkdir -p /mnt/hf && sudo chown $USER /mnt/hf
+          sudo fallocate -l 12G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile || true
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow huggingface_hub torch transformers accelerate "git+https://github.com/huggingface/diffusers.git" --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: HF_HOME=/mnt/hf PEDIDO=loira_en PASSOS=8 python ci/bf16_mesmo_ruido.py int4/eps-2304.npy saida 2>&1 | tee saida-log.txt; mkdir -p saida; cp saida-log.txt saida/log.txt
+      - name: Levar resultados
+        if: always()
+        run: |
+          mkdir -p saida && cd saida && rm -f *.npy.big; echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS ! -name '*.npy' | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-hires-saida-bf16 && git add $(ls | grep -v '.npy$')
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-hires-saida-bf16
+
+  vae:
+    needs: int4
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: int4, path: saida }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q numpy pillow huggingface_hub torch diffusers transformers --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: |
+          mkdir -p v && cp saida/lat-36x64.npy v/ && python ci/vae_grande.py v 36 64 && cp v/*.png saida/
+          mkdir -p v2 && cp saida/lat-20x20.npy v2/ && python ci/vae_grande.py v2 20 20 && cp v2/*.png saida/
+          python ci/x4plus.py saida/lat-36x64-vae-completo.png saida/x4plus-2304x4096.png 2>&1 | tee saida/x4plus.txt
+          rm -f saida/*.npy saida/int4-*.png saida/lanczos-*.png saida/hires.json saida/log.txt
+      - name: Levar resultados
+        if: always()
+        run: |
+          mkdir -p saida && cd saida && rm -f *.npy.big; echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS ! -name '*.npy' | sort) > SHA256SUMS
+          git init -q && git checkout -q -b ilustrar-hires-saida-vae && git add $(ls | grep -v '.npy$')
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-hires-saida-vae
+
