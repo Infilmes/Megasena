@@ -34,6 +34,11 @@ for p in model.parameters(): p.requires_grad_(True)
 ema = copy.deepcopy(model).eval(); [p.requires_grad_(False) for p in ema.parameters()]
 opt = torch.optim.AdamW(model.parameters(), lr=3e-5, betas=(0.9, 0.98), weight_decay=0.0)
 ACC = 8; passo = 0; hist = []; t_ini = time.time()
+EST = '/tmp/aluno/estado.pt'; os.makedirs('/tmp/aluno', exist_ok=True)
+if os.path.exists(EST):  # retoma do ponto salvo na etapa anterior
+    st = torch.load(EST, weights_only=False); model.load_state_dict(st['model']); ema.load_state_dict(st['ema'])
+    opt.load_state_dict(st['opt']); passo = st['passo']; hist = st['hist']; random.setstate(st['rng']); torch.set_rng_state(st['trng'])
+    print('retomado no passo', passo, flush=True)
 while time.time() - T0 < LIMITE:
     opt.zero_grad(); lf = ld = 0.0
     for _ in range(ACC):
@@ -55,7 +60,8 @@ while time.time() - T0 < LIMITE:
     hist.append((passo, round(lf, 4), round(ld, 4)))
     if passo % 25 == 0: print('passo', passo, 'fm', round(np.mean([x[1] for x in hist[-25:]]), 4), 'dur', round(np.mean([x[2] for x in hist[-25:]]), 4),
                              'min', round((time.time() - t_ini) / 60, 1), flush=True)
-os.makedirs('/tmp/aluno', exist_ok=True)
+torch.save({'model': model.state_dict(), 'ema': ema.state_dict(), 'opt': opt.state_dict(), 'passo': passo, 'hist': hist,
+            'rng': random.getstate(), 'trng': torch.get_rng_state()}, EST)
 ck = torch.load(__import__('huggingface_hub').hf_hub_download('edwixx/rapido-tts', 'rapido.pt'), map_location='cpu', weights_only=False)
 ck['ema'] = {k: v.detach().clone() for k, v in ema.state_dict().items()}
 ck.pop('opt', None); ck.pop('model', None)
