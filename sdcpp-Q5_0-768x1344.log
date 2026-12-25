@@ -1,0 +1,44 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:774
+[I] Detected model family: Z-Image (z_image_turbo-Q5_0.gguf) --- generation.cpp:140
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 4332.08 MiB --- model_runtime.cpp:513
+[I] Conditioner model weights: 2375.91 MiB --- model_runtime.cpp:513
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] loading 386/398 tensors from /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --- model_loader.cpp:1319
+  |#                                                 |   1/386 -   0.00MB/s[K  |############################                      | 215/386 -   6.49GB/s[K  |##################################################| 386/386 -   5.60GB/s[K
+[I] loading tensors completed, taking 0.40s (read: 0.32s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[I] encode_prompt completed in 2.86 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler, steps=8 --- sampling.cpp:59
+  |======>                                           | 1/8 - 663.84s/it - ETA 1:17:26[K  |============>                                     | 2/8 - 663.35s/it - ETA 1:06:21[K  |==================>                               | 3/8 - 664.01s/it - ETA 55:18[K  |=========================>                        | 4/8 - 662.98s/it - ETA 44:14[K  |===============================>                  | 5/8 - 663.68s/it - ETA 33:10[K  |=====================================>            | 6/8 - 666.85s/it - ETA 22:08[K  |===========================================>      | 7/8 - 662.99s/it - ETA 11:03[K  |==================================================| 8/8 - 665.17s/it[K
+[I] sample completed in 5312.91 s --- executor.cpp:22
+[I] vae_decode completed in 162.14 s --- executor.cpp:22
+[I] DGL execution completed in 5478.69 s --- executor.cpp:22
+[I] save result image 0 to 'saida/sdcpp-Q5_0-768x1344.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557
+	Command being timed: "sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-Q5_0.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf -p Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic. --cfg-scale 1.0 --steps 8 --seed 7 -t 4 -o saida/sdcpp-Q5_0-768x1344.png -W 768 -H 1344 --diffusion-fa"
+	User time (seconds): 21279.33
+	System time (seconds): 17.99
+	Percent of CPU this job got: 388%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:31:18
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7052608
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 9
+	Minor (reclaiming a frame) page faults: 8164925
+	Voluntary context switches: 1377
+	Involuntary context switches: 3204553
+	Swaps: 0
+	File system inputs: 520
+	File system outputs: 3256
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
