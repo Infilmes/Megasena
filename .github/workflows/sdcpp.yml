@@ -1,0 +1,55 @@
+name: ilustrar-sdcpp
+on:
+  push:
+    branches: [ilustrar-sdcpp]
+permissions:
+  contents: write
+jobs:
+  sdcpp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        quant: ['Q3_K', 'Q4_K', 'Q5_0']
+    steps:
+      - uses: actions/checkout@v5
+      - name: Liberar disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo mkdir -p /mnt/m && sudo chown $USER /mnt/m; df -h / /mnt; nproc; free -g
+      - name: Compilar stable-diffusion.cpp (MIT, CPU)
+        run: |
+          git clone -q --depth 1 --recursive https://github.com/leejet/stable-diffusion.cpp sd && cd sd && git log -1 --format='%H %cd' | tee ../commit-sdcpp.txt
+          cmake -B build -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build -j4 --target sd-cli 2>&1 | tail -3; ls build/bin
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Baixar modelos (Apache-2.0)
+        run: |
+          pip install -q huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download as d, snapshot_download as s
+          import json, hashlib, os
+          q = '${{ matrix.quant }}'
+          a = d('leejet/Z-Image-Turbo-GGUF', f'z_image_turbo-{q}.gguf', local_dir='/mnt/m')
+          b = d('unsloth/Qwen3-4B-Instruct-2507-GGUF', 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf', local_dir='/mnt/m')
+          v = d('Tongyi-MAI/Z-Image-Turbo', 'vae/diffusion_pytorch_model.safetensors', local_dir='/mnt/m')
+          t = d('madebyollin/taef1', 'diffusion_pytorch_model.safetensors', local_dir='/mnt/m/taef1')
+          print(json.dumps({'dit': a, 'llm': b, 'vae': v, 'taef1': t, 'bytes': {k: os.path.getsize(x) for k, x in [('dit', a), ('llm', b), ('vae', v)]}}))
+          PY
+      - name: Gerar (mesmo pedido e semente)
+        run: |
+          mkdir -p saida; cp commit-sdcpp.txt saida/
+          P="Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic."
+          rodar () { nome=$1; shift; /usr/bin/time -v sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-${{ matrix.quant }}.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf -p "$P" --cfg-scale 1.0 --steps 8 --seed 7 -t 4 -o saida/$nome.png "$@" > saida/$nome.log 2>&1; echo "$nome exit $?"; grep -E "Maximum resident|Elapsed" saida/$nome.log; tail -3 saida/$nome.log; }
+          rodar sdcpp-${{ matrix.quant }}-768x1344 -W 768 -H 1344 --diffusion-fa
+          rodar sdcpp-${{ matrix.quant }}-1024x1024 -W 1024 -H 1024 --diffusion-fa
+          if [ "${{ matrix.quant }}" = "Q4_K" ]; then rodar sdcpp-Q4_K-768x1344-baixa-memoria -W 768 -H 1344 --diffusion-fa --mmap --params-backend disk --vae-tiling; fi
+      - name: Levar resultados
+        if: always()
+        run: |
+          B=ilustrar-sdcpp-saida-${{ matrix.quant }}
+          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
+          git init -q && git checkout -q -b $B && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} $B
