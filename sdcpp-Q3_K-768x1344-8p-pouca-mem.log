@@ -1,0 +1,48 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:774
+[I] Detected model family: Z-Image (z_image_turbo-Q3_K.gguf) --- generation.cpp:140
+[I] using mmap for '/mnt/m/z_image_turbo-Q3_K.gguf' --- model_loader.cpp:980
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] Diffusion model weights: 2997.90 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf' --- model_loader.cpp:980
+[I] Conditioner model weights: 2375.91 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/vae/diffusion_pytorch_model.safetensors' --- model_loader.cpp:980
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] loading 386/398 tensors from /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --- model_loader.cpp:1319
+  |#                                                 |   3/386 -   0.00MB/s[K  |###############################                   | 236/386 -   7.15GB/s[K  |##################################################| 386/386 -   5.65GB/s[K
+[I] loading tensors completed, taking 0.40s (read: 0.31s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[I] encode_prompt completed in 2.27 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler, steps=8 --- sampling.cpp:59
+  |======>                                           | 1/8 - 103.57s/it - ETA 12:04[K  |============>                                     | 2/8 - 101.43s/it - ETA 10:14[K  |==================>                               | 3/8 - 102.10s/it - ETA 08:31[K  |=========================>                        | 4/8 - 100.69s/it - ETA 06:47[K  |===============================>                  | 5/8 -  99.36s/it - ETA 05:04[K  |=====================================>            | 6/8 - 102.46s/it - ETA 03:23[K  |===========================================>      | 7/8 - 101.39s/it - ETA 01:41[K  |==================================================| 8/8 -  99.93s/it[K
+[I] sample completed in 811.23 s --- executor.cpp:22
+  |=>                                                |  1/45 -   6.09s/it - ETA 04:28[K  |==>                                               |  2/45 -   5.82s/it - ETA 04:16[K  |===>                                              |  3/45 -   5.84s/it - ETA 04:08[K  |====>                                             |  4/45 -   5.88s/it - ETA 04:02[K  |=====>                                            |  5/45 -   5.86s/it - ETA 03:55[K  |======>                                           |  6/45 -   5.83s/it - ETA 03:49[K  |=======>                                          |  7/45 -   5.85s/it - ETA 03:43[K  |========>                                         |  8/45 -   5.81s/it - ETA 03:37[K  |==========>                                       |  9/45 -   5.90s/it - ETA 03:31[K  |===========>                                      | 10/45 -   5.91s/it - ETA 03:25[K  |============>                                     | 11/45 -   5.88s/it - ETA 03:19[K  |=============>                                    | 12/45 -   5.84s/it - ETA 03:13[K  |==============>                                   | 13/45 -   5.80s/it - ETA 03:07[K  |===============>                                  | 14/45 -   5.92s/it - ETA 03:02[K  |================>                                 | 15/45 -   5.88s/it - ETA 02:56[K  |=================>                                | 16/45 -   5.80s/it - ETA 02:50[K  |==================>                               | 17/45 -   5.79s/it - ETA 02:44[K  |====================>                             | 18/45 -   5.81s/it - ETA 02:38[K  |=====================>                            | 19/45 -   5.77s/it - ETA 02:32[K  |======================>                           | 20/45 -   5.80s/it - ETA 02:26[K  |=======================>                          | 21/45 -   5.70s/it - ETA 02:20[K  |========================>                         | 22/45 -   5.77s/it - ETA 02:14[K  |=========================>                        | 23/45 -   5.84s/it - ETA 02:08[K  |==========================>                       | 24/45 -   5.82s/it - ETA 02:02[K  |===========================>                      | 25/45 -   5.88s/it - ETA 01:56[K  |============================>                     | 26/45 -   5.83s/it - ETA 01:51[K  |==============================>                   | 27/45 -   5.81s/it - ETA 01:45[K  |===============================>                  | 28/45 -   5.82s/it - ETA 01:39[K  |================================>                 | 29/45 -   5.81s/it - ETA 01:33[K  |=================================>                | 30/45 -   5.79s/it - ETA 01:27[K  |==================================>               | 31/45 -   5.80s/it - ETA 01:21[K  |===================================>              | 32/45 -   5.86s/it - ETA 01:15[K  |====================================>             | 33/45 -   5.77s/it - ETA 01:10[K  |=====================================>            | 34/45 -   5.74s/it - ETA 01:04[K  |======================================>           | 35/45 -   5.81s/it - ETA 00:58[K  |========================================>         | 36/45 -   5.76s/it - ETA 00:52[K  |=========================================>        | 37/45 -   5.84s/it - ETA 00:46[K  |==========================================>       | 38/45 -   5.75s/it - ETA 00:40[K  |===========================================>      | 39/45 -   5.75s/it - ETA 00:34[K  |============================================>     | 40/45 -   5.77s/it - ETA 00:29[K  |=============================================>    | 41/45 -   5.82s/it - ETA 00:23[K  |==============================================>   | 42/45 -   5.83s/it - ETA 00:17[K  |===============================================>  | 43/45 -   5.84s/it - ETA 00:11[K  |================================================> | 44/45 -   5.80s/it - ETA 00:05[K  |==================================================| 45/45 -   5.85s/it[K
+[I] vae_decode completed in 262.22 s --- executor.cpp:22
+[I] DGL execution completed in 1076.18 s --- executor.cpp:22
+[I] save result image 0 to 'saida/sdcpp-Q3_K-768x1344-8p-pouca-mem.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557
+	Command being timed: "sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-Q3_K.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf -p Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic. --cfg-scale 1.0 --seed 7 --steps 8 -t 4 -o saida/sdcpp-Q3_K-768x1344-8p-pouca-mem.png --diffusion-fa -W 768 -H 1344 --mmap --params-backend disk --vae-tiling"
+	User time (seconds): 4158.30
+	System time (seconds): 5.79
+	Percent of CPU this job got: 386%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 17:56.38
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 11029000
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 2954917
+	Voluntary context switches: 1607
+	Involuntary context switches: 650284
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 3552
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
