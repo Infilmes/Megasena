@@ -1,7 +1,7 @@
-name: ilustrar-sdcpp
+name: ilustrar-sdcpp-niveis
 on:
   push:
-    branches: [ilustrar-sdcpp]
+    branches: [ilustrar-sdcpp-niveis]
 permissions:
   contents: write
 jobs:
@@ -11,7 +11,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        quant: ['Q3_K', 'Q4_K', 'Q5_0']
+        include:
+          - {quant: Q2_K, nome: previa-512x896-4p, args: '-W 512 -H 896 --steps 4'}
+          - {quant: Q3_K, nome: 512x896-8p-pouca-mem, args: '-W 512 -H 896 --mmap --params-backend disk --vae-tiling'}
+          - {quant: Q3_K, nome: 768x1344-8p-pouca-mem, args: '-W 768 -H 1344 --mmap --params-backend disk --vae-tiling'}
+          - {quant: Q3_K, nome: 640x1120-8p-pouca-mem, args: '-W 640 -H 1120 --mmap --params-backend disk --vae-tiling'}
     steps:
       - uses: actions/checkout@v5
       - name: Liberar disco
@@ -41,14 +45,12 @@ jobs:
         run: |
           mkdir -p saida; cp commit-sdcpp.txt saida/
           P="Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic."
-          rodar () { nome=$1; shift; /usr/bin/time -v sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-${{ matrix.quant }}.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf -p "$P" --cfg-scale 1.0 --steps 8 --seed 7 -t 4 -o saida/$nome.png "$@" > saida/$nome.log 2>&1; echo "$nome exit $?"; grep -E "Maximum resident|Elapsed" saida/$nome.log; tail -3 saida/$nome.log; }
-          rodar sdcpp-${{ matrix.quant }}-768x1344 -W 768 -H 1344 --diffusion-fa
-          rodar sdcpp-${{ matrix.quant }}-1024x1024 -W 1024 -H 1024 --diffusion-fa
-          if [ "${{ matrix.quant }}" = "Q4_K" ]; then rodar sdcpp-Q4_K-768x1344-baixa-memoria -W 768 -H 1344 --diffusion-fa --mmap --params-backend disk --vae-tiling; fi
+          rodar () { nome=$1; shift; /usr/bin/time -v sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-${{ matrix.quant }}.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf -p "$P" --cfg-scale 1.0 --seed 7 --steps 8 -t 4 -o saida/$nome.png "$@" > saida/$nome.log 2>&1; echo "$nome exit $?"; grep -E "Maximum resident|Elapsed" saida/$nome.log; tail -3 saida/$nome.log; }
+          rodar sdcpp-${{ matrix.quant }}-${{ matrix.nome }} --diffusion-fa ${{ matrix.args }}
       - name: Levar resultados
         if: always()
         run: |
-          B=ilustrar-sdcpp-saida-${{ matrix.quant }}
+          B=ilustrar-sdcpp-niveis-${{ matrix.quant }}-${{ matrix.nome }}
           mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
           git init -q && git checkout -q -b $B && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
