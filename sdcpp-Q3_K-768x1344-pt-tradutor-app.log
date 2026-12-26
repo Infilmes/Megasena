@@ -1,0 +1,31 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:788
+[I] Detected model family: Z-Image (z_image_turbo-Q3_K.gguf) --- generation.cpp:141
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] Diffusion model weights: 2997.90 MiB --- model_runtime.cpp:513
+[I] Conditioner model weights: 2375.91 MiB --- model_runtime.cpp:513
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] loading 386/398 tensors from /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --- model_loader.cpp:1329
+
+  |#####################                             | 155/386 -   3.68GB/s[K
+  |##################################################| 386/386 -   5.47GB/s[K
+[I] loading tensors completed, taking 0.41s (read: 0.41s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1602
+[I] encode_prompt completed in 5.48 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1134
+[I] sampling started: method=euler, steps=8 --- sampling.cpp:59
+
+  |======>                                           | 1/8 - 321.36s/it - ETA 37:29[K
+  |============>                                     | 2/8 - 319.41s/it - ETA 32:02[K
+  |==================>                               | 3/8 - 319.93s/it - ETA 26:41[K
+  |=========================>                        | 4/8 - 319.62s/it - ETA 21:20[K
+  |===============================>                  | 5/8 - 319.19s/it - ETA 15:59[K
+  |=====================================>            | 6/8 - 319.48s/it - ETA 10:39[K
+  |===========================================>      | 7/8 - 320.07s/it - ETA 05:19[K
+  |==================================================| 8/8 - 319.52s/it[K
+[I] sample completed in 2558.68 s --- executor.cpp:22
+[I] vae_decode completed in 183.72 s --- executor.cpp:22
+[I] DGL execution completed in 2748.69 s --- executor.cpp:22
+[I] save result image 0 to 'saida/sdcpp-Q3_K-768x1344-pt-tradutor-app.png' (success) --- main.cpp:494
+[I] 1/1 images saved --- main.cpp:570
