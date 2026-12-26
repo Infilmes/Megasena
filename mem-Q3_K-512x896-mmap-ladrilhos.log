@@ -1,0 +1,54 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:788
+[I] Detected model family: Z-Image (z_image_turbo-Q3_K.gguf) --- generation.cpp:141
+[I] using mmap for '/mnt/m/z_image_turbo-Q3_K.gguf' --- model_loader.cpp:990
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] Diffusion model weights: 2997.90 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf' --- model_loader.cpp:990
+[I] Conditioner model weights: 2375.91 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/vae/diffusion_pytorch_model.safetensors' --- model_loader.cpp:990
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] loading 386/398 tensors from /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --- model_loader.cpp:1329
+
+  |#                                                 |   3/386 -   0.00MB/s[K
+  |#######################                           | 177/386 -   4.21GB/s[K
+  |##################################################| 386/386 -   5.61GB/s[K
+[I] loading tensors completed, taking 0.40s (read: 0.37s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1602
+[I] encode_prompt completed in 4.34 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1134
+[I] sampling started: method=euler, steps=8 --- sampling.cpp:59
+
+  |======>                                           | 1/8 - 126.51s/it - ETA 14:45[K
+  |============>                                     | 2/8 - 123.77s/it - ETA 12:30[K
+  |==================>                               | 3/8 - 123.72s/it - ETA 10:23[K
+  |=========================>                        | 4/8 - 123.80s/it - ETA 08:17[K
+  |===============================>                  | 5/8 - 123.86s/it - ETA 06:12[K
+  |=====================================>            | 6/8 - 123.71s/it - ETA 04:08[K
+  |===========================================>      | 7/8 - 123.73s/it - ETA 02:04[K
+  |==================================================| 8/8 - 123.81s/it[K
+[I] sample completed in 993.17 s --- executor.cpp:22
+
+  |==>                                               |  1/18 -  11.54s/it - ETA 03:16[K
+  |=====>                                            |  2/18 -  10.91s/it - ETA 02:59[K
+  |========>                                         |  3/18 -  10.92s/it - ETA 02:46[K
+  |===========>                                      |  4/18 -  10.93s/it - ETA 02:35[K
+  |=============>                                    |  5/18 -  10.90s/it - ETA 02:23[K
+  |================>                                 |  6/18 -  11.44s/it - ETA 02:13[K
+  |===================>                              |  7/18 -  10.90s/it - ETA 02:01[K
+  |======================>                           |  8/18 -  10.88s/it - ETA 01:50[K
+  |=========================>                        |  9/18 -  10.98s/it - ETA 01:39[K
+  |===========================>                      | 10/18 -  10.94s/it - ETA 01:28[K
+  |==============================>                   | 11/18 -  10.92s/it - ETA 01:17[K
+  |=================================>                | 12/18 -  11.29s/it - ETA 01:06[K
+  |====================================>             | 13/18 -  10.93s/it - ETA 00:55[K
+  |======================================>           | 14/18 -  10.93s/it - ETA 00:44[K
+  |=========================================>        | 15/18 -  10.91s/it - ETA 00:33[K
+  |============================================>     | 16/18 -  10.91s/it - ETA 00:22[K
+  |===============================================>  | 17/18 -  11.44s/it - ETA 00:11[K
+  |==================================================| 18/18 -  10.90s/it[K
+[I] vae_decode completed in 198.63 s --- executor.cpp:22
+[I] DGL execution completed in 1196.55 s --- executor.cpp:22
+[I] save result image 0 to 'saida/mem-Q3_K-512x896-mmap-ladrilhos.png' (success) --- main.cpp:494
+[I] 1/1 images saved --- main.cpp:570
