@@ -1,54 +1,17 @@
-name: ilustrar-sdcpp-v2
+name: ilustrar-sdcpp-mem2
 on:
   push:
-    branches: [ilustrar-sdcpp-v2]
+    branches: [ilustrar-sdcpp-mem2]
 permissions:
   contents: write
 jobs:
-  portugues:
-    runs-on: ubuntu-latest
-    timeout-minutes: 340
-    strategy:
-      fail-fast: false
-      matrix:
-        modo: ['pt-direto', 'pt-tradutor-app']
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with: { node-version: '22' }
-      - name: Compilar stable-diffusion.cpp (MIT, CPU)
-        run: |
-          git clone -q --depth 1 --recursive https://github.com/leejet/stable-diffusion.cpp sd && cd sd && git log -1 --format='%H %cd' | tee ../commit-sdcpp.txt
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSD_OPENSSL=OFF -DSD_WEBP=OFF -DSD_WEBM=OFF >/dev/null && cmake --build build -j4 --target sd-cli 2>&1 | tail -2
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - name: Baixar modelos (Apache-2.0)
-        run: |
-          sudo mkdir -p /mnt/m && sudo chown $USER /mnt/m
-          pip install -q huggingface_hub
-          python -c "from huggingface_hub import hf_hub_download as d; d('leejet/Z-Image-Turbo-GGUF','z_image_turbo-Q3_K.gguf',local_dir='/mnt/m'); d('unsloth/Qwen3-4B-Instruct-2507-GGUF','Qwen3-4B-Instruct-2507-Q4_K_M.gguf',local_dir='/mnt/m'); d('Tongyi-MAI/Z-Image-Turbo','vae/diffusion_pytorch_model.safetensors',local_dir='/mnt/m')"
-      - name: Pedido
-        run: |
-          mkdir -p saida
-          if [ "${{ matrix.modo }}" = "pt-direto" ]; then printf '%s' "Mulher de 30 anos com aparência de 28, europeia, cabelos loiros, olhos azuis, pele com microporos visíveis, sentada num sofá azul, vestindo camiseta branca e calça da Loro Piana e scarpin, com as duas mãos apoiadas no sofá, sorrindo com dentes brancos estilo Hollywood, câmera grande angular, fotografia realista de fotógrafo profissional." > saida/pedido.txt; else
-            npm i --no-save onnxruntime-node@1.24.3 fflate@0.8.2 jpeg-js@0.4.4 >/dev/null && python ci/baixar_extras.py tradutor ampliador && node --experimental-strip-types ci/traduzir.ts tradutor && python -c "import json;print(json.load(open('ci/pedido_qualidade.json'))['loira_pt'],end='')" > saida/pedido.txt; fi
-          cat saida/pedido.txt
-      - run: python ci/medir.py saida/sdcpp-Q3_K-768x1344-${{ matrix.modo }} sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-Q3_K.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --cfg-scale 1.0 --seed 7 --steps 8 -t 4 --diffusion-fa -W 768 -H 1344 -p "$(cat saida/pedido.txt)" -o saida/sdcpp-Q3_K-768x1344-${{ matrix.modo }}.png
-      - name: Levar resultados
-        if: always()
-        run: |
-          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
-          git init -q && git checkout -q -b ilustrar-sdcpp-v2-${{ matrix.modo }} && git add .
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-sdcpp-v2-${{ matrix.modo }}
-
   memoria:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        caso: ['normal', 'mmap', 'mmap-ladrilhos']
+        caso: ['mmap-vae-ladrilhos-512', 'mmap-vae-ladrilhos-768']
     steps:
       - uses: actions/checkout@v5
       - name: Compilar stable-diffusion.cpp (MIT, CPU)
@@ -64,8 +27,8 @@ jobs:
           python -c "from huggingface_hub import hf_hub_download as d; d('leejet/Z-Image-Turbo-GGUF','z_image_turbo-Q3_K.gguf',local_dir='/mnt/m'); d('unsloth/Qwen3-4B-Instruct-2507-GGUF','Qwen3-4B-Instruct-2507-Q4_K_M.gguf',local_dir='/mnt/m'); d('Tongyi-MAI/Z-Image-Turbo','vae/diffusion_pytorch_model.safetensors',local_dir='/mnt/m')"
       - run: |
           mkdir -p saida
-          case "${{ matrix.caso }}" in normal) X="";; mmap) X="--mmap";; mmap-ladrilhos) X="--mmap --params-backend disk --vae-tiling";; esac
-          python ci/medir.py saida/mem-Q3_K-512x896-${{ matrix.caso }} sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-Q3_K.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --cfg-scale 1.0 --seed 7 --steps 8 -t 4 --diffusion-fa -W 512 -H 896 $X -p "Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic." -o saida/mem-Q3_K-512x896-${{ matrix.caso }}.png
+          case "${{ matrix.caso }}" in mmap-vae-ladrilhos-512) X="--mmap --vae-tiling -W 512 -H 896";; mmap-vae-ladrilhos-768) X="--mmap --vae-tiling -W 768 -H 1344";; esac
+          python ci/medir.py saida/mem-Q3_K-${{ matrix.caso }} sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-Q3_K.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --cfg-scale 1.0 --seed 7 --steps 8 -t 4 --diffusion-fa $X -p "Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic." -o saida/mem-Q3_K-${{ matrix.caso }}.png
       - name: Levar resultados
         if: always()
         run: |
@@ -73,42 +36,4 @@ jobs:
           git init -q && git checkout -q -b ilustrar-sdcpp-v2-mem-${{ matrix.caso }} && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
           git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-sdcpp-v2-mem-${{ matrix.caso }}
-
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq glslc spirv-headers libvulkan-dev >/dev/null
-      - run: |
-          git clone -q --depth 1 --recursive https://github.com/leejet/stable-diffusion.cpp sd && cd sd
-          cmake -B build-android -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 \
-            -DCMAKE_BUILD_TYPE=Release -DSD_VULKAN=ON -DSD_OPENSSL=OFF -DSD_WEBP=OFF -DSD_WEBM=OFF -DGGML_OPENMP=OFF 2>&1 | tail -15
-          cmake --build build-android -j4 2>&1 | tail -15
-          mkdir -p ../saida && find build-android -name "*.so" -o -name "*.a" -o -name sd-cli | head -20 | tee ../saida/arquivos.txt
-          for f in $(find build-android -name "*.so" -o -name sd-cli); do file $f; ls -l $f; done | tee -a ../saida/arquivos.txt
-      - name: Levar resultados
-        if: always()
-        run: |
-          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
-          git init -q && git checkout -q -b ilustrar-sdcpp-v2-android && git add .
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-sdcpp-v2-android
-
-  ios:
-    runs-on: macos-latest
-    timeout-minutes: 120
-    steps:
-      - run: |
-          git clone -q --depth 1 --recursive https://github.com/leejet/stable-diffusion.cpp sd && cd sd
-          cmake -B build-ios -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0 -DSD_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
-            -DSD_OPENSSL=OFF -DSD_WEBP=OFF -DSD_WEBM=OFF -DSD_BUILD_EXAMPLES=OFF -DBUILD_SHARED_LIBS=OFF -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO 2>&1 | tail -15
-          cmake --build build-ios --config Release -- -quiet CODE_SIGNING_ALLOWED=NO 2>&1 | tail -20
-          mkdir -p ../saida && find build-ios -name "*.a" | tee ../saida/arquivos.txt; for f in $(find build-ios -name "*.a"); do ls -l $f; lipo -info $f; done | tee -a ../saida/arquivos.txt
-      - name: Levar resultados
-        if: always()
-        run: |
-          mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
-          git init -q && git checkout -q -b ilustrar-sdcpp-v2-ios && git add .
-          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
-          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-sdcpp-v2-ios
 
