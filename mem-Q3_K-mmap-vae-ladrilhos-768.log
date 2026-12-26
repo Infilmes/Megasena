@@ -1,0 +1,93 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:788
+[I] Detected model family: Z-Image (z_image_turbo-Q3_K.gguf) --- generation.cpp:141
+[I] using mmap for '/mnt/m/z_image_turbo-Q3_K.gguf' --- model_loader.cpp:990
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:95
+[I] Diffusion model weights: 2997.90 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf' --- model_loader.cpp:990
+[I] Conditioner model weights: 2375.91 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/vae/diffusion_pytorch_model.safetensors' --- model_loader.cpp:990
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] memory-mapped 386 tensors in 1 files (2314.97 MB), taking 0.00s --- model_loader.cpp:1223
+[I] loading 386/398 tensors from /mnt/m/Qwen3-4B-Instruct-2507-Q4_K_M.gguf --- model_loader.cpp:1329
+
+  |######                                            |  41/386 -   0.00MB/s[K
+  |##################################################| 386/386 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1602
+[I] encode_prompt completed in 1.59 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1134
+[I] sampling started: method=euler, steps=8 --- sampling.cpp:59
+[I] memory-mapped 452 tensors in 1 files (2997.89 MB), taking 0.00s --- model_loader.cpp:1223
+[I] loading 452/453 tensors from /mnt/m/z_image_turbo-Q3_K.gguf --- model_loader.cpp:1329
+
+  |##############                                    | 121/452 -   0.00MB/s[K
+  |##################################################| 452/452 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1602
+
+  |======>                                           | 1/8 - 169.73s/it - ETA 19:48[K
+  |============>                                     | 2/8 - 170.13s/it - ETA 16:59[K
+  |==================>                               | 3/8 - 170.44s/it - ETA 14:10[K
+  |=========================>                        | 4/8 - 168.98s/it - ETA 11:19[K
+  |===============================>                  | 5/8 - 171.22s/it - ETA 08:30[K
+  |=====================================>            | 6/8 - 169.64s/it - ETA 05:40[K
+  |===========================================>      | 7/8 - 169.40s/it - ETA 02:49[K
+  |==================================================| 8/8 - 168.29s/it[K
+[I] sample completed in 1357.89 s --- executor.cpp:22
+[I] memory-mapped 4 tensors in 1 files (2.00 MB), taking 0.00s --- model_loader.cpp:1223
+[I] loading 138/244 tensors from /mnt/m/vae/diffusion_pytorch_model.safetensors --- model_loader.cpp:1329
+
+  |###                                               |   7/138 -   0.00MB/s[K
+  |##################################################| 138/138 - 462.50MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.06s, copy_to_backend: 0.00s) --- model_loader.cpp:1602
+
+  |=>                                                |  1/45 -   9.59s/it - ETA 07:01[K
+  |==>                                               |  2/45 -   9.19s/it - ETA 06:43[K
+  |===>                                              |  3/45 -   9.23s/it - ETA 06:32[K
+  |====>                                             |  4/45 -   9.28s/it - ETA 06:22[K
+  |=====>                                            |  5/45 -   9.32s/it - ETA 06:12[K
+  |======>                                           |  6/45 -   9.29s/it - ETA 06:03[K
+  |=======>                                          |  7/45 -   9.25s/it - ETA 05:53[K
+  |========>                                         |  8/45 -   9.27s/it - ETA 05:44[K
+  |==========>                                       |  9/45 -   9.22s/it - ETA 05:34[K
+  |===========>                                      | 10/45 -   9.20s/it - ETA 05:24[K
+  |============>                                     | 11/45 -   9.24s/it - ETA 05:15[K
+  |=============>                                    | 12/45 -   9.22s/it - ETA 05:06[K
+  |==============>                                   | 13/45 -   9.20s/it - ETA 04:56[K
+  |===============>                                  | 14/45 -   9.20s/it - ETA 04:47[K
+  |================>                                 | 15/45 -   9.32s/it - ETA 04:38[K
+  |=================>                                | 16/45 -   9.17s/it - ETA 04:28[K
+  |==================>                               | 17/45 -   9.21s/it - ETA 04:19[K
+  |====================>                             | 18/45 -   9.32s/it - ETA 04:10[K
+  |=====================>                            | 19/45 -   9.24s/it - ETA 04:00[K
+  |======================>                           | 20/45 -   9.24s/it - ETA 03:51[K
+  |=======================>                          | 21/45 -   9.26s/it - ETA 03:42[K
+  |========================>                         | 22/45 -   9.31s/it - ETA 03:33[K
+  |=========================>                        | 23/45 -   9.27s/it - ETA 03:23[K
+  |==========================>                       | 24/45 -   9.27s/it - ETA 03:14[K
+  |===========================>                      | 25/45 -   9.34s/it - ETA 03:05[K
+  |============================>                     | 26/45 -   9.36s/it - ETA 02:56[K
+  |==============================>                   | 27/45 -   9.30s/it - ETA 02:46[K
+  |===============================>                  | 28/45 -   9.32s/it - ETA 02:37[K
+  |================================>                 | 29/45 -   9.31s/it - ETA 02:28[K
+  |=================================>                | 30/45 -   9.32s/it - ETA 02:19[K
+  |==================================>               | 31/45 -   9.39s/it - ETA 02:09[K
+  |===================================>              | 32/45 -   9.30s/it - ETA 02:00[K
+  |====================================>             | 33/45 -   9.30s/it - ETA 01:51[K
+  |=====================================>            | 34/45 -   9.28s/it - ETA 01:42[K
+  |======================================>           | 35/45 -   9.31s/it - ETA 01:32[K
+  |========================================>         | 36/45 -   9.26s/it - ETA 01:23[K
+  |=========================================>        | 37/45 -   9.30s/it - ETA 01:14[K
+  |==========================================>       | 38/45 -   9.31s/it - ETA 01:04[K
+  |===========================================>      | 39/45 -   9.32s/it - ETA 00:55[K
+  |============================================>     | 40/45 -   9.27s/it - ETA 00:46[K
+  |=============================================>    | 41/45 -   9.23s/it - ETA 00:37[K
+  |==============================================>   | 42/45 -   9.28s/it - ETA 00:27[K
+  |===============================================>  | 43/45 -   9.31s/it - ETA 00:18[K
+  |================================================> | 44/45 -   9.34s/it - ETA 00:09[K
+  |==================================================| 45/45 -   9.20s/it[K
+[I] vae_decode completed in 417.71 s --- executor.cpp:22
+[I] DGL execution completed in 1777.58 s --- executor.cpp:22
+[I] save result image 0 to 'saida/mem-Q3_K-mmap-vae-ladrilhos-768.png' (success) --- main.cpp:494
+[I] 1/1 images saved --- main.cpp:570
