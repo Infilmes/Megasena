@@ -31,6 +31,7 @@ def medir(y, sr, txt, centro):
     y16 = librosa.resample(y, orig_sr=sr, target_sr=16000) if sr != 16000 else y
     o = ouvir(y16); return {'erroPalavras': round(float(wer(txt, o)), 3), 'vozSim': round(float(emb(y16) @ centro), 3), 'ouvido': o}
 
+torch.set_grad_enabled(False)  # sem isto o decodificador guardava o grafo e a memória estourava (runner desligado)
 base = Rapido(Config(device='cpu', cpu_threads=4)); aluno = Rapido(Config(model='/tmp/aluno/aluno.pt', device='cpu', cpu_threads=4))
 proprias = [l.strip() for l in open('vozes/frases-proprias.txt', encoding='utf-8') if l.strip()]; teste = proprias[-10:]
 res = {'frase': PROVA, 'vozes': []}
@@ -60,6 +61,7 @@ for r in ESC:
         item.setdefault('professor', {})['teste10'] = {'erroPalavrasMedio': round(float(np.mean([t['erroPalavras'] for t in ts])), 3), 'vozSimMedia': round(float(np.mean([t['vozSim'] for t in ts])), 3)}
     item['vozSimOriginal'] = round(float(emb(librosa.resample(yo, orig_sr=so, target_sr=16000) if so != 16000 else yo) @ centro), 3)
     res['vozes'].append(item); print(json.dumps(item, ensure_ascii=False), flush=True)
+    json.dump(res, open(f'{OUT}/resultado.json', 'w'), ensure_ascii=False, indent=1)
 
 # tempo no CPU (PyTorch) do aluno, 4 fios e 1 fio
 spk0 = ESC[0]['falanteRapido']; vel = {}
