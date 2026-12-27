@@ -8,6 +8,8 @@ import {loadTensorflowModel} from 'react-native-fast-tflite';
 import {Sha256} from './zimageArquivos';
 import {TokenizadorQwen} from './zimageTokenizer';
 import {LARGURA_TEXTO, type Motor, type Parte} from './zimagePipeline';
+import {prepararGrade, FICHAS, type ArquivosRope} from './zimageGrade';
+import {prepararModo, tamanhoRemendado, REMENDO_ZIMAGE} from './zimageRemendo';
 import {MANIFESTO_ZIMAGE, enderecos, espacoNecessario, gb, planoDeBaixa, proximoPedaco, respostaDoPedaco, retomarDe, type ArquivoModelo, type RegistroFalhas} from './zimageModelo';
 
 const pasta = () => { const d = new Directory(Paths.document, 'zimage-turbo-int4-v1'); d.create({idempotent: true, intermediates: true}); return d; };
@@ -23,7 +25,9 @@ export function arquivosProntos() {
   const c = lerConferidos(), prontos = new Set<string>();
   for (const a of MANIFESTO_ZIMAGE.arquivos) {
     const f = arquivo(a.nome);
-    if (f.exists && f.size === a.bytes && c[a.nome] === a.sha256) prontos.add(a.nome);
+    const parte = a.nome.replace(/\.tflite$/, ''), remendado = REMENDO_ZIMAGE[parte] ? tamanhoRemendado(parte) : -1;
+    // O modo nítido acrescenta as tabelas de posição no fim do arquivo; o começo continua sendo o baixado.
+    if (f.exists && (f.size === a.bytes || f.size === remendado) && c[a.nome] === a.sha256) prontos.add(a.nome);
   }
   return prontos;
 }
@@ -127,6 +131,8 @@ async function baixarUm(a: ArquivoModelo, avisar: (feito: number, fase: Progress
 
 /** Confere de novo todos os arquivos já baixados (SHA-256 completo). Apaga os que não conferem. */
 export async function conferirTudo(avisar: (nome: string, feito: number, total: number) => void) {
+  // As tabelas de posição podem estar na grade de outra proporção: volta ao original exato antes de conferir.
+  try { if (modeloPronto()) { await prepararModo(arquivosRope, FICHAS, 20); await prepararGrade(arquivosRope, 20); } } catch { /* o SHA-256 decide abaixo */ }
   const c: Conferidos = {};
   for (const a of MANIFESTO_ZIMAGE.arquivos) {
     const f = arquivo(a.nome);
@@ -155,6 +161,22 @@ export function terminouGeracao(ok: boolean) {
   if (ok) { const f = falhas(); if (f.exists) f.delete(); }
 }
 
+// ---------- posições da grade (proporção de verdade; ver zimageGrade.ts) ----------
+// As tabelas de posição de x0 e s0..s5 são trocadas no próprio arquivo (poucos KB, no mesmo lugar), e a cópia
+// original exata fica guardada ao lado, para voltar ao arquivo baixado (mesmo SHA-256).
+export const arquivosRope: ArquivosRope = {
+  async ler(parte, deslocamento, bytes) {
+    const h = arquivo(parte + '.tflite').open(FileMode.ReadOnly);
+    try { h.offset = deslocamento; const b = await h.readBytes(bytes); if (b.length !== bytes) throw Error('Leitura incompleta de ' + parte + '.tflite.'); return b; } finally { h.close(); }
+  },
+  async gravar(parte, deslocamento, dados) {
+    const h = arquivo(parte + '.tflite').open(FileMode.ReadWrite);
+    try { h.offset = deslocamento; await h.writeBytes(dados); } finally { h.close(); }
+  },
+  async lerCopia(parte) { const f = arquivo('rope-original-' + parte + '.bin'); return f.exists ? await f.bytes() : null; },
+  async gravarCopia(parte, dados) { const f = arquivo('rope-original-' + parte + '.bin'); if (!f.exists) f.create(); f.writeSync(dados); },
+};
+
 // ---------- motor ----------
 let tokenizador: TokenizadorQwen | null = null;
 export function lerTokenizador() {
@@ -165,6 +187,7 @@ export function lerTokenizador() {
 export function motorDoAparelho(): Motor {
   let escalas: Float32Array | null = null;
   return {
+    async prepararGrade(colunas, fichas) { marcarParte('grade'); await prepararModo(arquivosRope, fichas, colunas); if (fichas === FICHAS) await prepararGrade(arquivosRope, colunas); },
     async carregar(nome) {
       marcarParte(nome);
       const f = arquivo(nome + '.tflite');

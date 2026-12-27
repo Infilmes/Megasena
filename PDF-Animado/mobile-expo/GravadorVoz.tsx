@@ -6,6 +6,7 @@ import {View,Text,TextInput,Pressable,StyleSheet,Alert,Linking} from 'react-nati
 import {File} from 'expo-file-system';
 import {useAudioRecorder,useAudioRecorderState,requestRecordingPermissionsAsync,setAudioModeAsync,createAudioPlayer,type AudioPlayer} from 'expo-audio';
 import {PRESET_GRAVACAO,LIMITE_GRAVACAO_MS,proximaFase,podeFazer,dicaDaFase,nomeGravacao,relogio,nivelDoMedidor,conferirGravacao,descricaoGravacao,type FaseGravador,type AcaoGravador,type Gravacao} from './gravadorVoz';
+import {avisar} from './studioNotifications';
 import {listarGravacoes,salvarGravacao,apagarGravacao,uriDe,descartarTemporario} from './gravacoesArquivos';
 
 const erro=(e:unknown,padrao:string)=>e instanceof Error&&e.message?e.message:padrao;
@@ -85,7 +86,7 @@ export default function GravadorVoz({titulo='Gravar minha voz',tituloSugerido=''
  async function salvar(){
   const t=tomadaAtual.current;if(!t||!podeFazer(faseAtual.current,'salvar'))return;player.current?.pause();setTrabalhando(true);
   try{
-   const g=await salvarGravacao(t.uri,nome,sugerido);if(!vivo.current)return;
+   const g=await salvarGravacao(t.uri,nome,sugerido);avisar({titulo:'Gravação de voz salva',texto:g.nome+' ('+relogio(g.duracaoMs)+')',tipo:'sucesso'});if(!vivo.current)return;
    setTomada(null);setNome('');ir('salvar');setLista(listarGravacoes());msg('Salva: '+g.nome+' ('+relogio(g.duracaoMs)+').');
    if(usarAoSalvar&&aoUsar)await aoUsar(g);
   }catch(e){msg(erro(e,'Não foi possível salvar a gravação.'))}

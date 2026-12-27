@@ -4,6 +4,7 @@
 // Ordem das partes e cronograma de ruído iguais ao run.py de referência. Cada parte é carregada,
 // usada e liberada antes da próxima, para caber na memória de um iPhone 14.
 import {TokenizadorQwen} from './zimageTokenizer.ts';
+import {gradePara, FICHAS, PX, type Grade} from './zimageGrade.ts';
 
 export const TEXTO = 160;          // fichas que o leitor de texto recebe, com as marcas de conversa
 export const LADO = 20;            // 20 x 20 blocos latentes -> 320 px
@@ -24,6 +25,9 @@ export interface Motor {
   carregar(nome: string): Promise<Parte>;
   /** Linhas int8 [ids.length x 2560] e escalas float32 de embed_i8.bin / embed_scale.bin. */
   lerPalavras(ids: number[]): Promise<{linhas: Int8Array; escalas: Float32Array}>;
+  /** Deixa as partes com o número de fichas (400 ou 2304, zimageRemendo) e as posições da grade (zimageGrade).
+   *  Sem isto, só o quadrado de 20 colunas. */
+  prepararGrade?(colunas: number, fichas: number): Promise<void>;
 }
 export type Etapa = {fase: 'texto' | 'passo' | 'decodificar' | 'pronto'; parte: string; feito: number; total: number; passo?: number; passos?: number};
 
@@ -119,8 +123,11 @@ export type Pedido = {
   forca?: number;
   /** Ruído inicial exato (usado no teste de equivalência com o run.py). */
   ruidoInicial?: Float32Array;
+  /** Forma da imagem (zimageGrade.gradePara). Padrão: quadrado de 20 x 20 fichas (320 px). */
+  grade?: Grade;
 };
-export type Resultado = {rgb: Float32Array; fichasUsadas: number; cortadas: number; segundos: number};
+/** rgb: largura x altura x 3 (0..1), no tamanho inteiro da grade (antes do ajuste final da proporção). */
+export type Resultado = {rgb: Float32Array; largura: number; altura: number; grade: Grade; fichasUsadas: number; cortadas: number; segundos: number};
 
 export async function lerTexto(motor: Motor, tok: TokenizadorQwen, texto: string, avisar: (e: Etapa) => void = () => {}) {
   const f = fichas(tok, texto);
@@ -142,12 +149,14 @@ export async function lerTexto(motor: Motor, tok: TokenizadorQwen, texto: string
 }
 
 export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, avisar: (e: Etapa) => void = () => {}, cancelado: () => boolean = () => false): Promise<Resultado> {
-  const t0 = Date.now(), passos = Math.max(1, Math.min(12, Math.round(pedido.passos ?? 4)));
+  const t0 = Date.now(), passos = Math.max(1, Math.min(12, Math.round(pedido.passos ?? 4))), g = pedido.grade ?? gradePara('1:1');
+  if (motor.prepararGrade) await motor.prepararGrade(g.colunas, g.fichas);
+  else if (g.colunas !== LADO || g.fichas !== FICHAS) throw Error('Este motor só desenha quadrado.');
   const forca = pedido.partida ? Math.max(0.05, Math.min(1, pedido.forca ?? 0.6)) : 1;
   const parar = () => { if (cancelado()) throw Error('Geração cancelada.'); };
   const lido = await lerTexto(motor, tok, pedido.texto, avisar);
   parar();
-  const n = LADO * LADO * CANAIS_LATENTES;
+  const n = g.fichas * CANAIS_LATENTES;
   const eps = pedido.ruidoInicial ?? ruido(pedido.semente ?? 0, n);
   if (eps.length !== n) throw Error('Ruído inicial com tamanho errado.');
   const l = niveis(passos, 1);
@@ -161,7 +170,7 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
     const agora = corte[p], depois = corte[p + 1];
     parar();
     avisar({fase: 'passo', parte: 'cond', feito: 6 + p * 9, total, passo: p + 1, passos});
-    const [oculto0, ajustes, ultimo] = await usar(motor, 'cond', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: imagem}, {forma: [1], dados: Float32Array.of(1 - agora)}]);
+    const [oculto0, ajustes, ultimo] = await usar(motor, 'cond', [{forma: [1, g.fichas, CANAIS_LATENTES], dados: imagem}, {forma: [1], dados: Float32Array.of(1 - agora)}]);
     avisar({fase: 'passo', parte: 'x0', feito: 7 + p * 9, total, passo: p + 1, passos});
     const x0 = (await usar(motor, 'x0', [oculto0, fatias(ajustes.dados, ajustes.forma, 0, 8)]))[0];
     let oculto: {forma: number[]; dados: Float32Array} = juntar(x0, lido.texto);
@@ -178,47 +187,146 @@ export async function gerar(motor: Motor, tok: TokenizadorQwen, pedido: Pedido, 
   }
   parar();
   avisar({fase: 'decodificar', parte: 'dec', feito: total - 1, total});
-  const rgb = (await usar(motor, 'dec', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: imagem}]))[0].dados;
-  if (rgb.length !== PIXELS * PIXELS * 3) throw Error('Decodificador devolveu tamanho inesperado.');
+  const rgb = await decodificarGrade(motor, imagem, g);
   avisar({fase: 'pronto', parte: '', feito: total, total});
-  return {rgb, fichasUsadas: lido.usadas, cortadas: lido.cortadas, segundos: (Date.now() - t0) / 1000};
+  return {rgb, largura: g.largura, altura: g.altura, grade: g, fichasUsadas: lido.usadas, cortadas: lido.cortadas, segundos: (Date.now() - t0) / 1000};
+}
+
+const espelhar = (i: number, n: number) => { if (n === 1) return 0; const p = 2 * (n - 1); const k = ((i % p) + p) % p; return k < n ? k : p - k; };
+
+/** Começos das janelas de 20 fichas ao longo de um eixo de n fichas (n <= 20: uma janela centrada, bordas espelhadas). */
+export function janelas(n: number, lado = LADO, passo = 12) {
+  if (n <= lado) return [-Math.floor((lado - n) / 2)];
+  const k = Math.ceil((n - lado) / passo) + 1;
+  return Array.from({length: k}, (_, i) => Math.round(i * (n - lado) / (k - 1)));
+}
+/** Peso de cada janela em cada ponto do eixo: 1 no miolo, rampa linear onde duas janelas se sobrepõem (somam 1). */
+export function pesosEixo(n: number, inicios: number[]) {
+  const P = n * PX, pesos = inicios.map(() => new Float32Array(P));
+  const rampa = (p: number, a: number, b: number) => Math.max(0, Math.min(1, (p + 0.5 - a) / Math.max(1, b - a)));
+  inicios.forEach((s, i) => {
+    for (let p = 0; p < P; p++) {
+      let w = 1;
+      if (i > 0) w *= rampa(p, s * PX, (inicios[i - 1] + LADO) * PX);
+      if (i < inicios.length - 1) w *= 1 - rampa(p, inicios[i + 1] * PX, (s + LADO) * PX);
+      pesos[i][p] = w;
+    }
+  });
+  // Com 3 janelas sobrepostas as rampas não somam 1 sozinhas: normaliza para a soma ser exatamente 1.
+  for (let p = 0; p < P; p++) { let t = 0; for (const w of pesos) t += w[p]; if (t > 0) for (const w of pesos) w[p] /= t; }
+  return pesos;
+}
+
+/**
+ * Latente da grade (400 fichas, linha a linha) -> imagem (colunas·16) x (linhas·16). O "dec" que o aparelho roda só
+ * aceita 20 x 20 fichas (320 px): a grade é coberta por janelas de 20 x 20 (bordas espelhadas onde falta) e as
+ * janelas se juntam com rampas nas sobreposições. A linha extra incompleta da grade fica de fora.
+ */
+export async function decodificarGrade(motor: Motor, lat: Float32Array, g: Grade) {
+  if (lat.length !== g.fichas * CANAIS_LATENTES) throw Error('Latente com tamanho errado.');
+  const jy = janelas(g.linhas), jx = janelas(g.colunas), py = pesosEixo(g.linhas, jy), px = pesosEixo(g.colunas, jx);
+  const W = g.largura, H = g.altura, out = new Float32Array(W * H * 3), janela = new Float32Array(LADO * LADO * CANAIS_LATENTES);
+  for (let a = 0; a < jy.length; a++) for (let b = 0; b < jx.length; b++) {
+    const oy = jy[a], ox = jx[b];
+    for (let y = 0; y < LADO; y++) for (let x = 0; x < LADO; x++) {
+      const r = espelhar(oy + y, g.linhas), c = espelhar(ox + x, g.colunas);
+      janela.set(lat.subarray((r * g.colunas + c) * CANAIS_LATENTES, (r * g.colunas + c + 1) * CANAIS_LATENTES), (y * LADO + x) * CANAIS_LATENTES);
+    }
+    const rgb = (await usar(motor, 'dec', [{forma: [1, LADO * LADO, CANAIS_LATENTES], dados: janela}]))[0].dados;
+    if (rgb.length !== PIXELS * PIXELS * 3) throw Error('Decodificador devolveu tamanho inesperado.');
+    for (let y = 0; y < H; y++) {
+      const wy = py[a][y], sy = y - oy * PX; if (!wy || sy < 0 || sy >= PIXELS) continue;
+      for (let x = 0; x < W; x++) {
+        const w = wy * px[b][x], sx = x - ox * PX; if (!w || sx < 0 || sx >= PIXELS) continue;
+        const o = (y * W + x) * 3, i = (sy * PIXELS + sx) * 3;
+        out[o] += w * rgb[i]; out[o + 1] += w * rgb[i + 1]; out[o + 2] += w * rgb[i + 2];
+      }
+    }
+  }
+  return out;
+}
+
+/** Ajuste final para a proporção exata (tira no máximo uns pixels das bordas da grade) e passa para bytes. */
+export function ajustar(rgb: Float32Array, g: Grade) {
+  const {largura: w, altura: h, x: x0, y: y0} = g.final, out = new Uint8Array(w * h * 3);
+  if (rgb.length !== g.largura * g.altura * 3) throw Error('Imagem com tamanho errado para a grade.');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++)
+    out[(y * w + x) * 3 + c] = Math.round(Math.max(0, Math.min(1, rgb[((y0 + y) * g.largura + x0 + x) * 3 + c])) * 255);
+  return {largura: w, altura: h, rgb: out};
 }
 
 /** Lado de entrada do codificador "enc" (TAEF1, MIT): o arquivo só tem a entrada de 576 x 576 px (saída 36 x 36 blocos). */
 export const LADO_ENC = 576, BLOCOS_ENC = 36, DESLOCAMENTO_ENC = 128;
 
-/** Põe a imagem 320x320 (RGB 0..1) no meio de uma tela de 576x576, com as bordas espelhadas (como numpy.pad 'reflect'). */
-export function telaParaCodificar(rgb: Float32Array, d = DESLOCAMENTO_ENC) {
-  if (rgb.length !== PIXELS * PIXELS * 3) throw Error('A imagem precisa ter 320 x 320 pontos.');
-  const out = new Float32Array(LADO_ENC * LADO_ENC * 3);
-  const espelho = (i: number) => { const n = PIXELS, p = 2 * (n - 1); let k = ((i % p) + p) % p; return k < n ? k : p - k; };
+/** Deslocamento (px, múltiplo de 16) da imagem da grade dentro da tela de 576 do "enc", contando a linha extra. */
+export function deslocamentoEnc(g: Grade) {
+  const linhasTotal = Math.ceil(g.fichas / g.colunas);
+  return {x: PX * Math.floor((BLOCOS_ENC - g.colunas) / 2), y: PX * Math.floor((BLOCOS_ENC - linhasTotal) / 2)};
+}
+
+/** Põe a imagem (largura x altura, RGB 0..1) numa tela de 576x576, com as bordas espelhadas (como numpy.pad 'reflect'). */
+export function telaParaCodificar(rgb: Float32Array, d: number | {x: number; y: number} = DESLOCAMENTO_ENC, largura = PIXELS, altura = PIXELS) {
+  if (rgb.length !== largura * altura * 3) throw Error('A imagem precisa ter ' + largura + ' x ' + altura + ' pontos.');
+  const dx = typeof d === 'number' ? d : d.x, dy = typeof d === 'number' ? d : d.y, out = new Float32Array(LADO_ENC * LADO_ENC * 3);
   for (let y = 0; y < LADO_ENC; y++) {
-    const sy = espelho(y - d);
+    const sy = espelhar(y - dy, altura);
     for (let x = 0; x < LADO_ENC; x++) {
-      const sx = espelho(x - d), o = (y * LADO_ENC + x) * 3, i = (sy * PIXELS + sx) * 3;
+      const sx = espelhar(x - dx, largura), o = (y * LADO_ENC + x) * 3, i = (sy * largura + sx) * 3;
       out[o] = rgb[i]; out[o + 1] = rgb[i + 1]; out[o + 2] = rgb[i + 2];
     }
   }
   return out;
 }
-/** Dos 36x36 blocos latentes da tela de 576, recorta os 20x20 que cobrem a imagem. */
-export function recortarLatente(lat: Float32Array, d = DESLOCAMENTO_ENC) {
+/** Dos 36x36 blocos latentes da tela de 576, pega as 400 fichas da grade (linha a linha, com a linha extra). */
+export function recortarLatente(lat: Float32Array, d: number | {x: number; y: number} = DESLOCAMENTO_ENC, colunas = LADO) {
   if (lat.length !== BLOCOS_ENC * BLOCOS_ENC * CANAIS_LATENTES) throw Error('Codificador devolveu tamanho inesperado.');
-  const b = d / 16, out = new Float32Array(LADO * LADO * CANAIS_LATENTES);
-  for (let y = 0; y < LADO; y++) out.set(lat.subarray(((y + b) * BLOCOS_ENC + b) * CANAIS_LATENTES, ((y + b) * BLOCOS_ENC + b + LADO) * CANAIS_LATENTES), y * LADO * CANAIS_LATENTES);
+  const bx = (typeof d === 'number' ? d : d.x) / PX, by = (typeof d === 'number' ? d : d.y) / PX, out = new Float32Array(FICHAS * CANAIS_LATENTES);
+  for (let i = 0; i < FICHAS; i++) {
+    const r = Math.floor(i / colunas) + by, c = (i % colunas) + bx, k = (r * BLOCOS_ENC + c) * CANAIS_LATENTES;
+    out.set(lat.subarray(k, k + CANAIS_LATENTES), i * CANAIS_LATENTES);
+  }
   return out;
 }
-/** Imagem 320x320 RGB (0..1) -> latente [400 x 64] pelo codificador "enc" (entrada principal de 576 px, que o
- *  react-native-fast-tflite consegue rodar). Usado por Editar, Imagem de referência e Variar a partir da imagem. */
-export async function codificarImagem(motor: Motor, rgb: Float32Array) {
-  const tela = telaParaCodificar(rgb);
+/** Imagem da grade (largura x altura da grade, RGB 0..1) -> latente [400 x 64] pelo codificador "enc" (entrada principal
+ *  de 576 px, que o react-native-fast-tflite consegue rodar). Usado por Editar, Variar e Imagem de referência. */
+export async function codificarImagem(motor: Motor, rgb: Float32Array, g: Grade = gradePara('1:1')) {
+  if (g.fichas !== FICHAS || g.colunas > BLOCOS_ENC || Math.ceil(g.fichas / g.colunas) > BLOCOS_ENC) return codificarPorJanelas(motor, rgb, g);
+  const d = deslocamentoEnc(g);
+  const tela = telaParaCodificar(rgb, d, g.largura, g.altura);
   const lat = (await usar(motor, 'enc', [{forma: [1, LADO_ENC, LADO_ENC, 3], dados: tela}]))[0];
-  return recortarLatente(lat.dados);
+  return recortarLatente(lat.dados, d, g.colunas);
+}
+
+/** Grade maior que a tela de 576 do "enc" (modo nítido): codifica por janelas de 36 x 36 fichas e cada ficha vem
+ *  da janela em que ela fica mais longe da borda. */
+export async function codificarPorJanelas(motor: Motor, rgb: Float32Array, g: Grade) {
+  if (rgb.length !== g.largura * g.altura * 3) throw Error('A imagem precisa ter ' + g.largura + ' x ' + g.altura + ' pontos.');
+  const R = Math.ceil(g.fichas / g.colunas), C = g.colunas, out = new Float32Array(g.fichas * CANAIS_LATENTES), melhor = new Float32Array(g.fichas).fill(-1);
+  const tela = new Float32Array(LADO_ENC * LADO_ENC * 3);
+  for (const oy of janelas(R, BLOCOS_ENC, 20)) for (const ox of janelas(C, BLOCOS_ENC, 20)) {
+    for (let y = 0; y < LADO_ENC; y++) {
+      const sy = espelhar(oy * PX + y, g.altura);
+      for (let x = 0; x < LADO_ENC; x++) {
+        const sx = espelhar(ox * PX + x, g.largura), o = (y * LADO_ENC + x) * 3, i = (sy * g.largura + sx) * 3;
+        tela[o] = rgb[i]; tela[o + 1] = rgb[i + 1]; tela[o + 2] = rgb[i + 2];
+      }
+    }
+    const lat = (await usar(motor, 'enc', [{forma: [1, LADO_ENC, LADO_ENC, 3], dados: tela}]))[0].dados;
+    for (let i = 0; i < g.fichas; i++) {
+      const ty = Math.floor(i / C) - oy, tx = (i % C) - ox;
+      if (ty < 0 || tx < 0 || ty >= BLOCOS_ENC || tx >= BLOCOS_ENC) continue;
+      const nota = Math.min(R <= BLOCOS_ENC ? 99 : Math.min(ty, BLOCOS_ENC - 1 - ty), C <= BLOCOS_ENC ? 99 : Math.min(tx, BLOCOS_ENC - 1 - tx));
+      if (nota > melhor[i]) { melhor[i] = nota; const k = (ty * BLOCOS_ENC + tx) * CANAIS_LATENTES; out.set(lat.subarray(k, k + CANAIS_LATENTES), i * CANAIS_LATENTES); }
+    }
+  }
+  return out;
 }
 
 /** Estilos da tela (aprovados) -> complemento em inglês, idioma em que o modelo foi ajustado. */
 export const COMPLEMENTO_ESTILO: Record<string, string> = {
-  'Realista': 'photorealistic photograph, natural light, sharp detail',
+  // Realista: descrição fotográfica como a do ensaio do Z-Image original (luz, lente, pele, tecido, anatomia). Com o
+  // complemento curto antigo, pedidos curtos saíam com pele de "boneca de plástico" (avaliação de 24/12).
+  'Realista': 'realistic editorial photograph, natural soft daylight, natural shadow transitions, realistic skin texture with visible pores, natural fabric folds, accurate hands and anatomy, eye-level camera, 50 mm lens, moderate depth of field, no illustration or cartoon style',
   'Cinemático': 'cinematic film still, dramatic lighting, shallow depth of field',
   '3D': '3D render, soft studio lighting, detailed materials',
   'Ilustração': 'illustration, clean lines, rich colors',
@@ -245,7 +353,13 @@ export function montarPedido(texto: string, estilo: string) {
   const t = texto.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
   const c = COMPLEMENTO_ESTILO[estilo];
-  return c ? t + '. ' + c : t;
+  // Enquadramento: o pedido curto com lente 50 mm cortou o rosto (run 51665151180) e o scarpin pedido não apareceu
+  // (saiu descalça). Pede o assunto inteiro no quadro e, se há calçado no pedido, corpo inteiro com os pés à vista.
+  const extra: string[] = [];
+  if (/\b(woman|man|girl|boy|person|people|lady|child|baby|she|he)\b/i.test(t)) extra.push('the whole head and face fully inside the frame');
+  if (/\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');
+  const fim = [c, ...extra].filter(Boolean).join(', ');
+  return fim ? t + '. ' + fim : t;
 }
 
 /** Recorte central na proporção escolhida (o motor desenha quadrado de 320 px). */

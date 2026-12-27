@@ -14,6 +14,9 @@ import {apagarPasta, pastaQuadros, pastaVideos, type VideoPronto} from './export
 import {executarAcao, acoesPara, rotuloDaAcao, type AcaoArquivo} from './compartilhar';
 import {avisar} from './studioNotifications';
 import {aguardarTelao} from './AnimarTelao';
+import {partesSoNoAparelho} from './quadroAnimar';
+import {gerarQuadros} from './exportarAnimarQuadros';
+import {conferirMP4, exigirVideo} from './mp4Conferir';
 
 const doisQuadros = () => new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r())));
 const esperar = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
@@ -32,8 +35,16 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
     try {
       if (!videoNativoDisponivel()) throw Error('Exportar vídeo precisa do app instalado (montagem iOS/Android).');
       if (timeline.duration > VIDEO_MAX_MS) throw Error('O vídeo pode ter até 10 minutos. Encurte a animação em Ajustes.');
-      const tempos = temposDosQuadros(timeline.duration, fps), quadros: string[] = [];
-      for (let i = 0; i < tempos.length; i++) {
+      const {largura, altura} = tamanhoSaida(ajustes.aspect, ladoCurto), nome = nomeDoVideo('animacao'), saida = new File(pastaVideos(), nome);
+      const tempos = temposDosQuadros(timeline.duration, fps), soAparelho = partesSoNoAparelho(timeline);
+      let quadros: string[] = [];
+      if (!soAparelho.length) {
+        // Camadas de texto, imagem e efeitos: desenhadas em código (quadroAnimar.ts), o mesmo desenho conferido no teste com FFmpeg.
+        quadros = await gerarQuadros(timeline, {largura, altura, fps,
+          arquivos: {ler: uri => new File(uri).bytes(), gravar: async (i, png) => { const f = new File(pasta, 'q-' + String(i + 1).padStart(5, '0') + '.png'); f.write(png); return f.uri; }},
+          aoProgredir: (feito, total) => { setTempo(tempos[Math.min(feito, total) - 1] ?? 0); setStatus(textoProgresso('quadros', feito, total)); },
+          cancelado: () => cancelar.current, ceder: () => esperar(0)});
+      } else for (let i = 0; i < tempos.length; i++) {
         if (cancelar.current) throw Error('Exportação cancelada.');
         setTempo(tempos[i]);
         await doisQuadros();
@@ -47,11 +58,13 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
         quadros.push(f.uri);
         if (i % 5 === 0 || i === tempos.length - 1) setStatus(textoProgresso('quadros', i + 1, tempos.length));
       }
-      const {largura, altura} = tamanhoSaida(ajustes.aspect, ladoCurto), nome = nomeDoVideo('animacao'), saida = new File(pastaVideos(), nome);
       const job = trabalhoVideo({quadros, fps, largura, altura, duracaoMs: timeline.duration, saida: saida.uri, media: timeline.media});
       const r = await montarMP4(job, p => setStatus(textoProgresso(p.etapa, p.feito, p.total)));
+      // Lê o arquivo de volta e confere imagem, tamanho, quadros, duração e som antes de dizer que está pronto.
+      setStatus('Conferindo o vídeo…');
+      const conferido = r.bytes <= 512 * 1048576 ? exigirVideo(conferirMP4(await new File(r.uri).bytes()), {largura, altura, duracaoMs: timeline.duration, fps, comAudio: job.audio.length > 0}) : 'Vídeo grande demais para conferir no aparelho.';
       setPronto({uri: r.uri, nome, bytes: r.bytes});
-      setStatus('Vídeo MP4 pronto: ' + nome + ' (' + (r.bytes / 1048576).toFixed(1) + ' MB), salvo em Documentos/videos.');
+      setStatus('Vídeo MP4 pronto: ' + nome + ' (' + (r.bytes / 1048576).toFixed(1) + ' MB), salvo em Documentos/videos. ' + conferido + '.' + (soAparelho.length ? ' (' + soAparelho.join(', ') + ' fotografados da prévia.)' : ''));
       avisar({titulo: 'Vídeo exportado', texto: nome + ' está pronto para compartilhar.', tipo: 'sucesso'});
     } catch (e) {
       setStatus(e instanceof Error ? e.message : String(e));
@@ -84,7 +97,7 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
       {pronto && <View style={s.linha}>{acoesPara(pronto.nome).map(a => <React.Fragment key={a}>{botao(rotuloDaAcao[a], () => void sair(a), trabalhando)}</React.Fragment>)}</View>}
       <Text style={s.titulo}>PDF Animado</Text>
       {botao('Enviar ao Criar meu PDF Animado', () => { onClose(); onEnviarPDF(); }, trabalhando)}
-      <Text accessibilityLiveRegion="polite" style={s.texto}>{status}</Text>
+      <Text testID="animar-exportar-status" accessibilityLiveRegion="polite" style={s.texto}>{status}</Text>
     </ScrollView></SafeAreaView>
   </Modal>;
 }

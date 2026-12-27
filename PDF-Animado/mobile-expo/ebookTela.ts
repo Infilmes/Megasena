@@ -109,3 +109,33 @@ export function renumerar(d: Draft): Draft {
   });
   return mudou ? validateBook({...d, chapters}) : d;
 }
+
+// ---------------- Aba IA (sem internet, sem modelo de linguagem): título, sumário, imagem do capítulo ----------------
+const capitaliza = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/**
+ * Até 3 títulos para o livro, tirados só do que a pessoa escreveu: o nome do 1º capítulo,
+ * a palavra mais repetida do livro ("O/A …" não é inventado: vem do texto) e a 1ª frase curta.
+ */
+export function sugerirTitulosDoLivro(d: Draft): string[] {
+  const out: string[] = [], add = (t: string | null | undefined) => { const x = (t ?? '').replace(/\s+/g, ' ').trim().replace(/[.!?…:;,]+$/, ''); if (x && x.length <= 80 && !out.some(o => o.toLowerCase() === x.toLowerCase()) && x.toLowerCase() !== d.title.trim().toLowerCase()) out.push(x); };
+  const nomes = d.chapters.map((c, i) => partesDoTitulo(c.title, i).nome).filter(n => n && !/^cap[ií]tulo\s*\d*$/i.test(n));
+  add(nomes[0]);
+  const tudo = d.chapters.flatMap(c => c.paragraphs.map(p => p.text)).join('\n');
+  const top = maisRepetidas(tudo, 2);
+  if (top.length >= 2) add(capitaliza(top[0].palavra) + ' e ' + top[1].palavra); else if (top.length) add(capitaliza(top[0].palavra));
+  const primeiro = d.chapters.flatMap(c => c.paragraphs).find(p => p.text.trim());
+  if (primeiro) add(sugerirNomeDoCapitulo(primeiro.text)?.replace(/…$/, ''));
+  return out.slice(0, 3);
+}
+/** Sumário em texto: "Capítulo 1 – Nome", um capítulo por linha, na ordem do livro. */
+export function sumarioDoLivro(d: Draft): string {
+  return d.chapters.map((c, i) => tituloCompleto(c.title, i)).join('\n');
+}
+/** Texto que vai para o Ilustrar desenhar a imagem do capítulo: nome do capítulo + começo do texto (até 600 letras). */
+export function pedidoDeImagemDoCapitulo(d: Draft, capitulo: number): string | null {
+  const c = d.chapters[capitulo]; if (!c) return null;
+  const nome = partesDoTitulo(c.title, capitulo).nome, corpo = c.paragraphs.map(p => p.text.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+  const t = [nome, corpo].filter(Boolean).join('. ');
+  if (!t.trim()) return null;
+  return Array.from(t).slice(0, 600).join('');
+}

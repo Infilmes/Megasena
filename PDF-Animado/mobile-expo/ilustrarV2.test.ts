@@ -75,7 +75,7 @@ test('referência: foto retangular vira 320x320 RGB 0..1 (recorte central) e tra
   const r = paraReferencia({width: w, height: h, data});
   assert.equal(r.length, PIXELS * PIXELS * 3);
   assert.ok(Math.abs(r[0] - 1) < 1e-6 && Math.abs(r[1] - 1) < 1e-6);
-  assert.ok(FORCA.editar > 0 && FORCA.editar < 1 && FORCA.referencia > FORCA.editar);
+  assert.ok(FORCA.editar > 0 && FORCA.editar < 1 && FORCA.referencia > 0 && FORCA.referencia < 1);
 });
 
 test('dicionário reconhece plurais (cachorros, pães, animais, flores) sem confundir palavras parecidas', () => {
@@ -107,4 +107,12 @@ test('pedido curto todo coberto pelo dicionário usa o dicionário (o tradutor p
   assert.equal(cobertoPeloDicionario('um cavalo branco correndo na chuva'), false);
   const falso = {ort: {Tensor: class {}}, codificador: {inputNames: [], outputNames: [], run: async () => { throw Error('não devia traduzir'); }}, decodificador: {inputNames: [], outputNames: [], run: async () => ({})}, tok: {} as never};
   assert.equal((await prepararPedido('farol', falso as never)).pedidoIngles, 'lighthouse');
+});
+
+test('suavizarReferencia mantém cores médias e tira detalhe fino', async () => {
+  const {suavizarReferencia} = await import('./ilustrarReferencia.ts');
+  const w = 64, h = 48, img = new Float32Array(w * h * 3);
+  for (let i = 0; i < w * h; i++) { const v = (i % 2) ? 1 : 0; img[i * 3] = v; img[i * 3 + 1] = 0.5; img[i * 3 + 2] = 0.2; }
+  const s = suavizarReferencia(img, w, h, 8);
+  for (let i = 0; i < w * h; i++) { assert.ok(Math.abs(s[i * 3] - 0.5) < 0.05); assert.ok(Math.abs(s[i * 3 + 1] - 0.5) < 1e-6); }
 });

@@ -9,7 +9,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import {createAudioPlayer,setAudioModeAsync,type AudioPlayer} from 'expo-audio';
 import {palette} from './ApprovedGlass';
 import {estaInstalado,instalarRapido,origemConfigurada,lerVozEscolhida,guardarVozEscolhida,ouvirAmostra,type Leitura} from './vozesRapido';
-import {listaVozes,rotuloVoz} from './vozesRapidoLogica';
+import {listaVozes,rotuloVoz,nomeVoz} from './vozesRapidoLogica';
 import {narrar,paginasDoPdf,textoDoPdf,narracoesGuardadas,type Narracao,type ResultadoNarracao} from './narrarNativo';
 import {intervaloPaginas,duracaoTexto,entregarNarracao,VELOCIDADES,MAX_TEXTO_NARRAR,cabeNaPagina} from './narrarLogica';
 import {executarAcao,acoesPara,rotuloDaAcao} from './compartilhar';
@@ -78,7 +78,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
    {!instalada&&botao(instalando?'Baixando vozes…':'Baixar vozes',()=>void baixarVozes(),instalando,true)}</View>
 
   <Text style={s.secao}>1. Voz</Text>
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.linha} accessibilityLabel="Escolher voz"><Pressable accessibilityRole="button" accessibilityLabel={'Escolher '+ROTULO_MINHA_VOZ+' (gravar a própria voz)'} accessibilityState={{selected:minhaVoz}} disabled={gerando} onPress={escolherMinhaVoz} style={[s.chip,minhaVoz&&s.chipOn]}><Text style={[s.txt,minhaVoz&&{color:'#fff',fontWeight:'800'}]}>🎙 {ROTULO_MINHA_VOZ}</Text></Pressable>{listaVozes().map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Escolher '+rotuloVoz(n)} accessibilityState={{selected:!minhaVoz&&voz===n}} disabled={gerando} onPress={()=>escolher(n)} style={[s.chip,!minhaVoz&&voz===n&&s.chipOn]}><Text style={[s.txt,!minhaVoz&&voz===n&&{color:'#fff',fontWeight:'800'}]}>{n}</Text></Pressable>)}</ScrollView>
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.linha} accessibilityLabel="Escolher voz"><Pressable accessibilityRole="button" accessibilityLabel={'Escolher '+ROTULO_MINHA_VOZ+' (gravar a própria voz)'} accessibilityState={{selected:minhaVoz}} disabled={gerando} onPress={escolherMinhaVoz} style={[s.chip,minhaVoz&&s.chipOn]}><Text style={[s.txt,minhaVoz&&{color:'#fff',fontWeight:'800'}]}>🎙 {ROTULO_MINHA_VOZ}</Text></Pressable>{listaVozes().map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Escolher '+rotuloVoz(n)} accessibilityState={{selected:!minhaVoz&&voz===n}} disabled={gerando} onPress={()=>escolher(n)} style={[s.chip,!minhaVoz&&voz===n&&s.chipOn]}><Text style={[s.txt,!minhaVoz&&voz===n&&{color:'#fff',fontWeight:'800'}]}>{nomeVoz(n)}</Text></Pressable>)}</ScrollView>
   {!minhaVoz&&<View style={s.linha}>{botao(amostra?'Parar amostra':'Ouvir amostra da '+rotuloVoz(voz),ouvirVoz,!instalada||gerando)}</View>}
 
   <Text style={s.secao}>{minhaVoz?'2. Roteiro (opcional, para ler enquanto grava)':'2. Texto'}</Text>

@@ -8,12 +8,12 @@ export const MAX_CAPTURE_SIDE=4096;
  * Codifica RGBA 8 bits (linhas de cima para baixo, sem preenchimento) em PNG.
  * bgra=true troca os canais quando a GPU entregar BGRA. opaque=true grava RGB (sem transparência).
  */
-export function encodePNG(width:number,height:number,pixels:Uint8Array,{bgra=false,opaque=true}:{bgra?:boolean;opaque?:boolean}={}):Uint8Array{
+export function encodePNG(width:number,height:number,pixels:Uint8Array,{bgra=false,opaque=true,nivel=6}:{bgra?:boolean;opaque?:boolean;nivel?:0|1|2|3|4|5|6|7|8|9}={}):Uint8Array{
  if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1||width>MAX_CAPTURE_SIDE||height>MAX_CAPTURE_SIDE)throw Error('Tamanho de captura inválido.');
  if(pixels.length!==width*height*4)throw Error('Quadro capturado incompleto.');
  const ch=opaque?3:4,row=width*ch+1,raw=new Uint8Array(row*height);
  for(let y=0;y<height;y++){const o=y*row;raw[o]=0;for(let x=0;x<width;x++){const i=(y*width+x)*4,p=o+1+x*ch;raw[p]=pixels[i+(bgra?2:0)];raw[p+1]=pixels[i+1];raw[p+2]=pixels[i+(bgra?0:2)];if(!opaque)raw[p+3]=pixels[i+3]}}
- const idat=zlibSync(raw,{level:6}),chunks:Uint8Array[]=[];
+ const idat=zlibSync(raw,{level:nivel}),chunks:Uint8Array[]=[];
  const chunk=(type:string,data:Uint8Array)=>{const c=new Uint8Array(12+data.length),v=new DataView(c.buffer);v.setUint32(0,data.length);for(let i=0;i<4;i++)c[4+i]=type.charCodeAt(i);c.set(data,8);v.setUint32(8+data.length,crc32(c,4,8+data.length));chunks.push(c)};
  const ihdr=new Uint8Array(13),hv=new DataView(ihdr.buffer);hv.setUint32(0,width);hv.setUint32(4,height);ihdr[8]=8;ihdr[9]=opaque?2:6;ihdr[10]=0;ihdr[11]=0;ihdr[12]=0;
  chunk('IHDR',ihdr);chunk('IDAT',idat);chunk('IEND',new Uint8Array(0));

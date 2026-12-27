@@ -1,0 +1,53 @@
+<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/three/three.webgpu.js","three/webgpu":"/three/three.webgpu.js","three/tsl":"/three/three.tsl.js"}}</script></head>
+<body style="margin:0;background:#000"><canvas id="c" width="540" height="960" style="width:540px;height:960px"></canvas>
+<script type="module">
+import * as T from 'three/webgpu';
+import {cenaFicticia} from '/m/nakedEyeCenaTeste.mjs';
+import {prepareV2} from '/m/nakedEyeV2.mjs';
+import {createNakedEyeV2Scene,photoTexture} from '/m/nakedEyeV2Scene.mjs';
+import {legacyScene} from '/m/legado.mjs';
+import {motionAt} from '/m/nakedEyeMath.mjs';
+import {PresentationClock} from '/m/presentation.mjs';
+const save=(name,body)=>fetch('/save?name='+name,{method:'POST',body});
+const log={};
+const caso=new URLSearchParams(location.search).get('caso');const pre=caso?caso+'-':'';
+try{
+ const canvas=document.getElementById('c');
+ const renderer=new T.WebGPURenderer({canvas,alpha:true,antialias:true});renderer.setPixelRatio(1);renderer.setSize(540,960,false);renderer.setClearColor(0,0);await renderer.init();
+ log.backend=renderer.backend.constructor.name;
+ let t0=performance.now(),cena;
+ if(caso){const meta=await (await fetch('/entrada/'+caso+'.json')).json(),rgba=new Uint8Array(await (await fetch('/entrada/'+caso+'.rgba')).arrayBuffer()),dep=new Uint8Array(await (await fetch('/entrada/'+caso+'.depth')).arrayBuffer());
+  cena={photo:{width:meta.width,height:meta.height,data:rgba},depth:{width:meta.depthWidth,height:meta.depthHeight,data:dep,origin:'neural'}}}
+ else cena=cenaFicticia();
+ log.caso=caso||'ficticia';log.cenaMs=performance.now()-t0;
+ t0=performance.now();const prep=prepareV2(cena.photo,cena.depth);log.prepareMs=performance.now()-t0;log.torn=prep.torn.reduce((a,b)=>a+b,0);log.triangles=(prep.indices.length+prep.copies.indices.length)/3;
+ const tex=photoTexture(cena.photo);
+ const v2=createNakedEyeV2Scene(prep,tex,{aspect:540/960,logicalWidth:390});
+ // a foto do caminho antigo como no aparelho: Texture de bitmap (flipY padrão) + uv do PlaneGeometry
+ const bmp=await createImageBitmap(new ImageData(new Uint8ClampedArray(cena.photo.data),cena.photo.width,cena.photo.height));
+ const oldTex=new T.Texture(bmp);oldTex.colorSpace=T.SRGBColorSpace;oldTex.needsUpdate=true;
+ const old=legacyScene(oldTex,cena.depth);
+ const shot=async(name,s)=>{renderer.render(s.scene,s.camera);await save(pre+name,canvas.toDataURL('image/png'))};
+ const times=[];
+ for(const sec of [0,1.75,3.5,5.25]){const m=motionAt(sec,1);
+  v2.setFrame({motion:m,dissolve:0,reduced:false});let a=performance.now();await shot(`comparar-v2-${sec}.png`,v2);times.push(performance.now()-a);
+  old.setFrame({seconds:sec,p:0,reduced:false});await shot(`comparar-atual-${sec}.png`,old)}
+ log.renderMsMedio=times.reduce((a,b)=>a+b,0)/times.length;
+ // sequência de 4 s com o relógio do leitor (PresentationClock: 4000 ms; dissolução automática a partir de 2200 ms)
+ const seq=caso?[0,1000,2600,2900,3200,3500,3800,4000]:[0,500,1000,1500,2000,2300,2600,2900,3200,3500,3800,3990,4000];
+ const clock=new PresentationClock(0);
+ log.sequencia=[];
+ for(const ms of seq){const p=clock.progress(ms),m=motionAt(ms/1000,1);
+  v2.setFrame({motion:m,dissolve:p,reduced:false});await shot(`sequencia-v2-${String(ms).padStart(4,'0')}.png`,v2);
+  old.setFrame({seconds:ms/1000,p,reduced:false});await shot(`sequencia-atual-${String(ms).padStart(4,'0')}.png`,old);log.sequencia.push({ms,progresso:p})}
+ if(!caso){
+ // toque em 1000 ms: antecipa a revelação
+ const tap=new PresentationClock(0);tap.reveal(1000);log.toque=[];
+ for(const ms of [1000,1100,1200,1300,1360,1400]){const p=tap.progress(ms);v2.setFrame({motion:motionAt(ms/1000,1),dissolve:p,reduced:false});await shot(`toque-v2-${ms}.png`,v2);log.toque.push({ms,progresso:p})}
+ // movimento reduzido: sem movimento nem poeira, só esmaecimento suave
+ for(const ms of [0,2600,3200,3800,4000]){const p=clock.progress(ms);v2.setFrame({motion:motionAt(ms/1000,1),dissolve:p,reduced:true});await shot(`reduzido-v2-${ms}.png`,v2)}
+ }
+ log.ok=true;
+}catch(e){log.ok=false;log.erro=String(e&&e.stack||e)}
+await save(pre+'log.json',JSON.stringify(log,null,1));await save('fim.json','{}');
+</script></body></html>

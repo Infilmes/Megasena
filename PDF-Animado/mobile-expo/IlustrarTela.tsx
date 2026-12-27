@@ -7,11 +7,14 @@ import IlustrarLimpo, {ESTILOS, type Acao} from './IlustrarLimpo';
 import IlustrarResultado, {type ImagemGerada} from './IlustrarResultado';
 import IllustrationStudio from './IllustrationStudio';
 import type {SpatialPair} from './SpatialStudio';
-import {gerar, montarPedido, recortar, codificarImagem, PIXELS, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
+import {gerar, montarPedido, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
+import {gradePara, FICHAS, type Grade} from './zimageGrade';
+import {escolherFichas} from './zimageRemendo';
+import type {Imagem} from './profundidadeImagem';
 import {codificarPng, lerPng} from './zimageArquivos';
 import {decodificarImagem} from './profundidadeImagem';
 import {escolherImagem} from './galeria';
-import {paraReferencia, rgbParaFloat, recortarBytes, infoResultados, FORCA} from './ilustrarReferencia';
+import {paraReferencia, suavizarReferencia, rgbParaFloat, rgbParaImagem, recortarBytes, recortarRegiao, infoResultados, FORCA} from './ilustrarReferencia';
 import {ampliar} from './realce';
 import {ampliadorDoAparelho, baixarAmpliador, ampliadorPronto, BYTES_AMPLIADOR, LICENCA_AMPLIADOR} from './realceNativo';
 import {ESTILOS_EXTRAS_IMG} from './ilustrarEstilosExtras';
@@ -21,6 +24,7 @@ import {comecarDitado, type Ditado} from './dictationNative';
 import {baixarTradutor, bytesTradutor, cancelarBaixaTradutor, pedidoParaOMotor, tradutorPronto} from './traducaoNativo';
 import {LICENCA_TRADUTOR} from './traducaoModelo';
 import {executarAcao} from './compartilhar';
+import {AJUDA_ILUSTRAR, textoAjuda} from './ajudaTelas';
 import {avisar} from './studioNotifications';
 import {entregarImagem} from './ilustrarEntrega';
 
@@ -44,7 +48,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   const [mensagem, setMensagem] = useState(''), [ocupado, setOcupado] = useState(false);
   const [baixa, setBaixa] = useState<Progresso | null>(null), [pedirBaixa, setPedirBaixa] = useState(false), [etapa, setEtapa] = useState<Etapa | null>(null);
   const [avancado, setAvancado] = useState(false);
-  const [referencia, setReferencia] = useState<{uri: string; rgb: Float32Array} | null>(null), [verMais, setVerMais] = useState(false), [ouvindo, setOuvindo] = useState(false);
+  const [referencia, setReferencia] = useState<{uri: string; img: Imagem} | null>(null), [verMais, setVerMais] = useState(false), [ouvindo, setOuvindo] = useState(false);
   const cancelado = useRef(false), ditado = useRef<Ditado | null>(null);
 
   useEffect(() => { if (p.initialPrompt) { setPrompt(p.initialPrompt); p.onConsumedPrompt(); } }, [p.initialPrompt]);
@@ -66,8 +70,8 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     finally { setBaixa(null); setOcupado(false); }
   }
 
-  // partida: imagem 320x320 (RGB 0..1) de onde o motor parte (imagem de referência ou a imagem que está sendo editada).
-  type Opcoes = {semente?: number; passos?: number; base?: ImagemGerada; partida?: Float32Array; forca?: number; rotulo?: string};
+  // partida: imagem de onde o motor parte (imagem de referência, ou a imagem que está sendo editada/variada).
+  type Opcoes = {semente?: number; passos?: number; base?: ImagemGerada; partida?: Imagem; forca?: number; rotulo?: string};
   async function criar(o: Opcoes = {}) {
     if (ocupado) return;
     const texto = (o.base && !prompt.trim() ? o.base.pedido : prompt).trim();
@@ -87,17 +91,26 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       const pedido = montarPedido(preparado.pedidoIngles, est);
       // Imagem de partida (referência ou Editar): o codificador "enc" leva a imagem para o espaço do motor,
       // e o desenho começa no meio do caminho (img2img) em vez de começar do ruído puro.
-      const partidaImg = o.partida ?? (o.base ? undefined : referencia?.rgb);
+      // A proporção é desenhada de verdade: as 400 fichas do motor ficam numa grade com a forma pedida (zimageGrade).
+      // Nítido (2304 fichas, 9:16 = 576 x 1024) por padrão; rápido (400 fichas) se o aparelho já fechou o app gerando.
+      const fichas = o.base?.fichas ?? escolherFichas(lerFalhas()?.falhas ?? 0, memoriaDoAparelho());
+      const g: Grade = gradePara(prop, fichas);
+      const partidaImg = o.partida ?? (o.base ? undefined : referencia?.img);
       let partida: Float32Array | undefined;
-      if (partidaImg) { setEtapa({fase: 'texto', parte: 'enc', feito: 0, total: 1}); partida = await codificarImagem(motor, partidaImg); if (cancelado.current) throw Error('Cancelado.'); }
-      const r = await gerar(motor, tok, {texto: pedido, passos, semente, partida, forca: partida ? (o.forca ?? FORCA.referencia) : undefined}, setEtapa, () => cancelado.current);
+      if (partidaImg) { setEtapa({fase: 'texto', parte: 'enc', feito: 0, total: 1}); let rgbPartida = paraReferencia(partidaImg, g.largura, g.altura);
+        // Referência de estilo (outro estilo que não Realista): só formas e cores da referência, e força maior.
+        if (!o.partida && est !== 'Realista') rgbPartida = suavizarReferencia(rgbPartida, g.largura, g.altura);
+        partida = await codificarImagem(motor, rgbPartida, g); if (cancelado.current) throw Error('Cancelado.'); }
+      const r = await gerar(motor, tok, {texto: pedido, passos, semente, partida, forca: partida ? (o.forca ?? FORCA.referencia) : undefined, grade: g}, setEtapa, () => cancelado.current);
       terminouGeracao(true);
       const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8);
-      const corte = recortar(r.rgb, PIXELS, prop), dir = pastaResultados();
+      const corte = ajustar(r.rgb, g), dir = pastaResultados();
+      // "-quadrado.png" guarda a imagem inteira da grade (fonte de Editar, Variar e Aprimorar); o nome ficou pelo histórico.
+      const inteira = ajustar(r.rgb, {...g, final: {largura: g.largura, altura: g.altura, x: 0, y: 0}});
       const fq = new File(dir, id + '-quadrado.png'), fi = new File(dir, id + '.png');
-      fq.create(); fq.writeSync(codificarPng(PIXELS, PIXELS, recortar(r.rgb, PIXELS, '1:1').rgb));
+      fq.create(); fq.writeSync(codificarPng(inteira.largura, inteira.altura, inteira.rgb));
       fi.create(); fi.writeSync(codificarPng(corte.largura, corte.altura, corte.rgb));
-      const img: ImagemGerada = {id, uri: fi.uri, nome: 'ilustracao-' + id.slice(0, 10) + '.png', largura: corte.largura, altura: corte.altura, pedido: texto, estilo: est, proporcao: prop, semente, passos, segundos: r.segundos, quadrado: fq.uri};
+      const img: ImagemGerada = {id, uri: fi.uri, nome: 'ilustracao-' + id.slice(0, 10) + '.png', largura: corte.largura, altura: corte.altura, pedido: texto, estilo: est, proporcao: prop, semente, passos, segundos: r.segundos, quadrado: fq.uri, colunas: g.colunas, fichas: g.fichas};
       const meta = new File(dir, id + '.json'); meta.create(); meta.writeSync(JSON.stringify(img));
       setResultados(l => [img, ...l.filter(x => x.id !== img.id)].slice(0, 4)); setSel(0); setAberto(img);
       setMensagem(r.cortadas ? 'A descrição era longa: as últimas ' + r.cortadas + ' partes não couberam.' : '');
@@ -110,14 +123,24 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
 
   function confirmar(texto: string, sim = 'Tentar') { return new Promise<boolean>(r => Alert.alert('Ilustrar', texto, [{text: 'Cancelar', style: 'cancel', onPress: () => r(false)}, {text: sim, onPress: () => r(true)}])); }
   const escolhido = () => resultados[sel] ?? null;
+  async function fonte(img: ImagemGerada): Promise<Imagem | null> {
+    try { const q = lerPng(await new File(img.quadrado).bytes()); return rgbParaImagem(q.rgb, q.largura, q.altura); } catch { return null; }
+  }
   // Editar: parte dos pontos da PRÓPRIA imagem escolhida (codificador "enc", img2img) e redesenha com o texto novo do campo.
   async function editar(img: ImagemGerada | null) {
     if (!img) { setMensagem('Gere uma imagem primeiro.'); return; }
     if (!prompt.trim() || prompt.trim() === img.pedido) { setAberto(null); setPrompt(img.pedido); setMensagem('Mude a descrição no campo (o que deve mudar na imagem) e toque em Editar de novo.'); return; }
-    let rgb: Float32Array;
-    try { rgb = rgbParaFloat(lerPng(await new File(img.quadrado).bytes()).rgb); } catch { setMensagem('Não consegui ler esta imagem para editar. Gere de novo.'); return; }
+    const partida = await fonte(img);
+    if (!partida) { setMensagem('Não consegui ler esta imagem para editar. Gere de novo.'); return; }
     setAberto(null);
-    await criar({base: {...img, pedido: prompt}, partida: rgb, forca: FORCA.editar, passos: img.passos, rotulo: 'Edição pronta'});
+    await criar({base: {...img, pedido: prompt}, partida, forca: FORCA.editar, passos: img.passos, rotulo: 'Edição pronta'});
+  }
+  // Variar: mesma descrição e proporção, outra semente, partindo da própria imagem (mantém o clima, muda os detalhes).
+  async function variar(img: ImagemGerada | null) {
+    if (!img) { setMensagem('Gere uma imagem primeiro.'); return; }
+    const partida = await fonte(img);
+    setAberto(null);
+    await criar({base: {...img, pedido: prompt.trim() || img.pedido}, partida: partida ?? undefined, forca: FORCA.variar, passos: img.passos, rotulo: 'Variação pronta'});
   }
   // Aprimorar: amplia 4 vezes (320 -> 1280 px no quadrado) com o Real-ESRGAN no próprio aparelho, e recorta na proporção.
   async function aprimorar(img: ImagemGerada | null) {
@@ -138,7 +161,11 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       ampl = await ampliadorDoAparelho();
       const t0 = Date.now();
       const g = await ampliar(rgbParaFloat(q.rgb), q.largura, q.altura, ampl, (feito, total) => setEtapa({fase: 'decodificar', parte: 'ampliar', feito, total}), () => cancelado.current);
-      const corte = recortarBytes(g.rgb, g.largura, img.proporcao);
+      // Imagem da grade: amplia a imagem inteira e aplica o mesmo ajuste final x4. Imagens antigas (quadrado): recorte.
+      const gi = gradePara(img.proporcao, img.fichas ?? FICHAS), f = img.colunas ? gi.final : null;
+      const corte = f && img.colunas === gi.colunas
+        ? recortarRegiao(g.rgb, g.largura, {x: f.x * 4, y: f.y * 4, largura: f.largura * 4, altura: f.altura * 4})
+        : recortarBytes(g.rgb, g.largura, img.proporcao);
       const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8), dir = pastaResultados();
       const fq = new File(dir, id + '-quadrado.png'), fi = new File(dir, id + '.png');
       fq.create(); fq.writeSync(new File(img.quadrado).bytesSync());
@@ -156,8 +183,9 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       const r = await escolherImagem({type: ['image/png', 'image/jpeg', 'image/webp']});
       if (r.canceled || !r.assets?.[0]) return;
       const a = r.assets[0];
-      const rgb = paraReferencia(decodificarImagem(await new File(a.uri).bytes()));
-      setReferencia({uri: a.uri, rgb});
+      const foto = decodificarImagem(await new File(a.uri).bytes());
+      paraReferencia(foto, 16, 16); // confere já que a imagem abre; o tamanho certo é feito na hora de gerar
+      setReferencia({uri: a.uri, img: foto});
       setMensagem('Imagem de referência escolhida: a próxima imagem parte dela e segue a sua descrição.');
     } catch (e) { setMensagem(String(e instanceof Error ? e.message : e).replace('Use uma foto JPEG ou PNG', 'Use uma imagem JPEG ou PNG (WEBP: abra pela Galeria/Fotos, que converte)')); }
   }
@@ -175,7 +203,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     const img = escolhido();
     if (a === 'voltar') { if (!ocupado) p.onBack(); return; }
     if (a === 'gerar' || a === 'enviar') return void criar();
-    if (a === 'variar') return img ? void criar({base: {...img, pedido: prompt.trim() || img.pedido}}) : setMensagem('Gere uma imagem primeiro.');
+    if (a === 'variar') return void variar(img);
     if (a === 'aprimorar') return void aprimorar(img);
     if (a === 'editar') return void editar(img);
     if (a === 'microfone') return void microfone();
@@ -186,7 +214,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     if (a === 'verMais') { setVerMais(true); return; }
     if (a === 'ajuda') {
       const prontos = arquivosProntos().size, total = MANIFESTO_ZIMAGE.arquivos.length;
-      Alert.alert('Ilustrar', 'Descreva a imagem em português e toque em Gerar imagem. A imagem é desenhada no próprio aparelho (cerca de 2 a 4 minutos), sem internet, depois de baixar o motor uma vez (' + gb(totalBytes(MANIFESTO_ZIMAGE) + bytesTradutor()) + '). Você escreve em português: o próprio aparelho traduz por dentro para o motor, que entende melhor inglês. O motor desenha quadrado de 320 px (o modelo só aceita esse tamanho); outras proporções são um recorte do centro. Aprimorar amplia 4 vezes (até 1280 px) no próprio aparelho. Imagem de referência e Editar partem da própria imagem.\n\nMotor: ' + prontos + ' de ' + total + ' arquivos prontos. Tradutor: ' + (tradutorPronto() ? 'pronto' : 'falta baixar') + '.', [
+      Alert.alert('Ajuda: Ilustrar', textoAjuda(AJUDA_ILUSTRAR) + '\n\nComo funciona: a imagem é desenhada no próprio aparelho (cerca de 2 a 4 minutos), sem internet, depois de baixar o motor uma vez (' + gb(totalBytes(MANIFESTO_ZIMAGE) + bytesTradutor()) + '). Você escreve em português: o próprio aparelho traduz por dentro para o motor, que entende melhor inglês. A proporção escolhida é desenhada de verdade (9:16 sai com 576 x 1024 px direto do motor no modo nítido; se o aparelho fechar o app por falta de memória, o Ilustrar passa ao modo rápido, 234 x 416). Aprimorar amplia 4 vezes no próprio aparelho. Imagem de referência, Editar e Variar partem da própria imagem.\n\nMotor: ' + prontos + ' de ' + total + ' arquivos prontos. Tradutor: ' + (tradutorPronto() ? 'pronto' : 'falta baixar') + '.', [
         {text: 'Licenças', onPress: () => Alert.alert('Licenças do motor de imagens', LICENCA_TRADUTOR + '\n\n' + LICENCA_AMPLIADOR + '\n\n' + textoLicencas())}, {text: 'Importar arte pronta', onPress: () => setAvancado(true)}, {text: 'OK'}]);
     }
   }
@@ -234,7 +262,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     </Modal>
     <Modal visible={!!aberto} animationType="slide" onRequestClose={() => setAberto(null)}>
       {aberto && <IlustrarResultado imagem={aberto} ocupado={ocupado} onFechar={() => setAberto(null)}
-        onVariar={() => { const b = aberto; setAberto(null); void criar({base: b}); }}
+        onVariar={() => void variar(aberto)}
         onEditar={() => void editar(aberto)}
         onAprimorar={() => void aprimorar(aberto)}
         onPdf={() => { const b = aberto; setAberto(null); p.onPdf(b); }}

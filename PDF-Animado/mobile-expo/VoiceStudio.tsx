@@ -50,7 +50,7 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  function lerTexto(){if(!texto.trim()){setEstado('Digite ou cole um texto para ouvir.');return}try{tocar(lerEmVozAlta(texto,voz,{velocidade:rate,aoEstado}),rotuloVoz(voz)+' · leitura terminada.')}catch(e){setEstado(e instanceof Error?e.message:'Voz inválida.')}}
  function select(row:VoiceReference){try{pararLeitura();player.pause();player.replace(assets[row.number]);setSelected(row.number);player.setPlaybackRate(rate);player.play();setMessage(row.label+' · gravação original');}catch(e){setMessage(e instanceof Error?e.message:'Não foi possível reproduzir a gravação.');}}
  const button=(label:string,action:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} style={[s.button,disabled&&{opacity:.4}]} onPress={action}><Text style={s.white}>{label}</Text></Pressable>;
- return <SafeAreaView style={s.root}><ScrollView contentContainerStyle={s.body}>
+ return <SafeAreaView style={s.root}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
  <Brand compact/>
  {button('Voltar',()=>{pararLeitura();player.pause();onBack()})}<Text style={s.title}>Vozes</Text>
  <Text style={s.white}>Vozes do aparelho · 42 vozes em português do Brasil</Text>

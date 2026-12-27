@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {aplicarGlossario, reforcar} from './traducaoPt.ts';
+
+test('glossário entende grafias do dia a dia (escarpão, escarpim, scarpin, louro/loiro, microporos, dentes hollywoodianos, grande angular)', () => {
+  const casos: [string, string][] = [
+    ['escarpão', 'high-heel pumps'], ['escarpim', 'high-heel pumps'], ['scarpin', 'high-heel pumps'], ['Escarpins pretos', 'high-heel pumps'],
+    ['microporos na pele', 'realistic skin texture with visible pores'], ['pele com poros', 'realistic skin texture with visible pores'],
+    ['pele com microporos visíveis', 'realistic skin texture with visible pores'], ['dentes hollywoodianos', 'bright white Hollywood smile'],
+    ['sorrindo com dentes brancos estilo Hollywood', 'bright white Hollywood smile'], ['cabelo louro', 'blonde hair'], ['cabelos loiros', 'blonde hair'],
+    ['câmera grande angular', 'wide-angle lens'], ['grande-angular', 'wide-angle lens'], ['fotografia realista de fotógrafo profissional', 'realistic photograph taken by a professional photographer'],
+    ['com as duas mãos apoiadas no sofá', 'both hands resting on the sofa'],
+  ];
+  for (const [pt, en] of casos) { const g = aplicarGlossario(pt); assert.ok(g.texto.includes(en), pt + ' -> ' + g.texto); }
+  assert.equal(aplicarGlossario('câmera grande angular').inteiro, true);
+  assert.equal(aplicarGlossario('sentada num sofá azul').inteiro, false);
+  assert.match(aplicarGlossario('vestindo calça e escarpão').texto, /trousers e high-heel pumps/);
+});
+
+test('reforço não acrescenta "two" quando a tradução já diz "both"', () => {
+  assert.equal(reforcar('com as duas mãos', 'with both hands').texto, 'with both hands');
+});
+
+test('termo do glossário que o tradutor perde volta no fim', async () => {
+  const {traduzirComGlossario} = await import('./traducaoPt.ts');
+  const tr = {ort: {Tensor: class {}}, codificador: {}, decodificador: {}, tok: {}} as any;
+  // trecho inteiro do glossário não chama o tradutor
+  assert.equal(await traduzirComGlossario(tr, 'câmera grande angular, cabelo loiro'), 'wide-angle lens, blonde hair');
+});

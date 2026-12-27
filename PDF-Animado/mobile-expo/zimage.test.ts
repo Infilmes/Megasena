@@ -122,3 +122,9 @@ test('imagem do Ilustrar vira linha do tempo válida para o PDF Animado e é ent
   assert.equal(retirarImagem(2000)?.uri, 'file:///a.png'); assert.equal(retirarImagem(2000), null);
   entregarImagem('file:///a.png', 'a.png', 0); assert.equal(retirarImagem(11 * 60 * 1000), null);
 });
+
+test('enquadramento: rosto inteiro para pessoas e corpo inteiro quando há calçado', () => {
+  const a = montarPedido('a woman sitting on a sofa wearing high-heel pumps', 'Realista');
+  assert.match(a, /face fully inside the frame/); assert.match(a, /feet and the shoes/);
+  assert.doesNotMatch(montarPedido('a lighthouse at dusk', 'Realista'), /face|shoes/);
+});

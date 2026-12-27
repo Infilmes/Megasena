@@ -5,7 +5,7 @@ import {executarAcao, type AcaoArquivo} from './compartilhar';
 
 // Tela de resultado do Ilustrar: a imagem gerada grande, e o que fazer com ela.
 // Mesmo fundo branco e verde-turquesa da página de trabalho aprovada.
-export type ImagemGerada = {id: string; uri: string; nome: string; largura: number; altura: number; pedido: string; estilo: string; proporcao: string; semente: number; passos: number; segundos: number; quadrado: string; ampliada?: boolean};
+export type ImagemGerada = {id: string; uri: string; nome: string; largura: number; altura: number; pedido: string; estilo: string; proporcao: string; semente: number; passos: number; segundos: number; quadrado: string; ampliada?: boolean; colunas?: number; fichas?: number};
 const ink = '#0b2233', cinza = '#5b6b78', teal = '#0f9ea6', linha = '#e3ebef';
 
 export default function IlustrarResultado(p: {imagem: ImagemGerada; ocupado?: boolean; onFechar: () => void; onVariar: () => void; onEditar: () => void; onAprimorar: () => void; onPdf: () => void; onAnimar: () => void}) {
@@ -33,7 +33,7 @@ export default function IlustrarResultado(p: {imagem: ImagemGerada; ocupado?: bo
     <View style={s.linha}><B t="Usar no PDF Animado" f={p.onPdf} cheio/><B t="Animar" f={p.onAnimar}/></View>
     <Text style={s.titulo}>Refazer</Text>
     <View style={s.linha}><B t="Variar" f={p.onVariar}/><B t="Editar" f={p.onEditar}/><B t={p.imagem.ampliada ? 'Aprimorada' : 'Aprimorar'} f={p.onAprimorar} off={p.imagem.ampliada}/></View>
-    <Text style={s.ajuda}>Variar: mesma descrição, outra imagem. Editar: escreva no campo o que deve mudar; o motor parte desta própria imagem e redesenha. Aprimorar: amplia 4 vezes (até 1280 px) com mais nitidez, no próprio aparelho.</Text>
+    <Text style={s.ajuda}>Variar: mesma descrição, outra versão desta imagem. Editar: escreva no campo o que deve mudar; o motor parte desta própria imagem e redesenha. Aprimorar: amplia 4 vezes com mais nitidez, no próprio aparelho.</Text>
     {!!msg && <Text accessibilityLiveRegion="polite" style={s.msg}>{msg}</Text>}
   </View>;
   return <SafeAreaView style={s.raiz}>

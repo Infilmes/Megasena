@@ -27,6 +27,7 @@ import {cuesToSrt,evenCues,segmentsToCues} from './mediaSubtitleGen';
 import {transcreverArquivo,type TrabalhoLegenda} from './mediaSubtitleNative';
 import {GravarVideoBiblioteca} from './GravarVideoBotoes';
 import {nomeNaBiblioteca,type VideoGravado} from './gravadorVideo';
+import EnviarTV from './EnviarTV';
 type Item=LibraryItem&{uri:string};
 // Duração e capa lidas do próprio arquivo, em partes (serve para arquivos grandes).
 async function medirNoArquivo(row:LibraryItem,f:File):Promise<LibraryItem>{if(!suportaDuracao(row)||!f.exists||!Number.isSafeInteger(f.size)||f.size<=0)return row;let h:ReturnType<File['open']>|null=null;try{h=f.open(FileMode.ReadOnly);const handle=h;const {item,capa}=medirItem(row,leitorEmBlocos(f.size,(pos,n)=>{handle.offset=pos;return handle.readBytesSync(n)}));if(capa&&!row.cover){const nome=await gravarCapa(libraryDir(),row.id,capa);if(nome)return {...item,cover:nome}}return item}catch{return row}finally{try{h?.close()}catch{}}}
@@ -60,7 +61,7 @@ export default function MediaStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  const snapshot=useRef<LibrarySnapshot>(emptyLibrary());
  const [items,setItems]=useState<Item[]>([]),[index,setIndex]=useState(-1),[message,setMessage]=useState('Importe arquivos locais de áudio ou vídeo.'),[rate,setRate]=useState(1),[volume,setVolume]=useState(1),[muted,setMuted]=useState(false),[loading,setLoading]=useState(false);
  const video=useVideoPlayer(null,p=>{p.timeUpdateEventInterval=.25;p.allowsExternalPlayback=true});
- const [sharing,setSharing]=useState(false),completing=useRef(false);
+ const [sharing,setSharing]=useState(false),[tvAberta,setTvAberta]=useState(false),completing=useRef(false);
  const audio=useAudioPlayer(null),audioState=useAudioPlayerStatus(audio),view=useRef<VideoView>(null),generation=useRef(0),alive=useRef(true),serial=useRef<Promise<void>>(Promise.resolve());
  const item=items[index],isVideo=item?.kind==='video';
  const vTime=useEvent(video,'timeUpdate',{currentTime:0,currentLiveTimestamp:null,currentOffsetFromLive:null,bufferedPosition:0});
@@ -216,7 +217,7 @@ export default function MediaStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
   {isVideo&&vStatus?.status==='error'&&<Text style={[s.branco,{position:'absolute',top:d(24),left:d(28),right:d(180),fontSize:d(22)}]}>Formato não suportado ou erro ao reproduzir.</Text>}
   <View style={[s.linha,{position:'absolute',top:d(20),right:d(22),gap:d(16)}]}>
    {Platform.OS==='ios'?<View accessibilityLabel="AirPlay: transmitir para TV ou caixa de som" style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)}]}><VideoAirPlayButton tint="#ffffff" activeTint="#5eead4" prioritizeVideoDevices={isVideo} style={{width:d(44),height:d(44)}}/></View>
-   :<Pressable accessibilityRole="button" accessibilityLabel="Transmitir" onPress={transmitirAndroid} style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)}]}>{ico(P.transmitir,40)}</Pressable>}
+   :<Pressable accessibilityRole="button" testID="reprodutor-transmitir" accessibilityLabel="Transmitir" onPress={()=>setTvAberta(true)} style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)}]}>{ico(P.transmitir,40)}</Pressable>}
    <Pressable accessibilityRole="button" accessibilityLabel="Tela cheia" accessibilityState={{disabled:!isVideo||loading}} disabled={!isVideo||loading} onPress={enterFullscreen} style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)},desl(!isVideo||loading)]}>{ico(P.telaCheia,38)}</Pressable></View>
   <View style={[s.linha,{position:'absolute',left:d(30),right:d(30),bottom:d(14),gap:d(14)}]}>
    <Text accessibilityLabel={'Posição '+format(time)+' de '+format(duration)} style={[s.branco,{fontSize:d(24),fontWeight:'600'}]}>{format(time)}</Text>
@@ -273,7 +274,7 @@ export default function MediaStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  {deitada?<ScrollView contentContainerStyle={[s.linha,{alignItems:'flex-start',justifyContent:'center',gap:d(40),paddingBottom:d(30)}]}><View style={{width:d(941)}}>{Esquerda}</View><View style={{width:d(941),gap:d(18),paddingTop:d(40)}}>{Seletores}{Lista}</View></ScrollView>
  :<ScrollView contentContainerStyle={{alignItems:'center',paddingBottom:d(30)}}><View style={{width:d(941),gap:d(18)}}>{Esquerda}{Seletores}{Lista}</View></ScrollView>}
  <Modal visible={showCaptionFullscreen} onRequestClose={()=>setCaptionFullscreen(false)} supportedOrientations={['portrait','landscape']} presentationStyle="fullScreen"><SafeAreaView style={s.fullscreen}>{showCaptionFullscreen&&<><View style={s.fullscreenStage}><VideoView player={video} style={s.fullscreenVideo} nativeControls={false} fullscreenOptions={{enable:false}}/>{subtitleText!==''&&<View pointerEvents="none" style={s.subtitleOverlay}><Text testID="legenda-na-tela" style={s.subtitleText}>{subtitleText}</Text></View>}</View><View style={s.fullscreenControls}><Text style={s.white}>{format(time)} / {format(duration)}</Text><Slider accessibilityLabel="Posição da mídia em tela cheia" minimumValue={0} maximumValue={duration>0?duration:1} value={clamp(time,duration)} disabled={!duration} onSlidingComplete={seek}/><View style={s.row}>{button('−10 s',()=>seek(time-10))}{button(playing?'Pausar':'Reproduzir',toggle)}{button('+10 s',()=>seek(time+10))}{button('Fechar tela cheia',()=>setCaptionFullscreen(false))}</View></View></>}</SafeAreaView></Modal>
- <BottomNavigation active="studio" onNavigate={go}/><StudioDrawer visible={drawer} onClose={()=>setDrawer(false)} onNavigate={go}/><NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/></SafeAreaView></ImageBackground>
+ <BottomNavigation active="studio" onNavigate={go}/><StudioDrawer visible={drawer} onClose={()=>setDrawer(false)} onNavigate={go}/><EnviarTV visible={tvAberta} item={item} inicioMs={Math.round(time*1000)} onClose={()=>setTvAberta(false)} onEnviado={()=>{try{video.pause()}catch{}try{audio.pause()}catch{}}} onEspelhar={()=>{setTvAberta(false);transmitirAndroid()}}/><NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/></SafeAreaView></ImageBackground>
 }
 const P={
  fundo:require('./assets/approved/estudio-pecas/fundo.jpg'),marca:require('./assets/approved/reprodutor-pecas/marca.png'),cabecalho:require('./assets/approved/reprodutor-pecas/cabecalho.png'),

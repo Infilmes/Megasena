@@ -10,6 +10,7 @@ import {CameraView,useCameraPermissions,useMicrophonePermissions} from 'expo-cam
 import {useVideoPlayer,VideoView} from 'expo-video';
 import {QUALIDADES,qualidade,duracaoMaximaSeg,opcoesGravacao,proximaFaseVideo,podeFazerVideo,podeTrocarCamera,dicaDaFaseVideo,AVISO_SEM_PAUSA,nomeVideo,relogioVideo,megas,avisoDoVideo,
  RITMOS,ritmo,MAX_ROTEIRO,TAMANHOS_LETRA,tempoDeLeituraMs,velocidadeRolagem,posicaoRolagem,descricaoVideo,LIMITE_VIDEO_BYTES,type FaseVideo,type AcaoVideo,type Camera,type VideoGravado} from './gravadorVideo';
+import {avisar} from './studioNotifications';
 import {listarVideos,salvarVideo,apagarVideo,uriDoVideo,conferirTomada,descartarTomada} from './videosArquivos';
 
 const erro=(e:unknown,padrao:string)=>e instanceof Error&&e.message?e.message:padrao;
@@ -112,7 +113,7 @@ export default function GravadorVideo({titulo='Gravar vídeo meu',tituloSugerido
   const t=tomadaAtual.current;if(!t||!podeFazerVideo(faseAtual.current,'salvar'))return;player.pause();setTrabalhando(true);
   try{
    await player.replaceAsync(null).catch(()=>{});
-   const g=await salvarVideo(t.uri,nome,sugerido);if(!vivo.current)return;
+   const g=await salvarVideo(t.uri,nome,sugerido);avisar({titulo:'Vídeo gravado e salvo',texto:g.nome+' ('+descricaoVideo(g)+')',tipo:'sucesso'});if(!vivo.current)return;
    setTomada(null);setNome('');ir('salvar');setLista(listarVideos());msg('Salvo: '+g.nome+' ('+descricaoVideo(g)+').');
    if(usarAoSalvar&&aoUsar){await aoUsar(g,uriDoVideo(g));msg('Salvo e usado: '+g.nome+'.')}
   }catch(e){msg(erro(e,'Não foi possível salvar o vídeo.'))}

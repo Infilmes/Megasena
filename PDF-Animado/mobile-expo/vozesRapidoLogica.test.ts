@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, createReadStream } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { SHA256SUMS, PARTES_DECODIFICADOR, lerSomas, planoInstalacao, urlArquivo, mesmaSoma, falanteDaVoz, rotuloVoz, listaVozes,
+import { SHA256SUMS, PARTES_DECODIFICADOR, lerSomas, planoInstalacao, urlArquivo, mesmaSoma, falanteDaVoz, rotuloVoz, nomeVoz, generoVoz, VOZES, listaVozes,
   vozGuardada, tocarEnquantoGera, fiosParaAparelho, TOTAL_VOZES } from './vozesRapidoLogica.ts';
 
 const pasta = join(import.meta.dirname, '..', 'voice_runtime', 'motor-celular', 'rapido-onnx');
@@ -51,7 +51,29 @@ test('endereços dos arquivos', () => {
 test('Voz 1 = falante 0, Voz 42 = falante 41, fora disso é erro', () => {
   assert.equal(falanteDaVoz(1), 0); assert.equal(falanteDaVoz(42), 41);
   assert.throws(() => falanteDaVoz(0)); assert.throws(() => falanteDaVoz(43)); assert.throws(() => falanteDaVoz(1.5));
-  assert.equal(rotuloVoz(7), 'Voz 7'); assert.equal(listaVozes().length, 42); assert.equal(listaVozes()[0], 1);
+  assert.equal(listaVozes().length, 42); assert.equal(listaVozes()[0], 1);
+});
+
+test('nomes das 42 vozes: "Nome (Natural)", Voz 1 = Mariana como no layout, nomes únicos', () => {
+  assert.equal(rotuloVoz(1), 'Mariana (Natural)'); assert.equal(nomeVoz(1), 'Mariana');
+  assert.equal(rotuloVoz(7), 'Miguel (Natural)'); assert.equal(rotuloVoz(43), 'Voz 43');
+  assert.equal(VOZES.length, 42);
+  VOZES.forEach((v, i) => { assert.equal(v.voz, i + 1); assert.match(rotuloVoz(v.voz), /^[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+ \(Natural\)$/); });
+  assert.equal(new Set(VOZES.map(v => v.nome)).size, 42, 'nomes repetidos');
+  for (const proibido of ['Antônio', 'João', 'Josefi', 'Stella', 'Lis', 'Frederico', 'Leonardo']) assert.ok(!VOZES.some(v => v.nome === proibido), proibido);
+  for (const pedido of ['Tiago', 'Lorenzo', 'Marcelo', 'Daniel', 'Débora', 'Raquel', 'Marisa', 'Luana', 'Gisele']) assert.ok(VOZES.some(v => v.nome === pedido), pedido);
+});
+
+test('cada nome segue o gênero do leitor real (falantes do rapido.json, na mesma ordem)', () => {
+  const falantes: string[] = JSON.parse(readFileSync(join(pasta, 'rapido.json'), 'utf8')).falantes;
+  assert.deepEqual(VOZES.map(v => v.leitorMLS), falantes, 'a ordem dos leitores precisa ser a do modelo');
+  // Gênero declarado no metainfo.txt do Multilingual LibriSpeech português (coluna GENDER).
+  const femininas = new Set(['2961','12249','5888','10250','10199','9958','8680','5103','3718','13196','533','4000','4778','6187','3814','5025']);
+  for (const v of VOZES) assert.equal(v.genero, femininas.has(v.leitorMLS) ? 'feminina' : 'masculina', v.nome);
+  assert.equal(VOZES.filter(v => v.genero === 'feminina').length, 16);
+  const fem = new Set(['Mariana','Débora','Raquel','Marisa','Luana','Gisele','Alice','Helena','Laura','Valentina','Manuela','Júlia','Isabela','Beatriz','Camila','Larissa']);
+  for (const v of VOZES) assert.equal(fem.has(v.nome), v.genero === 'feminina', 'nome de ' + v.genero + ': ' + v.nome);
+  assert.equal(generoVoz(1), 'feminina'); assert.equal(generoVoz(3), 'masculina'); assert.equal(generoVoz(0), null);
 });
 
 test('escolha guardada inválida volta para a Voz 1', () => {
