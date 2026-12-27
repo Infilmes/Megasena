@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {Modal} from 'react-native';
+import {Keyboard,Modal} from 'react-native';
 import {Directory,File,Paths} from 'expo-file-system';
 import MediaStudio from './MediaStudio';
 import EbookStudio from './EbookStudio';
@@ -30,6 +30,8 @@ export default function App(){
  const [initialSpatialPair,setInitialSpatialPair]=useState<SpatialPair|null>(null);
  const [initialTimeline,setInitialTimeline]=useState<Timeline|null>(null);
  const [pendingCreator,setPendingCreator]=useState<CreatorRoute|null>(null);
+ // Ao trocar de tela, o teclado da tela anterior fecha: no Android ele ficava aberto com o foco no campo antigo e a tela nova não aparecia (run 52113553381, fluxo 01).
+ useEffect(()=>{Keyboard.dismiss()},[route]);
  function enterCreator(next:CreatorRoute){if(currentCreatorConsent()){setRoute(next);return}setPendingCreator(next);setRoute('account')}
  useEffect(()=>{try{ligarGuarda(guardaDeAvisos())}catch{/* avisos ficam só na memória */}return()=>ligarGuarda(null)},[]);
  function openGeneratedPDF(uri:string){avisar({titulo:'Exportação concluída',texto:tituloDoArquivo(uri)+' foi gerado e aberto no Leitor.',tipo:'sucesso'});setInitialPDF(uri);setRoute('reader')}

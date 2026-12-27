@@ -1,5 +1,5 @@
 import React,{useEffect,useState,useRef} from 'react';
-import {ScrollView,Text,TextInput,Pressable,View,StyleSheet,Image,Platform,AppState,Modal,PanResponder,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {ScrollView,Text,TextInput,Pressable,View,StyleSheet,Keyboard,Image,Platform,AppState,Modal,PanResponder,useWindowDimensions,type ImageSourcePropType} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {Directory,File,Paths} from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
@@ -130,7 +130,7 @@ export default function EbookStudio({onBack,onOpenPDF,onCreateAnimated,onIlustra
   } catch (error) { setStatus(String(error)); }
   finally { setImageBusy(false); }
  }
- async function generate(exporting=false){try{const bytes=await exportBook(d,async uri=>{const f=new File(uri);if(!f.exists||f.size>16*1024*1024)throw Error('Capa local indisponível.');return f.bytes()},imageDigest);const file=new File(Paths.document,(exporting?'ebook-':'ebook-preview-')+Crypto.randomUUID()+'.pdf');file.create();await file.write(bytes);if(file.size!==bytes.length)throw Error('PDF não confirmado.');setPreview(file.uri);setExported(exporting?file.uri:null);setResultado(true);setStatus((exporting?'PDF exportado: ':'Prévia local criada: ')+file.name)}catch(e){setStatus('Exportação recusada: '+String(e))}}
+ async function generate(exporting=false){Keyboard.dismiss();try{const bytes=await exportBook(d,async uri=>{const f=new File(uri);if(!f.exists||f.size>16*1024*1024)throw Error('Capa local indisponível.');return f.bytes()},imageDigest);const file=new File(Paths.document,(exporting?'ebook-':'ebook-preview-')+Crypto.randomUUID()+'.pdf');file.create();await file.write(bytes);if(file.size!==bytes.length)throw Error('PDF não confirmado.');setPreview(file.uri);setExported(exporting?file.uri:null);setResultado(true);setStatus((exporting?'PDF exportado: ':'Prévia local criada: ')+file.name)}catch(e){setStatus('Exportação recusada: '+String(e))}}
  function livroTodo(m:Parameters<typeof aplicarAoLivro>[1]){try{change(aplicarAoLivro(d,m));setStatus('Aplicado ao livro inteiro.')}catch(e){setStatus(String(e))}}
  function capitulo(r:{livro:Draft;indice:number}){change(renumerar(r.livro));select(r.indice)}
  // ---- capítulos: arrastar pela alça ----
