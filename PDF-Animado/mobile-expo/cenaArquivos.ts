@@ -3,6 +3,7 @@ import {File,Directory,Paths} from 'expo-file-system';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Crypto from 'expo-crypto';
 import {Asset} from 'expo-asset';
+import {copyAsync} from 'expo-file-system/legacy';
 import {imageSize} from './cenaImagem';
 import {escolherImagem,type Origem} from './galeria';
 import {pacoteOBJ,abrirPacoteOBJ} from './cenaPacote';
@@ -12,7 +13,11 @@ const MAX_IMAGE=16*1024*1024;
 const bundled:Record<string,number>={'bundle:capa':require('./assets/cena-capa.jpg'),'bundle:contracapa':require('./assets/cena-contracapa.jpg'),'bundle:logo':require('./assets/cena-logo.png')};
 /** Bytes de uma textura: recurso embutido no app ou cópia local em Documentos. */
 export async function textureBytes(uri:string):Promise<Uint8Array>{
- if(uri in bundled){const a=Asset.fromModule(bundled[uri]);await a.downloadAsync();if(!a.localUri)throw Error('Textura embutida indisponível.');return new File(a.localUri).bytes()}
+ if(uri in bundled){const a=Asset.fromModule(bundled[uri]);await a.downloadAsync();const local=a.localUri??a.uri;if(!local)throw Error('Textura embutida indisponível.');
+  if(local.startsWith('file://'))return new File(local).bytes();
+  // Android (APK de release): a textura embutida é um recurso do APK sem "file://" e o File novo recusa
+  // ("URI is not absolute", run 52113553381, Criar em 3D). copyAsync do legado aceita recurso sem esquema: copia para o cache e lê.
+  const copia=new File(Paths.cache,'textura-'+uri.replace(/[^a-z]/gi,'')+'.'+(a.type||'bin'));if(!copia.exists)await copyAsync({from:local,to:copia.uri});return copia.bytes()}
  if(!uri.startsWith('file:///'))throw Error('Textura fora do aparelho recusada.');let f=new File(uri);
  // A pasta do app pode mudar de caminho após atualização (iOS): procura a cópia pelo nome em Documentos/cena-texturas.
  if(!f.exists){const name=uri.split('/').pop()??'';if(/^[a-zA-Z0-9-]+\.(png|jpe?g)$/i.test(name))f=new File(new Directory(Paths.document,'cena-texturas'),name)}
