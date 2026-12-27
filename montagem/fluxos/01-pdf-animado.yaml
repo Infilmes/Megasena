@@ -116,13 +116,18 @@ name: "01 Criar meu PDF Animado"
     direction: DOWN
     timeout: 8000
     optional: true
+# Começa da página 1 (8 s de reprodução) e não espera a tela "assentar": com a página animando, o Maestro
+# esperava segundos a cada toque e a reprodução acabava antes do Pausar (runs 52181126341 e 52184847466).
+- tapOn:
+    text: Selecionar página 1
+    optional: true
 - tapOn:
     text: Reproduzir o PDF página a página
-    optional: true
-# Sem espera longa: a reprodução de 2 páginas dura 4 a 8 s e acabava antes do Pausar (run 52181126341).
+    waitToSettleTimeoutMs: 300
 - takeScreenshot: 01-pdf-animado-linha-do-tempo-tocando
 - tapOn:
     text: Pausar reprodução do PDF
+    waitToSettleTimeoutMs: 300
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 01-pdf-animado-linha-do-tempo-pausada
