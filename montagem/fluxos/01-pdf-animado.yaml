@@ -119,18 +119,10 @@ name: "01 Criar meu PDF Animado"
 - tapOn:
     text: Reproduzir o PDF página a página
     optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-# pausa de 4000 ms (espera um texto que não existe, sem falhar)
-- extendedWaitUntil:
-    visible:
-      text: __pausa_sem_alvo__
-    timeout: 4000
-    optional: true
+# Sem espera longa: a reprodução de 2 páginas dura 4 a 8 s e acabava antes do Pausar (run 52181126341).
 - takeScreenshot: 01-pdf-animado-linha-do-tempo-tocando
 - tapOn:
     text: Pausar reprodução do PDF
-    optional: true
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 01-pdf-animado-linha-do-tempo-pausada
