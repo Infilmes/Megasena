@@ -156,7 +156,7 @@ async function pickResource(kind:'image'|'depth'){setBusy(true);try{const value=
  const vidro=(estilo:object)=>[s.vidro,{borderRadius:z(46)},estilo];
  const nomeVoz=voz===MINHA_VOZ?ROTULO_MINHA_VOZ:rotuloVoz(voz);
  const menu=itensMenu({temPdf:!!pdf,projetoSalvo:!!projetoAtual,podeCompartilhar:!!pdf&&(!!output||canExport),ocupado:busy});
- return <SafeAreaView style={s.root}><Image source={A.fundo} resizeMode="cover" style={StyleSheet.absoluteFill}/><ScrollView ref={rolagem as never} contentContainerStyle={[s.body,{width:largura,alignSelf:'center',paddingHorizontal:z(18),gap:z(22),paddingBottom:z(60)}]} keyboardShouldPersistTaps="handled">
+ return <SafeAreaView style={s.root}><Image source={A.fundo} resizeMode="cover" style={StyleSheet.absoluteFill}/><ScrollView ref={rolagem as never} keyboardDismissMode="on-drag" contentContainerStyle={[s.body,{width:largura,alignSelf:'center',paddingHorizontal:z(18),gap:z(22),paddingBottom:z(60)}]} keyboardShouldPersistTaps="handled">
  {/* Topo: voltar, marca e menu … */}
  <View style={[s.linha,{justifyContent:'space-between'}]}>{redondo('Voltar',onBack,<Text style={[s.seta,{fontSize:fs(46,24)}]}>‹</Text>,'pdf-voltar',busy)}<Image source={A.logo} resizeMode="contain" accessibilityLabel="PDF Animado" style={{flex:1,height:Math.max(z(100),40),marginHorizontal:z(10)}}/>{redondo('Mais opções',()=>setMenuAberto(true),<Text style={[s.seta,{fontSize:fs(40,22),letterSpacing:1,marginTop:-z(14)}]}>•••</Text>,'pdf-menu')}</View>
  {/* Título e ilustração do cabeçalho */}

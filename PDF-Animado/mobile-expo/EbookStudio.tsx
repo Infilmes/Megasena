@@ -280,7 +280,7 @@ export default function EbookStudio({onBack,onOpenPDF,onCreateAnimated,onIlustra
    <Pressable accessibilityRole="button" accessibilityLabel="Exportar" disabled={!ready} onPress={()=>void generate(true)} style={({pressed})=>[s.linha,{flex:1,flexWrap:'nowrap',justifyContent:'center',gap:dd(14),minHeight:Math.max(dd(96),46),borderRadius:dd(50),backgroundColor:teal,shadowColor:'#00a3ad',shadowOpacity:.4,shadowRadius:10,elevation:4},!ready&&{opacity:.4},pressed&&{opacity:.8}]}><Icone src={E.exportar} t={Math.max(dd(46),22)} cor="#ffffff"/><Text style={{fontSize:fs(30,16),fontWeight:'800',color:'#fff'}}>Exportar</Text></Pressable></View></View>;
 
  return <View style={s.raiz}><Image source={E.fundo} resizeMode="cover" style={StyleSheet.absoluteFill}/>
-  <ScrollView scrollEnabled={!arrasto} keyboardShouldPersistTaps="handled" contentContainerStyle={{alignItems:'center',paddingTop:ins.top,paddingBottom:dd(20)}}>
+  <ScrollView scrollEnabled={!arrasto} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{alignItems:'center',paddingTop:ins.top,paddingBottom:dd(20)}}>
    <View style={{width:col}}>{Topo}{Cabecalho}{Abas}
     <View style={{flexDirection:empilhar?'column':'row',alignItems:'flex-start',gap:dd(16),paddingHorizontal:dd(20),marginTop:dd(20)}}>
      <View style={{width:empilhar?'100%':colEsq}}>{Esquerda}</View>
