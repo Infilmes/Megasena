@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,StyleSheet} from 'react-native';
+import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,StyleSheet,Keyboard} from 'react-native';
 import {Brand,BottomNavigation} from './ApprovedGlass';
 import type {StudioRoute} from './studioNavigation';
 import {useAudioPlayer,useAudioPlayerStatus} from 'expo-audio';
@@ -46,8 +46,8 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  function escolher(n:number){setVoz(n);try{guardarVozEscolhida(n)}catch{}setEstado(rotuloVoz(n)+' escolhida.')}
  function tocar(l:Leitura,fimMsg:string){player.pause();pararLeitura();leitura.current=l;setLendo(true);l.fim.then(()=>{if(vivo.current&&leitura.current===l)setEstado(fimMsg)}).catch(e=>{if(vivo.current)setEstado(e instanceof Error?e.message:'Não foi possível gerar a voz.')}).finally(()=>{if(vivo.current&&leitura.current===l){leitura.current=null;setLendo(false)}})}
  const aoEstado=(m:string)=>{if(vivo.current)setEstado(rotuloVoz(voz)+' · '+m)};
- function amostra(){try{tocar(ouvirAmostra(voz,aoEstado),rotuloVoz(voz)+' · amostra terminada.')}catch(e){setEstado(e instanceof Error?e.message:'Voz inválida.')}}
- function lerTexto(){if(!texto.trim()){setEstado('Digite ou cole um texto para ouvir.');return}try{tocar(lerEmVozAlta(texto,voz,{velocidade:rate,aoEstado}),rotuloVoz(voz)+' · leitura terminada.')}catch(e){setEstado(e instanceof Error?e.message:'Voz inválida.')}}
+ function amostra(){Keyboard.dismiss();try{tocar(ouvirAmostra(voz,aoEstado),rotuloVoz(voz)+' · amostra terminada.')}catch(e){setEstado(e instanceof Error?e.message:'Voz inválida.')}}
+ function lerTexto(){Keyboard.dismiss();if(!texto.trim()){setEstado('Digite ou cole um texto para ouvir.');return}try{tocar(lerEmVozAlta(texto,voz,{velocidade:rate,aoEstado}),rotuloVoz(voz)+' · leitura terminada.')}catch(e){setEstado(e instanceof Error?e.message:'Voz inválida.')}}
  function select(row:VoiceReference){try{pararLeitura();player.pause();player.replace(assets[row.number]);setSelected(row.number);player.setPlaybackRate(rate);player.play();setMessage(row.label+' · gravação original');}catch(e){setMessage(e instanceof Error?e.message:'Não foi possível reproduzir a gravação.');}}
  const button=(label:string,action:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} style={[s.button,disabled&&{opacity:.4}]} onPress={action}><Text style={s.white}>{label}</Text></Pressable>;
  return <SafeAreaView style={s.root}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
