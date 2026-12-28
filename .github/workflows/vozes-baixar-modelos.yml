@@ -1,0 +1,29 @@
+name: vozes-baixar-modelos
+on:
+  push:
+    branches: [vozes-ci]
+    paths: [.github/workflows/vozes-baixar-modelos.yml]
+  workflow_dispatch:
+jobs:
+  baixar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Baixar pesos publicos (Canora e Sopro PT-BR)
+        run: |
+          pip install -q huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          for repo, d in [("empiriolabsai/canora-portuguese","modelos/canora"),("davia1337/Sopro-PTBR","modelos/sopro")]:
+              p = snapshot_download(repo, local_dir=d)
+              print(repo, "->", p)
+          PY
+          find modelos -type f -printf "%s %p\n" | sort -n | tail -40
+          cd modelos && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modelos-voz-publicos
+          path: modelos
+          retention-days: 14
