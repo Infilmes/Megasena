@@ -4,10 +4,15 @@ on:
     branches: [vozes-ci]
     paths: [.github/workflows/vozes-baixar-modelos.yml]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   baixar:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vozes-ci
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -22,8 +27,14 @@ jobs:
           PY
           find modelos -type f -printf "%s %p\n" | sort -n | tail -40
           cd modelos && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS
-      - uses: actions/upload-artifact@v4
-        with:
-          name: modelos-voz-publicos
-          path: modelos
-          retention-days: 14
+      - name: Guardar no ramo em partes de 90 MB
+        run: |
+          rm -rf vozes/modelos-publicos && mkdir -p vozes/modelos-publicos
+          cd modelos
+          find . -path ./.cache -prune -o -type f -print | while read f; do
+            d="../vozes/modelos-publicos/$(dirname "$f")"; mkdir -p "$d"
+            if [ $(stat -c%s "$f") -gt 94371840 ]; then split -b 90m -d "$f" "$d/$(basename "$f").parte-"; else cp "$f" "$d/"; fi
+          done
+          cd ..
+          git config user.name "Claude"; git config user.email "noreply@anthropic.com"
+          git add vozes/modelos-publicos && git commit -q -m "Pesos publicos de voz (Canora, Sopro PT-BR) em partes" && git push -q origin HEAD:vozes-ci
