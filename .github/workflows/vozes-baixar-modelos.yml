@@ -30,6 +30,7 @@ jobs:
       - name: Guardar no ramo em partes de 90 MB
         run: |
           rm -rf vozes/modelos-publicos && mkdir -p vozes/modelos-publicos
+          find modelos -name .gitattributes -delete
           cd modelos
           find . -path ./.cache -prune -o -type f -print | while read f; do
             d="../vozes/modelos-publicos/$(dirname "$f")"; mkdir -p "$d"
