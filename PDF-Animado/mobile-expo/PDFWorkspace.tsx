@@ -59,7 +59,7 @@ export default function PDFWorkspace({uri,count,group,busy,onSelect,onGroup,onTo
    <Text accessibilityLiveRegion="polite" style={{fontSize:fs(19,10),color:ink}}>{formatClock(position)} / <Text style={{fontWeight:'700'}}>{formatClock(total)}</Text></Text>
    <View style={{flex:1,minWidth:z(200),gap:z(8)}}>
     <View style={[s.trilho,{height:Math.max(z(6),3)}]}><View style={[s.cheio,{width:(total?Math.min(100,position/total*100):0)+'%'}]}/><View style={[s.botaoTrilho,{left:(total?Math.min(100,position/total*100):0)+'%',width:Math.max(z(26),12),height:Math.max(z(26),12),borderRadius:Math.max(z(26),12)/2,marginLeft:-Math.max(z(26),12)/2,top:-Math.max(z(10),4.5)}]}/></View>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.linha,{gap:z(14)}]}>{window.map(n=>thumb(n,true))}</ScrollView>
+    <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={[s.linha,{gap:z(14)}]}>{window.map(n=>thumb(n,true))}</ScrollView>
    </View>
    {onAdd&&redondo('Adicionar conteúdo à página selecionada',()=>{setPlaying(false);onAdd()},busy||!active,<Image source={P.mais} style={{width:Math.max(z(32),15),height:Math.max(z(32),15)}}/>,60,'pdf-linha-tempo-mais')}
   </View>

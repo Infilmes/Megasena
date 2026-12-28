@@ -30,14 +30,18 @@ name: "05 Animar"
     timeout: 3000
 # Camadas: adicionar duas camadas de texto, renomear, travar/destravar, ordenar.
 # Rodada 51253131435: o menu Nova camada (Modal) fica invisível para o Maestro e cobre a tela; não abrir pelo roteiro.
+# Android: o menu "Nova camada" (Modal) é uma janela que o Maestro enxerga; abre pelo + e escolhe "+ Texto" (run 52188930886: sem isso nenhuma camada era criada).
 - scrollUntilVisible:
     element:
-      text: \+ Texto
-    direction: DOWN
+      id: animar-camadas-mais
+    direction: UP
     timeout: 8000
     optional: true
 - tapOn:
-    text: \+ Texto
+    id: animar-camadas-mais
+    optional: true
+- tapOn:
+    id: animar-add-texto
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
@@ -59,14 +63,18 @@ name: "05 Animar"
 - waitForAnimationToEnd:
     timeout: 2000
 # Rodada 51253131435: o menu Nova camada (Modal) fica invisível para o Maestro e cobre a tela; não abrir pelo roteiro.
+# Android: o menu "Nova camada" (Modal) é uma janela que o Maestro enxerga; abre pelo + e escolhe "+ Texto" (run 52188930886: sem isso nenhuma camada era criada).
 - scrollUntilVisible:
     element:
-      text: \+ Texto
+      id: animar-camadas-mais
     direction: UP
     timeout: 8000
     optional: true
 - tapOn:
-    text: \+ Texto
+    id: animar-camadas-mais
+    optional: true
+- tapOn:
+    id: animar-add-texto
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
@@ -173,12 +181,12 @@ name: "05 Animar"
     timeout: 3000
 - scrollUntilVisible:
     element:
-      text: Posição temporal .*
+      text: Cursor temporal
     direction: DOWN
     timeout: 8000
     optional: true
 - tapOn:
-    text: Posição temporal .*
+    text: Cursor temporal
     index: 0
     optional: true
 - waitForAnimationToEnd:
@@ -263,12 +271,12 @@ name: "05 Animar"
 # Curva de easing.
 - scrollUntilVisible:
     element:
-      text: Suave \(ease in out\)
+      text: Ease In Out
     direction: DOWN
     timeout: 8000
     optional: true
 - tapOn:
-    text: Suave \(ease in out\)
+    text: Ease In Out
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
@@ -365,7 +373,7 @@ name: "05 Animar"
 # Linha do tempo com os quadros-chave novos (faixa "Posição temporal ..." da camada).
 - scrollUntilVisible:
     element:
-      text: Posição temporal .*
+      text: Cursor temporal
     direction: UP
     timeout: 20000
     centerElement: true

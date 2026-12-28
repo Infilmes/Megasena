@@ -160,7 +160,7 @@ export default function AnimationStudio({onBack,onUse}:{onBack:()=>void;onUse:(t
  const H=40;const pontos=Array.from({length:H+1},(_,i)=>valorCurva(i/H));
 
  return <Escala.Provider value={u}><View style={s.raiz}><Image source={P.fundo} resizeMode="cover" style={StyleSheet.absoluteFill}/><SafeAreaView style={{flex:1}}>
- <ScrollView ref={rolagem} scrollEnabled={!arrasto} keyboardShouldPersistTaps="handled" contentContainerStyle={[s.corpo,{width:largura,alignSelf:'center',padding:d(22),gap:d(22),paddingBottom:d(60)}]}>
+ <ScrollView ref={rolagem} scrollEnabled={!arrasto} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={[s.corpo,{width:largura,alignSelf:'center',padding:d(22),gap:d(22),paddingBottom:d(60)}]}>
   {/* Topo: voltar, marca, sino */}
   <View style={[s.linha,{justifyContent:'space-between'}]}><Redondo src={P.voltar} rot="Voltar" fn={onBack} testID="animar-voltar"/><Image source={P.logo} accessibilityLabel="PDF Animado" resizeMode="contain" style={{width:d(420),height:d(112),flexShrink:1}}/><Redondo src={P.sino} rot={pendentes?'Notificações, '+pendentes+' novas':'Notificações'} fn={abrirAvisos} testID="animar-sino">{pendentes>0&&<View style={[s.ponto,{width:toque(22,11),height:toque(22,11),borderRadius:toque(11,6)}]}/>}</Redondo></View>
   {/* Cabeçalho */}
