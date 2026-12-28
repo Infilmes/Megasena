@@ -1,7 +1,7 @@
-name: ilustrar-sdcpp-leve
+name: ilustrar-sdcpp-rapido
 on:
   push:
-    branches: [ilustrar-sdcpp-leve]
+    branches: [ilustrar-sdcpp-rapido]
 permissions:
   contents: write
 jobs:
@@ -12,13 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {nome: Q3K-llmQ4-512x896-4p, dit: Q3_K, llm: Q4_K_M, w: 512, h: 896, p: 4}
-          - {nome: Q3K-llmQ4-512x896-6p, dit: Q3_K, llm: Q4_K_M, w: 512, h: 896, p: 6}
-          - {nome: Q2K-llmQ4-512x896-4p, dit: Q2_K, llm: Q4_K_M, w: 512, h: 896, p: 4}
-          - {nome: Q3K-llmQ3-512x896-4p, dit: Q3_K, llm: Q3_K_M, w: 512, h: 896, p: 4}
-          - {nome: Q3K-llmQ2-512x896-4p, dit: Q3_K, llm: Q2_K, w: 512, h: 896, p: 4}
-          - {nome: Q2K-llmQ2-512x896-4p, dit: Q2_K, llm: Q2_K, w: 512, h: 896, p: 4}
-          - {nome: Q3K-llmQ4-640x1120-4p, dit: Q3_K, llm: Q4_K_M, w: 640, h: 1120, p: 4}
+          - {nome: 512x896-4p, dit: Q3_K, llm: Q3_K_M, w: 512, h: 896, p: 4, x: ''}
+          - {nome: 512x896-3p, dit: Q3_K, llm: Q3_K_M, w: 512, h: 896, p: 3, x: ''}
+          - {nome: 512x896-2p, dit: Q3_K, llm: Q3_K_M, w: 512, h: 896, p: 2, x: ''}
+          - {nome: 384x672-4p, dit: Q3_K, llm: Q3_K_M, w: 384, h: 672, p: 4, x: ''}
+          - {nome: 384x672-3p, dit: Q3_K, llm: Q3_K_M, w: 384, h: 672, p: 3, x: ''}
+          - {nome: 512x896-6p-easycache, dit: Q3_K, llm: Q3_K_M, w: 512, h: 896, p: 6, x: '--cache-mode easycache'}
     steps:
       - uses: actions/checkout@v5
       - name: Compilar stable-diffusion.cpp (commit fixo)
@@ -33,11 +32,11 @@ jobs:
           ls -l /mnt/m /mnt/m/vae
       - run: |
           mkdir -p saida; ls -l /mnt/m > saida/arquivos.txt
-          python ci/medir.py saida/${{ matrix.nome }} sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-${{ matrix.dit }}.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-${{ matrix.llm }}.gguf --cfg-scale 1.0 --seed 7 --steps ${{ matrix.p }} -t 4 --diffusion-fa --mmap --vae-tiling -W ${{ matrix.w }} -H ${{ matrix.h }} -p "Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic." -o saida/${{ matrix.nome }}.png
+          python ci/medir.py saida/${{ matrix.nome }} sd/build/bin/sd-cli --diffusion-model /mnt/m/z_image_turbo-${{ matrix.dit }}.gguf --vae /mnt/m/vae/diffusion_pytorch_model.safetensors --llm /mnt/m/Qwen3-4B-Instruct-2507-${{ matrix.llm }}.gguf --cfg-scale 1.0 --seed 7 --steps ${{ matrix.p }} -t 4 --diffusion-fa --mmap --vae-tiling ${{ matrix.x }} -W ${{ matrix.w }} -H ${{ matrix.h }} -p "Professional photograph, wide-angle lens, a 30-year-old European woman who looks 28, blonde hair, blue eyes, realistic skin with visible micropores, sitting on a blue sofa, wearing a white Loro Piana t-shirt and matching Loro Piana trousers, pumps, both hands resting on the sofa, smiling with bright white Hollywood teeth, natural light, photorealistic." -o saida/${{ matrix.nome }}.png
       - name: Levar resultados
         if: always()
         run: |
-          B=ilustrar-sdcpp-leve-${{ matrix.nome }}
+          B=ilustrar-sdcpp-rapido-${{ matrix.nome }}
           mkdir -p saida && cd saida && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && sha256sum $(find . -type f ! -name SHA256SUMS | sort) > SHA256SUMS
           git init -q && git checkout -q -b $B && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
