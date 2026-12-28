@@ -1,0 +1,52 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:774
+[I] Detected model family: Z-Image (z_image_turbo-Q3_K.gguf) --- generation.cpp:140
+[I] using mmap for '/mnt/m/z_image_turbo-Q3_K.gguf' --- model_loader.cpp:980
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 2997.90 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf' --- model_loader.cpp:980
+[I] Conditioner model weights: 1973.78 MiB --- model_runtime.cpp:513
+[I] using mmap for '/mnt/m/vae/diffusion_pytorch_model.safetensors' --- model_loader.cpp:980
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] memory-mapped 386 tensors in 1 files (1927.58 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 386/398 tensors from /mnt/m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf --- model_loader.cpp:1319
+
+  |#######                                           |  49/386 -   0.00MB/s[K
+  |##################################################| 386/386 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[I] encode_prompt completed in 1.70 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] memory-mapped 453 tensors in 1 files (2997.90 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 453/453 tensors from /mnt/m/z_image_turbo-Q3_K.gguf --- model_loader.cpp:1319
+
+  |#####################                             | 186/453 -   0.00MB/s[K
+  |##################################################| 453/453 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+
+  |============>                                     | 1/4 -  34.50s/it - ETA 01:43[K
+  |=========================>                        | 2/4 -  33.81s/it - ETA 01:08[K
+  |=====================================>            | 3/4 -  33.85s/it - ETA 00:34[K
+  |==================================================| 4/4 -  33.48s/it[K
+[I] sample completed in 135.67 s --- executor.cpp:22
+[I] memory-mapped 4 tensors in 1 files (2.00 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 138/244 tensors from /mnt/m/vae/diffusion_pytorch_model.safetensors --- model_loader.cpp:1319
+
+  |###                                               |   8/138 -   0.00MB/s[K
+  |##################################################| 138/138 - 457.92MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.06s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+
+  |======>                                           | 1/8 -  10.02s/it - ETA 01:10[K
+  |============>                                     | 2/8 -   9.60s/it - ETA 00:58[K
+  |==================>                               | 3/8 -   9.53s/it - ETA 00:48[K
+  |=========================>                        | 4/8 -   9.55s/it - ETA 00:38[K
+  |===============================>                  | 5/8 -   9.63s/it - ETA 00:28[K
+  |=====================================>            | 6/8 -   9.57s/it - ETA 00:19[K
+  |===========================================>      | 7/8 -   9.57s/it - ETA 00:09[K
+  |==================================================| 8/8 -   9.51s/it[K
+[I] vae_decode completed in 77.02 s --- executor.cpp:22
+[I] DGL execution completed in 214.74 s --- executor.cpp:22
+[I] save result image 0 to 'saida/384x672-4p.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557
