@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {lerProjeto,PROJETO_VAZIO} from './estacaoProjeto.ts';
+test('projeto salvo volta igual; arquivo estragado vira projeto vazio',()=>{const p={versao:1 as const,texto:'Olá',transcricao:'fala',legendas:[{startMs:0,endMs:900,text:'fala'}]};assert.deepEqual(lerProjeto(JSON.stringify(p)),p);for(const x of [null,'','{',"[]",'{"versao":2}'])assert.deepEqual(lerProjeto(x),PROJETO_VAZIO);assert.deepEqual(lerProjeto(JSON.stringify({...p,legendas:[{startMs:5,endMs:1,text:'x'},null]})).legendas,[])});

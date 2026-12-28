@@ -13,7 +13,7 @@ const arquivoSalvo=()=>new File(Paths.document,'assinatura-pessoal.json');
 export function lerAssinaturaSalva():Traco[]|null{
  try{const f=arquivoSalvo();if(!f.exists)return null;const v=JSON.parse(f.textSync());return Array.isArray(v)&&assinaturaValida(v)?v:null}catch{return null}
 }
-function salvarAssinatura(t:Traco[]){const f=arquivoSalvo();if(!f.exists)f.create();f.writeSync(JSON.stringify(t))}
+export function salvarAssinatura(t:Traco[]){const f=arquivoSalvo();if(!f.exists)f.create();f.writeSync(JSON.stringify(t))}
 
 /** Demonstração: uma assinatura de exemplo se desenha sozinha, mostrando o que fazer. */
 function Demonstracao({compacta=false}:{compacta?:boolean}){

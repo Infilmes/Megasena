@@ -3,6 +3,7 @@ import {Modal,SafeAreaView,ScrollView,View,Text,Pressable,StyleSheet} from 'reac
 import {File,Paths} from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
 import GravadorVoz from './GravadorVoz';
+import {Bt} from './pmi/animar';
 import {GravarVideoAnimar} from './GravarVideoBotoes';
 import {arquivoDe} from './gravacoesArquivos';
 import {clipeAnimar,relogio,type Gravacao} from './gravadorVoz';
@@ -30,7 +31,7 @@ export function GravarNarracaoAnimar({tempoMs,desligado,aoCriar}:{tempoMs:number
   if(destino.exists)throw Error('Preserve o original.');origem.copySync(destino);if(destino.size!==origem.size)throw Error('Cópia da gravação incompleta.');
   aoCriar(clipeAnimar(g,id,destino.uri,tempoMs));setAberto(false);
  }
- return <><Pressable accessibilityRole="button" accessibilityLabel="Gravar minha voz para a linha do tempo" disabled={desligado} onPress={()=>setAberto(true)} style={[a.botao,desligado&&{opacity:.4}]}><Text style={a.texto}>🎙 Gravar minha voz (narração)</Text></Pressable>
+ return <><Bt icone="microfone" rotulo="Gravar minha voz (narração)" a11y="Gravar minha voz para a linha do tempo" desligado={desligado} onPress={()=>setAberto(true)}/>
   <GravarVideoAnimar tempoMs={tempoMs} desligado={desligado} aoCriar={aoCriar}/>
   <Modal visible={aberto} animationType="slide" onRequestClose={()=>setAberto(false)}><SafeAreaView style={a.tela}><ScrollView contentContainerStyle={a.corpo} keyboardShouldPersistTaps="handled">
    <View style={a.topo}><Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={()=>setAberto(false)} style={a.botao}><Text style={a.texto}>Fechar</Text></Pressable><Text accessibilityRole="header" style={a.titulo}>Narração do Animar</Text></View>

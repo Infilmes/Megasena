@@ -1,0 +1,73 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "12 Estação Digital"
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: 12-estudio-topo
+- scrollUntilVisible:
+    element:
+      text: Assinar documentos
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 12-estudio-cartoes
+- tapOn:
+    text: Assinar documentos
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: estacao-assinatura
+- takeScreenshot: 12-assinar-vazio
+- swipe:
+    from:
+      id: estacao-assinatura
+    direction: RIGHT
+    duration: 900
+- takeScreenshot: 12-assinar-tracado
+- scrollUntilVisible:
+    element:
+      id: estacao-texto
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 12-acessibilidade
+- tapOn:
+    id: estacao-narrar
+- waitForAnimationToEnd:
+    timeout: 2500
+- scrollUntilVisible:
+    element:
+      text: Exportar
+    direction: DOWN
+    timeout: 15000
+- takeScreenshot: 12-rodape
+- tapOn:
+    text: Salvar projeto
+- scrollUntilVisible:
+    element:
+      id: estacao-aviso
+    direction: UP
+    timeout: 20000
+- assertVisible: "Projeto salvo.*"
+- takeScreenshot: 12-projeto-salvo
+- scrollUntilVisible:
+    element:
+      id: estacao-ligar
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: estacao-ligar
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 12-camera-permissao
+- tapOn:
+    text: '(While using the app|Durante o uso do app|Allow|Permitir)'
+    optional: true
+- tapOn:
+    text: '(While using the app|Durante o uso do app|Allow|Permitir)'
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 12-camera

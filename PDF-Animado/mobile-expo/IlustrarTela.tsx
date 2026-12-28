@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Alert, Image, Modal, Pressable, ScrollView, Text, View, StyleSheet} from 'react-native';
+import {Alert, Image, Modal, Pressable} from 'react-native';
 import * as Crypto from 'expo-crypto';
 import {activateKeepAwakeAsync, deactivateKeepAwake} from 'expo-keep-awake';
 import {Directory, File, Paths} from 'expo-file-system';
@@ -10,6 +10,8 @@ import type {SpatialPair} from './SpatialStudio';
 import {gerar, montarPedido, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
 import {gradePara, FICHAS, type Grade} from './zimageGrade';
 import {escolherFichas} from './zimageRemendo';
+import {motorNovoDisponivel, nivelDoAparelho, prontosDoNivel, baixarNivel, gerarNovo, cancelarMotor} from './motorImagemNativo';
+import {tamanhoPara} from './motorImagemNiveis';
 import type {Imagem} from './profundidadeImagem';
 import {codificarPng, lerPng} from './zimageArquivos';
 import {decodificarImagem} from './profundidadeImagem';
@@ -27,9 +29,10 @@ import {executarAcao} from './compartilhar';
 import {AJUDA_ILUSTRAR, textoAjuda} from './ajudaTelas';
 import {avisar} from './studioNotifications';
 import {entregarImagem} from './ilustrarEntrega';
+import {Botao, Grade as Colunas, T, cor} from './pmi/kit';
+import {ArteEstilo, Folha, Progresso as BarraProgresso} from './pmi/ilustrar';
 
 // Ilustrar: página de trabalho aprovada (IlustrarLimpo) + motor Z-Image Turbo no próprio aparelho.
-const ink = '#0b2233', teal = '#0f9ea6';
 const NOMES_FASE: Record<Etapa['fase'], string> = {texto: 'Lendo a descrição', passo: 'Desenhando', decodificar: 'Revelando a imagem', pronto: 'Pronto'};
 const pastaResultados = () => { const d = new Directory(Paths.document, 'ilustrar-resultados'); d.create({idempotent: true, intermediates: true}); return d; };
 
@@ -62,7 +65,9 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   async function baixar() {
     setPedirBaixa(false); setOcupado(true); setMensagem('');
     try {
-      await baixarModelo(setBaixa);
+      // Motor novo (stable-diffusion.cpp) quando o app o tem e o aparelho aguenta; senão o LiteRT (reserva).
+      const nivel = motorNovoDisponivel() ? nivelDoAparelho() : null;
+      if (nivel) await baixarNivel(nivel, setBaixa); else await baixarModelo(setBaixa);
       await baixarTradutor(setBaixa);
       setMensagem('Motor de imagens instalado e conferido. Agora a geração funciona sem internet.');
       avisar({titulo: 'Motor de imagens pronto', texto: 'O Ilustrar já desenha no próprio aparelho, sem internet.', tipo: 'sucesso'});
@@ -76,7 +81,8 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     if (ocupado) return;
     const texto = (o.base && !prompt.trim() ? o.base.pedido : prompt).trim();
     if (!texto) { setMensagem('Escreva no campo o que a imagem deve mostrar.'); return; }
-    if (!modeloPronto() || !tradutorPronto()) { setPedirBaixa(true); return; }
+    const nivel = motorNovoDisponivel() ? nivelDoAparelho() : null;
+    if (!(nivel ? prontosDoNivel(nivel) : modeloPronto()) || !tradutorPronto()) { setPedirBaixa(true); return; }
     if (estadoDeFalhas(lerFalhas()).bloqueado && !(await confirmar('Este aparelho já fechou o app durante a geração. Tentar mesmo assim?'))) return;
     setOcupado(true); setMensagem(''); cancelado.current = false; ditado.current?.parar();
     const est = o.base?.estilo ?? estilo, prop = o.base?.proporcao ?? proporcao, semente = o.semente ?? Math.floor(Math.random() * 1e9), passos = o.passos ?? 4;
@@ -89,6 +95,28 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       const preparado = await pedidoParaOMotor(texto);
       if (cancelado.current) throw Error('Cancelado.');
       const pedido = montarPedido(preparado.pedidoIngles, est);
+      if (nivel) {
+        // Motor novo: stable-diffusion.cpp + Z-Image-Turbo GGUF, no tamanho do nível do aparelho (motorImagemNiveis).
+        const t = tamanhoPara(nivel, prop), id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8), dir = pastaResultados();
+        const fi = new File(dir, id + '.png');
+        let partidaUri: string | undefined;
+        const partidaImg = o.partida ?? (o.base ? undefined : referencia?.img);
+        if (partidaImg) {
+          let rgb = paraReferencia(partidaImg, t.largura, t.altura);
+          if (!o.partida && est !== 'Realista') rgb = suavizarReferencia(rgb, t.largura, t.altura);
+          const b = new Uint8Array(rgb.length); for (let i = 0; i < rgb.length; i++) b[i] = Math.round(Math.max(0, Math.min(1, rgb[i])) * 255);
+          const fp = new File(dir, id + '-partida.png'); fp.create(); fp.writeSync(codificarPng(t.largura, t.altura, b)); partidaUri = fp.uri;
+        }
+        const total = nivel.passos;
+        const r = await gerarNovo(nivel, {prompt: pedido, largura: t.largura, altura: t.altura, semente, saida: fi.uri, partida: partidaUri, forca: partidaUri ? (o.forca ?? FORCA.referencia) : undefined},
+          (etapa, feito, tot) => setEtapa(etapa === 'sampling' ? {fase: 'passo', parte: 'motor', feito, total: tot || total, passo: feito, passos: tot || total} : etapa === 'vae' || /decode/i.test(etapa) ? {fase: 'decodificar', parte: 'vae', feito, total: tot || 1} : {fase: 'texto', parte: etapa, feito, total: tot || 1}));
+        terminouGeracao(true);
+        const img: ImagemGerada = {id, uri: fi.uri, nome: 'ilustracao-' + id.slice(0, 10) + '.png', largura: t.largura, altura: t.altura, pedido: texto, estilo: est, proporcao: prop, semente, passos: nivel.passos, segundos: r.segundos, quadrado: fi.uri, motor: 'sdcpp-' + nivel.dit};
+        const meta = new File(dir, id + '.json'); meta.create(); meta.writeSync(JSON.stringify(img));
+        setResultados(l => [img, ...l.filter(x => x.id !== img.id)].slice(0, 4)); setSel(0); setAberto(img);
+        avisar({titulo: o.rotulo ?? 'Ilustração pronta', texto: texto.slice(0, 80), tipo: 'sucesso'});
+        return;
+      }
       // Imagem de partida (referência ou Editar): o codificador "enc" leva a imagem para o espaço do motor,
       // e o desenho começa no meio do caminho (img2img) em vez de começar do ruído puro.
       // A proporção é desenhada de verdade: as 400 fichas do motor ficam numa grade com a forma pedida (zimageGrade).
@@ -163,7 +191,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       const g = await ampliar(rgbParaFloat(q.rgb), q.largura, q.altura, ampl, (feito, total) => setEtapa({fase: 'decodificar', parte: 'ampliar', feito, total}), () => cancelado.current);
       // Imagem da grade: amplia a imagem inteira e aplica o mesmo ajuste final x4. Imagens antigas (quadrado): recorte.
       const gi = gradePara(img.proporcao, img.fichas ?? FICHAS), f = img.colunas ? gi.final : null;
-      const corte = f && img.colunas === gi.colunas
+      const corte = img.motor ? {largura: g.largura, altura: g.altura, rgb: g.rgb} : f && img.colunas === gi.colunas
         ? recortarRegiao(g.rgb, g.largura, {x: f.x * 4, y: f.y * 4, largura: f.largura * 4, altura: f.altura * 4})
         : recortarBytes(g.rgb, g.largura, img.proporcao);
       const id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8), dir = pastaResultados();
@@ -222,44 +250,29 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   const fase = etapa?.parte === 'ampliar' ? 'Aprimorando a imagem — bloco ' + etapa.feito + ' de ' + etapa.total : etapa?.parte === 'enc' ? 'Lendo a imagem de partida' : etapa ? NOMES_FASE[etapa.fase] + (etapa.passo ? ' — passo ' + etapa.passo + ' de ' + etapa.passos : '') : '';
   const frac = baixa ? baixa.bytesFeitos / Math.max(1, baixa.bytesTotal) : etapa ? etapa.feito / Math.max(1, etapa.total) : 0;
   const precisa = espacoNecessario(MANIFESTO_ZIMAGE, pedirBaixa ? arquivosProntos() : new Set()) + (pedirBaixa && tradutorPronto() ? 0 : bytesTradutor());
-  return <View style={{flex: 1}}>
-    <IlustrarLimpo prompt={prompt} onPrompt={setPrompt} estilo={estilo} onEstilo={setEstilo} proporcao={proporcao} onProporcao={setProporcao}
-      resultados={resultados.map(r => ({uri: r.uri}))} selecionado={sel} onSelecionar={i => { setSel(i); setAberto(resultados[i] ?? null); }}
-      referencia={referencia?.uri ?? null} ocupado={ocupado} mensagem={mensagem} onAcao={acao} ouvindo={ouvindo}
-      estiloExtra={ESTILOS_EXTRAS.includes(estilo) ? {nome: estilo, img: ESTILOS_EXTRAS_IMG[estilo]} : null}
-      infoResultados={infoResultados(resultados.length, resultados[0]?.id ?? null)}/>
-    <Modal visible={verMais} transparent animationType="fade" onRequestClose={() => setVerMais(false)}>
-      <View style={s.fundo}><View style={[s.cartao, {maxHeight: '86%'}]}>
-        <Text style={s.titulo}>Estilos</Text>
-        <Text style={s.texto}>O estilo escolhido é somado à sua descrição. Cada miniatura foi desenhada pelo próprio motor com esse estilo.</Text>
-        <ScrollView contentContainerStyle={{flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between'}}>
-          {[...ESTILOS.map(e => ({nome: e.nome, img: e.img})), ...ESTILOS_EXTRAS.map(n => ({nome: n, img: ESTILOS_EXTRAS_IMG[n]}))].map(e => {
-            const marcado = e.nome === estilo;
-            return <Pressable key={e.nome} testID={'ilustrar-estilo-mais-' + e.nome} accessibilityRole="radio" accessibilityState={{checked: marcado}} accessibilityLabel={'Estilo ' + e.nome}
-              onPress={() => { setEstilo(e.nome); setVerMais(false); }} style={[s.estilo, marcado && {borderColor: teal, backgroundColor: '#e3f7f8'}]}>
-              <Image source={e.img} style={{width: '100%', aspectRatio: 1, borderRadius: 12}}/>
-              <Text numberOfLines={1} style={[s.estiloTxt, marcado && {color: teal}]}>{e.nome}</Text></Pressable>;
-          })}
-        </ScrollView>
-        <Botao t="Fechar" f={() => setVerMais(false)}/>
-      </View></View>
-    </Modal>
-    {!!mensagem && !aberto && <View pointerEvents="none" style={s.faixa}><Text style={s.faixaTxt} accessibilityLiveRegion="polite">{mensagem}</Text></View>}
-    <Modal transparent visible={pedirBaixa} animationType="fade" onRequestClose={() => setPedirBaixa(false)}>
-      <View style={s.fundo}><View style={s.cartao}>
-        <Text style={s.titulo}>Baixar o motor de imagens</Text>
-        <Text style={s.texto}>Para desenhar no próprio aparelho, o Ilustrar precisa baixar o motor e o tradutor uma única vez ({gb(totalBytes(MANIFESTO_ZIMAGE) + bytesTradutor())}, licença Apache-2.0). Use Wi-Fi. Precisa de {gb(precisa)} livres. Depois, funciona sem internet.</Text>
-        <View style={s.linha}><Botao t="Agora não" f={() => setPedirBaixa(false)}/><Botao t="Baixar" f={() => void baixar()} cheio/></View>
-      </View></View>
-    </Modal>
-    <Modal transparent visible={!!baixa || !!etapa} animationType="fade" onRequestClose={() => {}}>
-      <View style={s.fundo}><View style={s.cartao}>
-        <Text style={s.titulo}>{baixa ? (baixa.fase === 'baixando' ? 'Baixando o motor' : 'Conferindo o motor') : fase || 'Preparando'}</Text>
-        <View style={s.barra}><View style={[s.cheio, {width: Math.round(frac * 100) + '%'}]}/></View>
-        <Text style={s.texto}>{baixa ? 'Arquivo ' + baixa.indice + ' de ' + baixa.total + ' · ' + gb(baixa.bytesFeitos) + ' de ' + gb(baixa.bytesTotal) : Math.round(frac * 100) + '% · deixe o app aberto; a tela fica acesa.'}</Text>
-        <Botao t="Cancelar" f={() => { if (baixa) { cancelarBaixa(); cancelarBaixaTradutor(); } else cancelado.current = true; }}/>
-      </View></View>
-    </Modal>
+  const todosEstilos = [...ESTILOS.map(e => ({nome: e.nome, img: null})), ...ESTILOS_EXTRAS.map(n => ({nome: n, img: ESTILOS_EXTRAS_IMG[n]}))];
+  // Folhas da tela: ficam por cima da página e usam as mesmas medidas (kit PMI).
+  const folhas = <>
+    <Folha visivel={verMais} titulo="Estilos" onFechar={() => setVerMais(false)} largura={640}>
+      <T c={cor.apoio}>O estilo escolhido é somado à sua descrição.</T>
+      <Colunas cols={3} esticar={false}>{todosEstilos.map(e => {
+        const marcado = e.nome === estilo;
+        return <Pressable key={e.nome} testID={'ilustrar-estilo-mais-' + e.nome} accessibilityRole="radio" accessibilityState={{checked: marcado}} accessibilityLabel={'Estilo ' + e.nome}
+          onPress={() => { setEstilo(e.nome); setVerMais(false); }} style={{borderRadius: 14, borderWidth: 1.6, padding: 4, gap: 4, borderColor: marcado ? '#5fe6e4' : '#fff', backgroundColor: marcado ? '#bdf6f3' : 'rgba(255,255,255,0.55)'}}>
+          {e.img ? <Image source={e.img} resizeMode="cover" style={{width: '100%', aspectRatio: 1.3, borderRadius: 10}}/> : <ArteEstilo nome={e.nome}/>}
+          <T tam={12} peso="700" numberOfLines={2} style={{textAlign: 'center'}}>{e.nome}</T></Pressable>;
+      })}</Colunas>
+      <Botao rotulo="Fechar" onPress={() => setVerMais(false)}/>
+    </Folha>
+    <Folha visivel={pedirBaixa} titulo="Baixar o motor de imagens" onFechar={() => setPedirBaixa(false)}>
+      <T tam={14}>Para desenhar no próprio aparelho, o Ilustrar precisa baixar o motor e o tradutor uma única vez ({gb(totalBytes(MANIFESTO_ZIMAGE) + bytesTradutor())}, licença Apache-2.0). Use Wi-Fi. Precisa de {gb(precisa)} livres. Depois, funciona sem internet.</T>
+      <Colunas cols={2}>{[<Botao key="n" rotulo="Agora não" onPress={() => setPedirBaixa(false)}/>, <Botao key="b" rotulo="Baixar" teal onPress={() => void baixar()}/>]}</Colunas>
+    </Folha>
+    <Folha visivel={!!baixa || !!etapa} titulo={baixa ? (baixa.fase === 'baixando' ? 'Baixando o motor' : 'Conferindo o motor') : fase || 'Preparando'} onFechar={() => {}}>
+      <BarraProgresso fracao={frac}/>
+      <T tam={14}>{baixa ? 'Arquivo ' + baixa.indice + ' de ' + baixa.total + ' · ' + gb(baixa.bytesFeitos) + ' de ' + gb(baixa.bytesTotal) : Math.round(frac * 100) + '% · deixe o app aberto; a tela fica acesa.'}</T>
+      <Botao rotulo="Cancelar" onPress={() => { if (baixa) { cancelarBaixa(); cancelarBaixaTradutor(); } else { cancelado.current = true; cancelarMotor(); } }}/>
+    </Folha>
     <Modal visible={!!aberto} animationType="slide" onRequestClose={() => setAberto(null)}>
       {aberto && <IlustrarResultado imagem={aberto} ocupado={ocupado} onFechar={() => setAberto(null)}
         onVariar={() => void variar(aberto)}
@@ -270,24 +283,10 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     </Modal>
     <Modal visible={avancado} animationType="slide" onRequestClose={() => setAvancado(false)}>
       <IllustrationStudio initialPrompt="" onConsumedPrompt={() => {}} onBack={() => setAvancado(false)} onUse={pair => { setAvancado(false); p.onUse(pair); }}/>
-    </Modal>
-  </View>;
+    </Modal></>;
+  return <IlustrarLimpo prompt={prompt} onPrompt={setPrompt} estilo={estilo} onEstilo={setEstilo} proporcao={proporcao} onProporcao={setProporcao}
+    resultados={resultados.map(r => ({uri: r.uri}))} selecionado={sel} onSelecionar={i => { setSel(i); setAberto(resultados[i] ?? null); }}
+    referencia={referencia?.uri ?? null} ocupado={ocupado} mensagem={mensagem} onFecharMensagem={() => setMensagem('')} onAcao={acao} ouvindo={ouvindo}
+    estiloExtra={ESTILOS_EXTRAS.includes(estilo) ? {nome: estilo, img: ESTILOS_EXTRAS_IMG[estilo]} : null}
+    infoResultados={infoResultados(resultados.length, resultados[0]?.id ?? null)} sobre={folhas}/>;
 }
-function Botao({t, f, cheio}: {t: string; f: () => void; cheio?: boolean}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={t} onPress={f} style={[s.botao, cheio && {backgroundColor: teal, borderColor: teal}]}><Text style={[s.botaoTxt, cheio && {color: '#fff'}]}>{t}</Text></Pressable>;
-}
-const s = StyleSheet.create({
-  fundo: {flex: 1, backgroundColor: 'rgba(11,34,51,.45)', alignItems: 'center', justifyContent: 'center', padding: 24},
-  cartao: {backgroundColor: '#fff', borderRadius: 24, padding: 22, gap: 14, width: '100%', maxWidth: 480},
-  titulo: {fontSize: 20, fontWeight: '800', color: ink},
-  texto: {fontSize: 15, color: ink, lineHeight: 21},
-  linha: {flexDirection: 'row', gap: 10},
-  barra: {height: 12, borderRadius: 6, backgroundColor: '#e3ebef', overflow: 'hidden'},
-  cheio: {height: 12, backgroundColor: teal},
-  botao: {flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: '#e3ebef', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14},
-  botaoTxt: {fontSize: 16, fontWeight: '700', color: ink},
-  estilo: {width: '31%', borderRadius: 16, borderWidth: 2, borderColor: '#e3ebef', padding: 4, alignItems: 'center'},
-  estiloTxt: {fontSize: 14, fontWeight: '700', color: ink, marginTop: 4},
-  faixa: {position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: 'rgba(11,34,51,.9)', borderRadius: 14, padding: 12},
-  faixaTxt: {color: '#fff', fontSize: 14},
-});

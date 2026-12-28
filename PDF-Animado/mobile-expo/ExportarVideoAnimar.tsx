@@ -2,10 +2,11 @@
 // Os quadros são fotografados da própria prévia (AnimationStage) em cada instante e o módulo
 // nativo junta quadros + faixas de áudio da linha do tempo.
 import React, {useRef, useState} from 'react';
-import {Modal, SafeAreaView, ScrollView, View, Text, Pressable, StyleSheet, useWindowDimensions, findNodeHandle} from 'react-native';
+import {Modal, SafeAreaView, ScrollView, View, Text, StyleSheet, useWindowDimensions, findNodeHandle, type ViewStyle} from 'react-native';
 import {File} from 'expo-file-system';
 import AnimationStage from './AnimationStage';
-import {palette} from './ApprovedGlass';
+import {cor, fundos} from './pmi/kit';
+import {Bt} from './pmi/animar';
 import {fitAspect} from './animarEfeitos';
 import {settingsOf, type Timeline} from './timelineModel';
 import {fotografarView, montarMP4, cancelarMP4, videoNativoDisponivel} from './videoNativo';
@@ -80,7 +81,7 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
     try { setStatus(await executarAcao(acao, {uri: pronto.uri, nome: pronto.nome})); } catch (e) { setStatus(e instanceof Error ? e.message : String(e)); }
   }
 
-  const botao = (rotulo: string, fn: () => void, desligado = false, destaque = false) => <Pressable accessibilityRole="button" disabled={desligado} onPress={fn} style={[s.botao, destaque && s.destaque, desligado && {opacity: .4}]}><Text style={[s.texto, destaque && {color: '#fff'}]}>{rotulo}</Text></Pressable>;
+  const botao = (rotulo: string, fn: () => void, desligado = false, destaque = false) => <Bt rotulo={rotulo} teal={destaque} desligado={desligado} onPress={fn} style={{paddingHorizontal: 16}}/>;
 
   return <Modal visible={visible} animationType="slide" onRequestClose={() => { if (!trabalhando) onClose(); }}>
     <SafeAreaView style={s.raiz}><ScrollView contentContainerStyle={s.corpo} scrollEnabled={!trabalhando}>
@@ -90,12 +91,12 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
       </View>
       <Text style={s.titulo}>Vídeo MP4</Text>
       <Text style={s.texto}>{ajustes.aspect} · {fps} qps · {(timeline.duration / 1000).toFixed(1)} s · com as faixas de áudio da linha do tempo.</Text>
-      <View style={s.linha}>{[720, 1080].map(n => <React.Fragment key={n}>{botao((n === 720 ? 'HD 720p' : 'Full HD 1080p') + (ladoCurto === n ? ' ✓' : ''), () => setLadoCurto(n), trabalhando)}</React.Fragment>)}</View>
+      <View style={s.linha}>{[720, 1080].map(n => <React.Fragment key={n}>{botao(n === 720 ? 'HD 720p' : 'Full HD 1080p', () => setLadoCurto(n), trabalhando, ladoCurto === n)}</React.Fragment>)}</View>
       {trabalhando
         ? botao('Cancelar exportação', () => { cancelar.current = true; cancelarMP4(); })
         : botao('Exportar vídeo MP4', () => void exportarMP4(), false, true)}
       {pronto && <View style={s.linha}>{acoesPara(pronto.nome).map(a => <React.Fragment key={a}>{botao(rotuloDaAcao[a], () => void sair(a), trabalhando)}</React.Fragment>)}</View>}
-      <Text style={s.titulo}>PDF Animado</Text>
+      <Text style={s.titulo}>Criar meu PDF Animado</Text>
       {botao('Enviar ao Criar meu PDF Animado', () => { onClose(); onEnviarPDF(); }, trabalhando)}
       <Text testID="animar-exportar-status" accessibilityLiveRegion="polite" style={s.texto}>{status}</Text>
     </ScrollView></SafeAreaView>
@@ -103,11 +104,9 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
 }
 
 const s = StyleSheet.create({
-  raiz: {flex: 1, backgroundColor: palette.background},
-  corpo: {padding: 12, gap: 10},
-  titulo: {color: palette.ink, fontSize: 18, fontWeight: '700'},
-  texto: {color: palette.ink, fontSize: 14},
+  raiz: {flex: 1, backgroundColor: '#dff1f6', backgroundImage: fundos.tela} as ViewStyle,
+  corpo: {padding: 14, gap: 12, width: '100%', maxWidth: 760, alignSelf: 'center'},
+  titulo: {color: cor.tinta, fontSize: 18, fontWeight: '700'},
+  texto: {color: cor.tinta, fontSize: 14},
   linha: {flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center'},
-  botao: {padding: 12, backgroundColor: palette.panel, borderWidth: 1, borderColor: '#fff', borderRadius: 14},
-  destaque: {backgroundColor: '#0f8f86'},
 });

@@ -1,11 +1,11 @@
 import React,{useRef,useState,useEffect} from 'react';
-import {View,Text,Pressable,ScrollView,StyleSheet,SafeAreaView,Modal,Platform,Linking,Image,ImageBackground,useWindowDimensions,type ImageSourcePropType} from 'react-native';
+import {View,Pressable,StyleSheet,StatusBar,Modal,Platform,Linking,useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useEvent} from 'expo';
 import {useVideoPlayer,VideoView,VideoAirPlayButton,createVideoPlayer,type VideoThumbnail} from 'expo-video';
 import {Image as NativeImage} from 'expo-image';
 import {useAudioPlayer,useAudioPlayerStatus,createAudioPlayer} from 'expo-audio';
 import * as DocumentPicker from 'expo-document-picker';
-import Slider from '@react-native-community/slider';
 import {Directory,File,FileMode,Paths} from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
 import {strFromU8} from 'fflate';
@@ -14,7 +14,9 @@ import {suportaDuracao,medirItem} from './mediaDuration';
 import {leitorEmBlocos} from './midiaFormatos';
 import {gravarCapa} from './midiaCapa';
 import {executarAcao,acoesPara,rotuloDaAcao,type AcaoArquivo} from './compartilhar';
-import {BottomNavigation,palette} from './ApprovedGlass';
+import {Tela,Cabecalho,TituloTela,Secao,Palco,Botao,Redondo,Grade,Deslizante,BarraInferior,Icone,T,cor,por,type NomeIcone} from './pmi/kit';
+import {medidasDe} from './pmi/formato';
+import {Acao,Progresso,Gaveta,ItemMidia} from './pmi/reprodutor';
 import {StudioDrawer,NotificationsPanel} from './StudioHome';
 import {avisar,avisosAtuais,assinarAvisos,lerTodos,naoLidos,type Aviso} from './studioNotifications';
 import {retirarPedido} from './studioHandoff';
@@ -183,119 +185,68 @@ export default function MediaStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  function move(i:number,delta:-1|1){if(!ready||loading||!items[i])return;try{const active=items[index]?.id;const next=saveLibrary(moveLibraryItem(snapshot.current.items,items[i].id,delta));setIndex(next.findIndex(x=>x.id===active))}catch(e){setMessage(String(e))}}
  function go(route:StudioRoute){video.pause();audio.pause();setDrawer(false);onNavigate(route)}
  function enterFullscreen(){if(hasLocalCaptions){setCaptionFullscreen(true);return}void view.current?.enterFullscreen()}
- const button=(label:string,fn:()=>void,disabled=false,testID?:string)=><Pressable testID={testID} accessibilityRole="button" disabled={disabled} onPress={fn} style={[s.button,disabled&&{opacity:.4}]}><Text style={s.white}>{label}</Text></Pressable>;
  // Vídeo gravado em "Gravar vídeo meu": copia para a pasta da biblioteca e abre na hora.
  async function adicionarGravado(g:VideoGravado,uri:string){if(!ready||loading)throw Error('Aguarde a biblioteca terminar.');const row=libraryItem(Crypto.randomUUID(),nomeNaBiblioteca(g),'video/mp4');if(!row)throw Error('Vídeo não reconhecido.');const src=new File(uri),dest=new File(libraryDir(),row.file);if(!src.exists||dest.exists)throw Error('Arquivo do vídeo indisponível.');src.copySync(dest);if(!dest.exists||dest.size!==src.size){try{dest.delete()}catch{}throw Error('Cópia local incompleta.')}const first=snapshot.current.items.length;try{const list=saveLibrary([...snapshot.current.items,{...row,durationMs:g.duracaoMs}]);open(list,first);setMessage('Vídeo seu na biblioteca: '+g.nome+'.');avisar({titulo:'Vídeo salvo',texto:'"'+g.nome+'" entrou na Biblioteca do Reprodutor.',tipo:'sucesso'});void completar()}catch(e){try{dest.delete()}catch{}throw e}}
  // Legenda pedida pelo Estúdio: começa quando o vídeo pedido termina de abrir.
  useEffect(()=>{if(legendaPendente&&item?.id===legendaPendente&&isVideo&&!loading&&!gerando){setLegendaPendente(null);setPanel('subtitles');void generateSubtitles()}},[legendaPendente,item?.id,isVideo,loading,gerando]);
  const pendentes=naoLidos(avisos);
- // Layout adaptável (mesma regra do Estúdio/Ilustrar): unidades da tela aprovada (941 de largura) vezes u;
- // em pé, uma coluna que cresce em tablet; deitada (tablet/monitor/TV), duas colunas.
- const {width:ww,height:wh}=useWindowDimensions();const deitada=ww/wh>1.05;
- const u=deitada?Math.min(ww/(941*2+60),wh/1180):Math.min(ww/941,1.7);const d=(n:number)=>n*u;
- const ico=(src:ImageSourcePropType,t:number,tint?:string)=><Image source={src} resizeMode="contain" style={{width:d(t),height:d(t),tintColor:tint}}/>;
- const desl=(x:boolean)=>x?{opacity:.38}:null;
- const redondo=(rot:string,src:ImageSourcePropType,fn:()=>void,disabled:boolean,t=86,testID?:string)=><Pressable testID={testID} accessibilityRole="button" accessibilityLabel={rot} accessibilityState={{disabled}} disabled={disabled} onPress={fn} style={({pressed})=>[s.vidro,{width:d(t),height:d(t),borderRadius:d(t/2),alignItems:'center',justifyContent:'center'},pressed&&s.pressed,desl(disabled)]}>{ico(src,t*.52)}</Pressable>;
+ // ---------------- composição: celular, tablet e computador (pmi/kit) ----------------
+ const {width:ww}=useWindowDimensions(),ins=useSafeAreaInsets(),m=medidasDe(ww-ins.left-ins.right);
+ const celular=m.formato==='celular',emPe=ww<400;
  const anteriorI=stepIndex(index,items.length,-1,repeat),proximoI=stepIndex(index,items.length,1,repeat);
+ const parado=!item||loading;
  const capa=item?(item.kind==='video'&&thumbs[item.id]?thumbs[item.id]:item.cover?{uri:new File(libraryDir(),item.cover).uri}:null):null;
- const Topo=<View style={[s.linha,{justifyContent:'space-between',paddingHorizontal:d(40),paddingTop:d(18)}]}>
-  {redondo('Menu',P.menu,()=>setDrawer(true),false,96)}
-  <Image source={P.marca} resizeMode="contain" accessibilityLabel="PDF Animado — O PDF que ganha vida." style={{width:d(520),height:d(158)}}/>
-  <View>{redondo(pendentes?'Notificações, '+pendentes+' novas':'Notificações',P.sino,()=>{setAvisosAbertos(true);lerTodos()},false,96,'reprodutor-avisos')}{pendentes>0&&<View pointerEvents="none" style={[s.ponto,{width:d(24),height:d(24),borderRadius:d(12),right:d(2),top:d(2)}]}/>}</View></View>;
- const Cabecalho=<View style={[s.linha,{paddingHorizontal:d(60),paddingVertical:d(10)}]}>
-  <Image source={P.cabecalho} resizeMode="contain" style={{width:d(214),height:d(204)}}/>
-  <View style={{width:2,height:d(140),backgroundColor:'#c3d8e1',marginHorizontal:d(32)}}/>
-  <View style={{flex:1}}><Text accessibilityRole="header" style={[s.titulo,{fontSize:d(48),lineHeight:d(52)}]}>{'Reprodutor de\náudio e vídeo'}</Text><Text style={[s.sub,{fontSize:d(26),lineHeight:d(32),marginTop:d(14)}]}>Assista, ouça e gerencie seus conteúdos multimídia.</Text></View></View>;
- const Palco=<View style={[s.palco,{height:d(322),borderRadius:d(32)}]}>
+ const pilula=(rot:string,fn:()=>void,disabled=false,testID?:string,visivel?:string,ativo=false)=><Acao key={rot} testID={testID} nome={rot} texto={visivel} onPress={fn} desligado={disabled} teal={ativo}/>;
+ const legendaNaTela=(baixo:number)=>subtitleText!==''&&<View pointerEvents="none" style={{position:'absolute',bottom:baixo,left:m.d(12),right:m.d(12),alignItems:'center'}}><T testID="legenda-na-tela" c="#fff" tam={por(m,15,17,24)} peso="600" style={{textAlign:'center',backgroundColor:'rgba(0,0,0,0.82)',paddingHorizontal:m.d(9),paddingVertical:m.d(4),borderRadius:m.d(6)}}>{subtitleText}</T></View>;
+ const lt=m.d(por(m,40,40,44));
+ const palco=<Palco proporcao={por(m,1.79,1.54,1.9)}>
   {isVideo&&!showCaptionFullscreen?<VideoView ref={view} player={video} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} fullscreenOptions={{enable:!hasLocalCaptions}}/>
   :capa?<NativeImage source={capa} contentFit="cover" style={StyleSheet.absoluteFill}/>:null}
-  {!item&&<View style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center',padding:d(40)}]}><Text style={[s.branco,{fontSize:d(26),textAlign:'center'}]}>{items.length?'Escolha uma mídia na Biblioteca abaixo.':'Importe um áudio ou vídeo, ou grave um vídeo seu.'}</Text></View>}
-  {item&&!isVideo&&<View pointerEvents="none" style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center',backgroundColor:capa?'#0006':'transparent'}]}>{ico(P.volume,70,"#ffffff")}<Text numberOfLines={2} style={[s.branco,{fontSize:d(28),fontWeight:'700',marginTop:d(10),textAlign:'center',paddingHorizontal:d(40)}]}>{tituloDoItem(item.name)}</Text></View>}
-  {subtitleText!==''&&<View pointerEvents="none" style={[s.subtitleOverlay,{bottom:d(70)}]}><Text testID="legenda-na-tela" style={[s.subtitleText,{fontSize:d(26)}]}>{subtitleText}</Text></View>}
-  {item&&!playing&&!loading&&<Pressable accessibilityRole="button" accessibilityLabel="Reproduzir mídia" onPress={toggle} style={[s.centro,{width:d(122),height:d(122),borderRadius:d(61),left:'50%',top:'50%',marginLeft:-d(61),marginTop:-d(61)-d(18)}]}><View style={{marginLeft:d(10),width:0,height:0,borderTopWidth:d(26),borderBottomWidth:d(26),borderLeftWidth:d(42),borderTopColor:'transparent',borderBottomColor:'transparent',borderLeftColor:'#fff'}}/></Pressable>}
-  {loading&&!!item&&<Text style={[s.branco,{position:'absolute',top:d(24),left:d(28),fontSize:d(22)}]}>Abrindo…</Text>}
-  {isVideo&&vStatus?.status==='error'&&<Text style={[s.branco,{position:'absolute',top:d(24),left:d(28),right:d(180),fontSize:d(22)}]}>Formato não suportado ou erro ao reproduzir.</Text>}
-  <View style={[s.linha,{position:'absolute',top:d(20),right:d(22),gap:d(16)}]}>
-   {Platform.OS==='ios'?<View accessibilityLabel="AirPlay: transmitir para TV ou caixa de som" style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)}]}><VideoAirPlayButton tint="#ffffff" activeTint="#5eead4" prioritizeVideoDevices={isVideo} style={{width:d(44),height:d(44)}}/></View>
-   :<Pressable accessibilityRole="button" testID="reprodutor-transmitir" accessibilityLabel="Transmitir" onPress={()=>setTvAberta(true)} style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)}]}>{ico(P.transmitir,40)}</Pressable>}
-   <Pressable accessibilityRole="button" accessibilityLabel="Tela cheia" accessibilityState={{disabled:!isVideo||loading}} disabled={!isVideo||loading} onPress={enterFullscreen} style={[s.escuro,{width:d(72),height:d(62),borderRadius:d(18)},desl(!isVideo||loading)]}>{ico(P.telaCheia,38)}</Pressable></View>
-  <View style={[s.linha,{position:'absolute',left:d(30),right:d(30),bottom:d(14),gap:d(14)}]}>
-   <Text accessibilityLabel={'Posição '+format(time)+' de '+format(duration)} style={[s.branco,{fontSize:d(24),fontWeight:'600'}]}>{format(time)}</Text>
-   <Slider style={{flex:1,height:d(50)}} accessibilityLabel="Posição da mídia" minimumValue={0} maximumValue={duration>0?duration:1} value={clamp(time,duration)} disabled={!item||loading||!duration} onSlidingComplete={seek} minimumTrackTintColor="#2fd0d6" maximumTrackTintColor="rgba(255,255,255,0.45)" thumbTintColor="#e6fbfc"/>
-   <Text style={[s.branco,{fontSize:d(24),fontWeight:'600'}]}>{format(duration)}</Text></View></View>;
- const Controles=<View style={[s.linha,{justifyContent:'center',gap:d(42),paddingVertical:d(16)}]}>
-  {redondo('Anterior',P.anterior,()=>open(items,anteriorI),anteriorI<0||loading,82)}
-  {redondo('−10 s',P.voltar10,()=>seek(time-10),!item||loading,82)}
-  <Pressable testID="reprodutor-tocar" accessibilityRole="button" accessibilityLabel={playing?'Pausar':'Reproduzir'} accessibilityState={{disabled:!item||loading}} disabled={!item||loading} onPress={toggle} style={({pressed})=>[s.tocar,{width:d(118),height:d(118),borderRadius:d(59)},pressed&&{opacity:.8},desl(!item||loading)]}>
-   {playing?<View style={[s.linha,{gap:d(16)}]}><View style={{width:d(15),height:d(50),borderRadius:d(5),backgroundColor:'#fff'}}/><View style={{width:d(15),height:d(50),borderRadius:d(5),backgroundColor:'#fff'}}/></View>
-   :<View style={{marginLeft:d(10),width:0,height:0,borderTopWidth:d(26),borderBottomWidth:d(26),borderLeftWidth:d(42),borderTopColor:'transparent',borderBottomColor:'transparent',borderLeftColor:'#fff'}}/>}</Pressable>
-  {redondo('+10 s',P.avancar10,()=>seek(time+10),!item||loading,82)}
-  {redondo('Próximo',P.proximo,()=>open(items,proximoI),proximoI<0||loading,82)}</View>;
- const seletor=(rot:string,src:ImageSourcePropType,texto:React.ReactNode,qual:'subtitles'|'audio'|'speed',disabled:boolean,testID?:string)=><Pressable testID={testID} accessibilityRole="button" accessibilityLabel={rot} accessibilityState={{disabled,expanded:panel===qual}} disabled={disabled} onPress={()=>setPanel(v=>v===qual?null:qual)} style={({pressed})=>[s.vidro,s.linha,{flex:1,height:d(80),borderRadius:d(40),paddingHorizontal:d(20),gap:d(14)},panel===qual&&s.aberto,pressed&&s.pressed,desl(disabled)]}>{ico(src,52)}<View style={{flex:1}}>{texto}</View><View style={panel===qual?{transform:[{rotate:'180deg'}]}:null}>{ico(P.seta,30)}</View></Pressable>;
- const pilula=(rot:string,fn:()=>void,disabled=false,testID?:string,visivel?:string,ativo=false)=><Pressable key={rot} testID={testID} accessibilityRole="button" accessibilityLabel={rot} accessibilityState={{disabled,selected:ativo}} disabled={disabled} onPress={fn} style={({pressed})=>[s.vidro,{paddingHorizontal:d(26),paddingVertical:d(16),borderRadius:d(30)},ativo&&s.ativo,pressed&&s.pressed,desl(disabled)]}><Text style={[s.tinta,{fontSize:d(24),fontWeight:'600'},ativo&&{color:'#fff'}]}>{visivel??rot}</Text></Pressable>;
- const Seletores=<View style={{paddingHorizontal:d(36),gap:d(14)}}><View style={[s.linha,{gap:d(14)}]}>
-  {seletor('Legendas',P.cc,<Text style={[s.tinta,{fontSize:d(25)}]}>Legendas</Text>,'subtitles',!isVideo,'reprodutor-legendas')}
-  {seletor('Áudio',P.audio,<Text style={[s.tinta,{fontSize:d(25)}]}>Áudio</Text>,'audio',!isVideo)}
-  {seletor('Velocidade '+rate+'×',P.velocidade,<Text style={[s.tinta,{fontSize:d(23),lineHeight:d(28)}]}>{'Velocidade\n'+rotuloVelocidade(rate)}</Text>,'speed',false)}</View>
-  {panel==='speed'&&<View style={[s.vidro,s.gaveta,{borderRadius:d(30),padding:d(18),gap:d(12)}]}>{PLAYBACK_RATES.map(v=>pilula(v+'×'+(v===rate?' selecionado':''),()=>setRate(v),false,undefined,rotuloVelocidade(v),v===rate))}</View>}
-  {isVideo&&panel==='subtitles'&&<View style={[s.vidro,s.gaveta,{borderRadius:d(30),padding:d(18),gap:d(12)}]}>
+  {!item&&<View style={{flex:1,alignItems:'center',justifyContent:'center',gap:m.d(10),padding:m.d(24)}}><Icone nome="video" t={m.d(por(m,36,42,60))} cor="#bdf4f4"/><T c="#e6fbfc" tam={por(m,14,15,20)} style={{textAlign:'center'}}>{items.length?'Escolha uma mídia na Biblioteca.':'Abra um áudio ou vídeo, ou grave um vídeo seu.'}</T></View>}
+  {item&&!isVideo&&<View pointerEvents="none" style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center',gap:m.d(10),padding:m.d(24),backgroundColor:capa?'#0006':'transparent'}]}><Icone nome="onda" t={m.d(por(m,40,48,70))} cor="#bdf4f4"/><T c="#fff" tam={por(m,16,18,26)} peso="700" style={{textAlign:'center'}}>{tituloDoItem(item.name)}</T></View>}
+  {!showCaptionFullscreen&&legendaNaTela(m.d(12))}
+  {item&&!playing&&!loading&&<Pressable accessibilityRole="button" accessibilityLabel="Reproduzir mídia" onPress={toggle} style={{position:'absolute',left:0,right:lt*1.6,top:lt*1.6,bottom:0}}/>}
+  {loading&&!!item&&<T c="#fff" tam={13} style={{position:'absolute',top:m.d(14),left:m.d(14)}}>Abrindo…</T>}
+  {isVideo&&vStatus?.status==='error'&&<T c="#fff" tam={13} style={{position:'absolute',top:m.d(14),left:m.d(14),right:lt*1.8}}>Formato não suportado ou erro ao reproduzir.</T>}
+  <Pressable accessibilityRole="button" accessibilityLabel="Tela cheia no vídeo" accessibilityState={{disabled:!isVideo||loading}} disabled={!isVideo||loading} onPress={enterFullscreen} style={[{position:'absolute',right:m.d(10),top:m.d(10),width:lt,height:lt,borderRadius:lt/2,alignItems:'center',justifyContent:'center',backgroundColor:'rgba(8,52,66,0.55)',borderWidth:1,borderColor:'rgba(255,255,255,0.45)'},(!isVideo||loading)&&{opacity:.45}]}><Icone nome="cantos" t={lt*.52} cor="#fff"/></Pressable></Palco>;
+ const transmitir=Platform.OS==='ios'
+  ?<View accessibilityLabel="AirPlay: transmitir para TV ou caixa de som" style={{overflow:'hidden'}}><View pointerEvents="none"><Acao emPe={emPe} nome="Transmitir" icone="transmitir" onPress={()=>{}}/></View><VideoAirPlayButton tint="transparent" activeTint="transparent" prioritizeVideoDevices={isVideo} style={StyleSheet.absoluteFill}/></View>
+  :<Acao emPe={emPe} testID="reprodutor-transmitir" nome="Transmitir" icone="transmitir" onPress={()=>setTvAberta(true)}/>;
+ const telaCheia=<Acao emPe={emPe} nome="Tela cheia" icone="cantos" onPress={enterFullscreen} desligado={!isVideo||loading}/>;
+ const repetir=<Acao emPe={emPe} testID="reprodutor-repetir" nome={repeatLabel(repeat)} icone="girar" onPress={()=>setRepeat(nextRepeat)} teal={repeat!=='off'}/>;
+ const seletor=(nome:string,texto:string,icone:NomeIcone,qual:'subtitles'|'audio'|'speed',desligado:boolean,testID?:string)=><Acao emPe={emPe} testID={testID} nome={nome} texto={texto} icone={icone} desligado={desligado} aberto={panel===qual} onPress={()=>setPanel(v=>v===qual?null:qual)}/>;
+ const seletores=[seletor('Legendas','Legendas','texto','subtitles',!isVideo,'reprodutor-legendas'),seletor('Áudio','Áudio','som','audio',false),seletor('Velocidade '+rate+'×','Velocidade '+rotuloVelocidade(rate),'relogio','speed',false)].map((x,i)=>React.cloneElement(x,{key:i}));
+ const som=<><Acao nome={muted?'Ativar som':'Silenciar'} texto={muted?'Ativar som':'Mudo'} icone={muted?'mudo':'som'} teal={muted} onPress={()=>setMuted(v=>!v)}/><Deslizante testID="reprodutor-volume" rotulo={'Volume '+Math.round(volume*100)+'%'} valor={volume} onMudar={v=>{setVolume(v);if(v>0&&muted)setMuted(false)}}/></>;
+ const linha={flexDirection:'row' as const,alignItems:'center' as const,gap:m.d(por(m,8,9,10))},t=por(m,40,43,52);
+ const Reproducao=<Secao testID="reprodutor-reproducao" icone="video" titulo="Reprodução" style={celular?undefined:{flex:m.formato==='tablet'?60:68.7}}>
+  {palco}
+  <Progresso testID="reprodutor-posicao" rotulo="Posição da mídia" tempo={clamp(time,duration)} duracao={duration} formatar={format} onIr={seek} desligado={parado||!duration}/>
+  <View style={[linha,{justifyContent:'center'}]}><Redondo t={t*.92} icone="voltar" rotulo="Anterior" desligado={anteriorI<0||loading} onPress={()=>open(items,anteriorI)}/><Acao nome="−10 s" icone="girar" espelhar desligado={parado} onPress={()=>seek(time-10)}/><Redondo testID="reprodutor-tocar" t={t*1.12} icone={playing?'pausar':'tocar'} rotulo={playing?'Pausar':'Reproduzir'} teal desligado={parado} onPress={toggle}/><Acao nome="+10 s" icone="girar" desligado={parado} onPress={()=>seek(time+10)}/><Redondo t={t*.92} icone="avancar" rotulo="Próximo" desligado={proximoI<0||loading} onPress={()=>open(items,proximoI)}/></View>
+  {celular?<><View style={linha}>{som}</View><Grade cols={3}>{telaCheia}{transmitir}{repetir}</Grade><Grade cols={3}>{seletores}</Grade></>
+   :<><View style={linha}>{som}{telaCheia}{transmitir}</View><Grade cols={m.formato==='tablet'&&ww<900?2:4}>{seletores}{repetir}</Grade></>}
+  {panel==='speed'&&<Gaveta>{PLAYBACK_RATES.map(v=>pilula(v+'×'+(v===rate?' selecionado':''),()=>setRate(v),false,undefined,rotuloVelocidade(v),v===rate))}</Gaveta>}
+  {isVideo&&panel==='subtitles'&&<Gaveta>
    {pilula('Importar legenda SRT ou VTT',()=>void importSubtitles(),loading)}
    {gerando?pilula('Cancelar geração da legenda',()=>gerando.cancelar()):pilula('Gerar legenda pela fala',()=>void generateSubtitles(),loading,'legenda-gerar-fala')}
    {item?.subtitle&&pilula('Usar '+item.subtitle.name,()=>void useSavedSubtitles(item),loading)}
    {pilula('Desativar legendas',()=>{setLocalSubtitles(null);video.subtitleTrack=null},loading)}
-   {video.availableSubtitleTracks.map((track,i)=>pilula(track.label||track.language||'Legenda incorporada '+(i+1),()=>{setLocalSubtitles(null);video.subtitleTrack=track},loading))}</View>}
-  {isVideo&&panel==='audio'&&<View style={[s.vidro,s.gaveta,{borderRadius:d(30),padding:d(18),gap:d(12)}]}>{video.availableAudioTracks.length?video.availableAudioTracks.map((t,i)=>pilula(t.label||t.language||'Áudio '+(i+1),()=>{video.audioTrack=t},false,undefined,undefined,video.audioTrack===t)):<Text style={[s.tinta,{fontSize:d(23)}]}>Este vídeo tem uma única faixa de áudio.</Text>}</View>}
-  <View style={[s.linha,{gap:d(20),paddingHorizontal:d(50),paddingTop:d(6)}]}>
-   <Pressable accessibilityRole="button" accessibilityLabel={muted?'Ativar som':'Silenciar'} onPress={()=>setMuted(v=>!v)} style={({pressed})=>[{padding:d(8),borderRadius:d(30)},pressed&&s.pressed,muted&&s.aberto]}>{ico(P.mudo,44)}</Pressable>
-   <Slider style={{flex:1,height:d(50)}} accessibilityLabel={'Volume '+Math.round(volume*100)+'%'} minimumValue={0} maximumValue={1} value={volume} onValueChange={v=>{setVolume(v);if(v>0&&muted)setMuted(false)}} minimumTrackTintColor="#20b9c0" maximumTrackTintColor="#d3e3ea" thumbTintColor="#e6fbfc"/>
-   <Pressable accessibilityRole="button" accessibilityLabel="Volume máximo" onPress={()=>{setVolume(1);setMuted(false)}} style={({pressed})=>[{padding:d(8),borderRadius:d(30)},pressed&&s.pressed]}>{ico(P.volume,48)}</Pressable></View>
-  <View style={[s.linha,{flexWrap:'wrap',gap:d(12),justifyContent:'center'}]}>
-   {pilula('Importar arquivos locais',()=>void pick(),loading||!ready,'reprodutor-importar','＋ Importar arquivos')}
-   <GravarVideoBiblioteca desligado={loading||!ready} aoGravar={adicionarGravado}/>
-   {pilula(repeatLabel(repeat),()=>setRepeat(nextRepeat),false,'reprodutor-repetir',undefined,repeat!=='off')}</View>
-  <Text testID="reprodutor-mensagem" accessibilityLiveRegion="polite" style={[s.tinta,{fontSize:d(22),textAlign:'center'}]}>{message}</Text></View>;
- const aba=(m:'library'|'playlist')=>{const on=mode===m;return <Pressable key={m} accessibilityRole="tab" accessibilityLabel={m==='library'?'Biblioteca':'Playlist'} accessibilityState={{selected:on}} onPress={()=>setMode(m)} style={[s.linha,{flex:1,height:d(78),borderRadius:d(39),justifyContent:'center',gap:d(22)},on&&s.abaAtiva]}>{ico(m==='library'?P.pasta:P.lista,48,on?'#ffffff':'#0b2233')}<Text style={[s.tinta,{fontSize:d(30),fontWeight:on?'700':'500'},on&&{color:'#fff'}]}>{m==='library'?'Biblioteca':'Playlist'}</Text></Pressable>};
- const Lista=<View style={[s.vidro,{marginHorizontal:d(32),borderRadius:d(40),padding:d(14),gap:d(14)}]}>
-  <View style={[s.linha,{borderRadius:d(39),backgroundColor:'rgba(255,255,255,0.55)',padding:d(4)}]}>{aba('library')}{aba('playlist')}</View>
-  {!items.length&&<Text style={[s.tinta,{fontSize:d(24),textAlign:'center',padding:d(20)}]}>Nada por aqui ainda. Importe arquivos de áudio ou vídeo, ou grave um vídeo seu.</Text>}
-  {mediaRows(items,mode).map(({item:v,index:i})=>{const atual=i===index;const dur=v.durationMs!==undefined?(v.durationMs<1000?v.durationMs+' ms':format(v.durationMs/1000)):atual&&duration>0?format(duration):'';const fmt=formatoDoItem(v.file,v.name),tipo=tipoDoItem(v.kind);
-   return <View key={v.id} style={[s.item,{borderRadius:d(30),padding:d(12)},atual&&s.itemAtual]}><View style={s.linha}>
-    <Pressable testID={'midia-'+v.name} accessibilityRole="button" accessibilityLabel={(atual?'Em reprodução: ':'')+v.name+', '+tipo+' '+fmt+(dur?', '+dur:'')} accessibilityState={{disabled:loading,selected:atual}} disabled={loading} onPress={()=>open(items,i)} style={({pressed})=>[s.linha,{flex:1,gap:d(28)},pressed&&{opacity:.7}]}>
-     <View style={[s.miniatura,{width:d(252),height:d(98),borderRadius:d(18)}]}>
-      {v.kind==='video'&&thumbs[v.id]?<NativeImage source={thumbs[v.id]} contentFit="cover" style={StyleSheet.absoluteFill}/>:v.cover?<NativeImage source={{uri:new File(libraryDir(),v.cover).uri}} contentFit="cover" style={StyleSheet.absoluteFill}/>:<View style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center'}]}>{ico(v.kind==='audio'?P.itemAudio:P.itemVideo,56,"#7ee8ee")}</View>}
-      {(v.kind==='video'&&thumbs[v.id]||v.cover)&&<View pointerEvents="none" style={{position:'absolute',left:'50%',top:'50%',marginLeft:-d(12),marginTop:-d(18),width:0,height:0,borderTopWidth:d(18),borderBottomWidth:d(18),borderLeftWidth:d(30),borderTopColor:'transparent',borderBottomColor:'transparent',borderLeftColor:'rgba(255,255,255,0.92)'}}/>}
-      {!!dur&&<View style={[s.duracao,{right:d(10),bottom:d(8),borderRadius:d(14),paddingHorizontal:d(10),paddingVertical:d(2)}]}><Text style={[s.branco,{fontSize:d(20),fontWeight:'600'}]}>{dur}</Text></View>}</View>
-     <View style={{flex:1}}><Text numberOfLines={2} style={[s.tinta,{fontSize:d(29),fontWeight:'800'}]}>{(atual?'▶ ':'')+tituloDoItem(v.name)}</Text>
-      <View style={[s.linha,{gap:d(12),marginTop:d(10)}]}>{ico(v.kind==='audio'?P.itemAudio:P.itemVideo,34)}<Text style={[s.sub,{fontSize:d(22)}]}>{tipo}  •  {fmt}</Text></View></View></Pressable>
-    <Pressable accessibilityRole="button" accessibilityLabel={menu===v.id?'Fechar opções':'Opções'} accessibilityState={{disabled:loading,expanded:menu===v.id}} disabled={loading} onPress={()=>setMenu(menu===v.id?null:v.id)} style={({pressed})=>[{padding:d(14),borderRadius:d(24)},pressed&&s.pressed]}>{ico(P.opcoes,44)}</Pressable></View>
-    {menu===v.id&&<View style={[s.linha,{flexWrap:'wrap',gap:d(10),paddingTop:d(12)}]}>{suportaDuracao(v)&&v.durationMs===undefined&&pilula('Medir duração local',()=>void measureExisting(v.id),loading)}{acoesPara(v.name).map(a=>pilula(rotuloDaAcao[a],()=>void sair(a,v),sharing))}{mode==='playlist'&&<>{pilula('Subir',()=>move(i,-1),loading||i===0)}{pilula('Descer',()=>move(i,1),loading||i===items.length-1)}</>}{pilula('Remover da playlist',()=>remove(i),loading)}</View>}</View>})}</View>;
- const Esquerda=<>{Topo}{Cabecalho}<View style={[s.vidro,{marginHorizontal:d(32),borderRadius:d(40),padding:d(8)}]}>{Palco}{Controles}</View></>;
- return <ImageBackground source={P.fundo} resizeMode="cover" style={s.root}><SafeAreaView style={{flex:1}}>
- {deitada?<ScrollView contentContainerStyle={[s.linha,{alignItems:'flex-start',justifyContent:'center',gap:d(40),paddingBottom:d(30)}]}><View style={{width:d(941)}}>{Esquerda}</View><View style={{width:d(941),gap:d(18),paddingTop:d(40)}}>{Seletores}{Lista}</View></ScrollView>
- :<ScrollView contentContainerStyle={{alignItems:'center',paddingBottom:d(30)}}><View style={{width:d(941),gap:d(18)}}>{Esquerda}{Seletores}{Lista}</View></ScrollView>}
- <Modal visible={showCaptionFullscreen} onRequestClose={()=>setCaptionFullscreen(false)} supportedOrientations={['portrait','landscape']} presentationStyle="fullScreen"><SafeAreaView style={s.fullscreen}>{showCaptionFullscreen&&<><View style={s.fullscreenStage}><VideoView player={video} style={s.fullscreenVideo} nativeControls={false} fullscreenOptions={{enable:false}}/>{subtitleText!==''&&<View pointerEvents="none" style={s.subtitleOverlay}><Text testID="legenda-na-tela" style={s.subtitleText}>{subtitleText}</Text></View>}</View><View style={s.fullscreenControls}><Text style={s.white}>{format(time)} / {format(duration)}</Text><Slider accessibilityLabel="Posição da mídia em tela cheia" minimumValue={0} maximumValue={duration>0?duration:1} value={clamp(time,duration)} disabled={!duration} onSlidingComplete={seek}/><View style={s.row}>{button('−10 s',()=>seek(time-10))}{button(playing?'Pausar':'Reproduzir',toggle)}{button('+10 s',()=>seek(time+10))}{button('Fechar tela cheia',()=>setCaptionFullscreen(false))}</View></View></>}</SafeAreaView></Modal>
- <BottomNavigation active="studio" onNavigate={go}/><StudioDrawer visible={drawer} onClose={()=>setDrawer(false)} onNavigate={go}/><EnviarTV visible={tvAberta} item={item} inicioMs={Math.round(time*1000)} onClose={()=>setTvAberta(false)} onEnviado={()=>{try{video.pause()}catch{}try{audio.pause()}catch{}}} onEspelhar={()=>{setTvAberta(false);transmitirAndroid()}}/><NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/></SafeAreaView></ImageBackground>
+   {video.availableSubtitleTracks.map((track,i)=>pilula(track.label||track.language||'Legenda incorporada '+(i+1),()=>{setLocalSubtitles(null);video.subtitleTrack=track},loading))}</Gaveta>}
+  {panel==='audio'&&<Gaveta>{pilula('Volume máximo',()=>{setVolume(1);setMuted(false)})}{isVideo&&video.availableAudioTracks.length>0?video.availableAudioTracks.map((x,i)=>pilula(x.label||x.language||'Áudio '+(i+1),()=>{video.audioTrack=x},false,undefined,undefined,video.audioTrack===x)):<T tam={por(m,13,13,16)} c={cor.apoio} style={{flexShrink:1}}>{isVideo?'Este vídeo tem uma única faixa de áudio.':'As faixas de áudio aparecem aqui quando um vídeo está aberto.'}</T>}</Gaveta>}
+  <T testID="reprodutor-mensagem" accessibilityLiveRegion="polite" tam={por(m,13,13,16)} c={cor.apoio} style={{textAlign:'center'}}>{message}</T></Secao>;
+ const Lista=<Secao testID="reprodutor-biblioteca" icone="pasta" titulo="Biblioteca e playlist" style={celular?undefined:{flex:m.formato==='tablet'?40:31.3}}>
+  <View accessibilityRole="tablist"><Grade cols={2}>{(['library','playlist'] as const).map(x=><Botao key={x} aba rotulo={x==='library'?'Biblioteca':'Playlist'} icone={x==='library'?'pasta':'camadas'} teal={mode===x} onPress={()=>setMode(x)}/>)}</Grade></View>
+  {!items.length&&<T tam={por(m,13.5,13.5,17)} c={cor.apoio} style={{textAlign:'center',padding:m.d(14)}}>Nada por aqui ainda. Abra arquivos de áudio ou vídeo, ou grave um vídeo seu.</T>}
+  {mediaRows(items,mode).map(({item:v,index:i})=>{const atual=i===index,dur=v.durationMs!==undefined?(v.durationMs<1000?v.durationMs+' ms':format(v.durationMs/1000)):atual&&duration>0?format(duration):'',fmt=formatoDoItem(v.file,v.name),tipo=tipoDoItem(v.kind);
+   return <ItemMidia key={v.id} testID={'midia-'+v.name} nome={(atual?'Em reprodução: ':'')+v.name+', '+tipo+' '+fmt+(dur?', '+dur:'')} titulo={tituloDoItem(v.name)} detalhe={tipo+' • '+fmt} duracao={dur} audio={v.kind==='audio'} arte={v.kind==='video'&&thumbs[v.id]?thumbs[v.id]:v.cover?{uri:new File(libraryDir(),v.cover).uri}:null} atual={atual} desligado={loading} aberta={menu===v.id} onAbrir={()=>open(items,i)} onOpcoes={()=>setMenu(menu===v.id?null:v.id)}
+    opcoes={<>{suportaDuracao(v)&&v.durationMs===undefined&&pilula('Medir duração local',()=>void measureExisting(v.id),loading)}{acoesPara(v.name).map(a=>pilula(rotuloDaAcao[a],()=>void sair(a,v),sharing))}{mode==='playlist'&&<>{pilula('Subir',()=>move(i,-1),loading||i===0)}{pilula('Descer',()=>move(i,1),loading||i===items.length-1)}</>}{pilula('Remover da playlist',()=>remove(i),loading)}</>}/>})}
+  <Acao testID="reprodutor-importar" nome="Importar arquivos locais" texto="Abrir arquivo" icone="mais" teal onPress={()=>void pick()} desligado={loading||!ready}/>
+  <Grade cols={2}><GravarVideoBiblioteca desligado={loading||!ready} aoGravar={adicionarGravado}/><Botao rotulo="Menu" icone="menu" onPress={()=>setDrawer(true)}/></Grade></Secao>;
+ return <Tela testID="reprodutor-rolagem" sobre={<><StatusBar barStyle="dark-content"/>
+   <Modal visible={showCaptionFullscreen} onRequestClose={()=>setCaptionFullscreen(false)} supportedOrientations={['portrait','landscape']} presentationStyle="fullScreen"><View style={{flex:1,backgroundColor:'#000',paddingTop:ins.top}}>{showCaptionFullscreen&&<><View style={{flex:1,justifyContent:'center'}}><VideoView player={video} style={{width:'100%',height:'100%',backgroundColor:'#000'}} nativeControls={false} fullscreenOptions={{enable:false}}/>{legendaNaTela(m.d(20))}</View>
+    <View style={{padding:m.d(12),paddingBottom:ins.bottom+m.d(12),gap:m.d(8),backgroundColor:'#dff1f6'}}><Progresso rotulo="Posição da mídia em tela cheia" tempo={clamp(time,duration)} duracao={duration} formatar={format} onIr={seek} desligado={!duration}/><View style={[linha,{justifyContent:'center',flexWrap:'wrap'}]}>{pilula('−10 s',()=>seek(time-10))}{pilula(playing?'Pausar':'Reproduzir',toggle,false,undefined,undefined,true)}{pilula('+10 s',()=>seek(time+10))}{pilula('Fechar tela cheia',()=>setCaptionFullscreen(false))}</View></View></>}</View></Modal>
+   <StudioDrawer visible={drawer} onClose={()=>setDrawer(false)} onNavigate={go}/><EnviarTV visible={tvAberta} item={item} inicioMs={Math.round(time*1000)} onClose={()=>setTvAberta(false)} onEnviado={()=>{try{video.pause()}catch{}try{audio.pause()}catch{}}} onEspelhar={()=>{setTvAberta(false);transmitirAndroid()}}/><NotificationsPanel visible={avisosAbertos} avisos={avisos} onClose={()=>setAvisosAbertos(false)}/></>}>
+  <Cabecalho onVoltar={()=>{video.pause();audio.pause();onBack()}} onSino={()=>{setAvisosAbertos(true);lerTodos()}} novos={pendentes}/>
+  <TituloTela icone="video" titulo="Reprodutor de áudio e vídeo" sub="Assista, ouça e gerencie seus conteúdos multimídia."/>
+  {celular?<>{Reproducao}{Lista}</>:<View style={{flexDirection:'row',gap:m.vao}}>{Reproducao}{Lista}</View>}
+  <View style={{flexGrow:1}}/><BarraInferior ativa="studio" sempre onIr={go}/></Tela>;
 }
-const P={
- fundo:require('./assets/approved/estudio-pecas/fundo.jpg'),marca:require('./assets/approved/reprodutor-pecas/marca.png'),cabecalho:require('./assets/approved/reprodutor-pecas/cabecalho.png'),
- menu:require('./assets/approved/reprodutor-pecas/menu.png'),sino:require('./assets/approved/reprodutor-pecas/sino.png'),
- transmitir:require('./assets/approved/reprodutor-pecas/transmitir.png'),telaCheia:require('./assets/approved/reprodutor-pecas/tela-cheia.png'),
- anterior:require('./assets/approved/reprodutor-pecas/anterior.png'),voltar10:require('./assets/approved/reprodutor-pecas/voltar10.png'),avancar10:require('./assets/approved/reprodutor-pecas/avancar10.png'),proximo:require('./assets/approved/reprodutor-pecas/proximo.png'),
- cc:require('./assets/approved/reprodutor-pecas/cc.png'),audio:require('./assets/approved/reprodutor-pecas/audio.png'),velocidade:require('./assets/approved/reprodutor-pecas/velocidade.png'),seta:require('./assets/approved/reprodutor-pecas/seta.png'),
- mudo:require('./assets/approved/reprodutor-pecas/mudo.png'),volume:require('./assets/approved/reprodutor-pecas/volume.png'),
- pasta:require('./assets/approved/reprodutor-pecas/pasta.png'),lista:require('./assets/approved/reprodutor-pecas/lista.png'),
- itemVideo:require('./assets/approved/reprodutor-pecas/item-video.png'),itemAudio:require('./assets/approved/reprodutor-pecas/item-audio.png'),opcoes:require('./assets/approved/reprodutor-pecas/opcoes.png'),
-};
-const sombra={shadowColor:'#2b7d8c',shadowOpacity:.16,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:3};
-const s=StyleSheet.create({root:{flex:1,backgroundColor:palette.background},linha:{flexDirection:'row',alignItems:'center'},
- vidro:{backgroundColor:'rgba(244,251,254,0.78)',borderWidth:1.5,borderColor:'#ffffff',...sombra},pressed:{backgroundColor:'rgba(0,140,150,0.16)'},aberto:{borderColor:'#5fd3d8',backgroundColor:'rgba(225,248,250,0.95)'},
- ativo:{backgroundColor:'#0c9aa2',borderColor:'#8ff3f3'},abaAtiva:{backgroundColor:'#11a7ae',borderWidth:1.5,borderColor:'#8ff3f3',shadowColor:'#00c2c8',shadowOpacity:.45,shadowRadius:10,elevation:5},
- gaveta:{flexDirection:'row',flexWrap:'wrap',alignItems:'center'},titulo:{color:'#0b2233',fontWeight:'900',letterSpacing:-.5},sub:{color:'#2a4253'},tinta:{color:'#0b2233'},branco:{color:'#ffffff'},
- palco:{backgroundColor:'#0d2433',overflow:'hidden'},escuro:{backgroundColor:'rgba(8,30,44,0.62)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'rgba(255,255,255,0.18)'},
- centro:{position:'absolute',backgroundColor:'rgba(255,255,255,0.16)',borderWidth:3,borderColor:'rgba(255,255,255,0.85)',alignItems:'center',justifyContent:'center'},
- tocar:{backgroundColor:'#0f9ba3',borderWidth:2,borderColor:'#8ff3f3',alignItems:'center',justifyContent:'center',shadowColor:'#00a9b1',shadowOpacity:.5,shadowRadius:12,shadowOffset:{width:0,height:5},elevation:6},
- ponto:{position:'absolute',backgroundColor:'#14c3c9',borderWidth:2,borderColor:'#fff'},
- item:{backgroundColor:'rgba(255,255,255,0.7)',borderWidth:1.5,borderColor:'#ffffff'},itemAtual:{borderColor:'#5fd3d8'},miniatura:{backgroundColor:'#10293a',overflow:'hidden'},duracao:{position:'absolute',backgroundColor:'rgba(6,20,30,0.72)'},
- row:{flexDirection:'row',flexWrap:'wrap',gap:7,alignItems:'center'},white:{color:palette.ink,fontWeight:'500'},button:{backgroundColor:palette.panel,borderWidth:1,borderColor:'#fff',padding:10,borderRadius:15},
- fullscreen:{flex:1,backgroundColor:'#000'},fullscreenStage:{flex:1,position:'relative',justifyContent:'center'},fullscreenVideo:{width:'100%',height:'100%',backgroundColor:'#000'},fullscreenControls:{padding:12,gap:8,backgroundColor:palette.background},
- subtitleOverlay:{position:'absolute',bottom:42,left:12,right:12,alignItems:'center'},subtitleText:{color:'#fff',backgroundColor:'#000d',fontWeight:'600',textAlign:'center',padding:4}});

@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {destinoNaGrade,daRegua,naRegua} from './ebookGrade.ts';
+test('lista de uma coluna: só o movimento vertical conta',()=>{assert.equal(destinoNaGrade(0,300,130,200,60,1,4),2);assert.equal(destinoNaGrade(3,0,-900,200,60,1,4),0);assert.equal(destinoNaGrade(1,0,900,200,60,1,4),3)});
+test('grade de duas colunas: anda para o lado e para baixo sem sair da lista',()=>{assert.equal(destinoNaGrade(0,190,0,200,60,2,4),1);assert.equal(destinoNaGrade(0,190,65,200,60,2,4),3);assert.equal(destinoNaGrade(3,-190,-65,200,60,2,4),0);assert.equal(destinoNaGrade(0,190,65,200,60,2,3),2);assert.throws(()=>destinoNaGrade(4,0,0,200,60,2,4))});
+test('réguas respeitam passo e limites',()=>{assert.equal(daRegua(.5,24,96,4),60);assert.equal(daRegua(.52,24,96,4),60);assert.equal(daRegua(2,1,2,.05),2);assert.equal(daRegua(.41,1,2,.05),1.4);assert.equal(naRegua(60,24,96),.5)});

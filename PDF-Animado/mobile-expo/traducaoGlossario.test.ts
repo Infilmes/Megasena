@@ -27,3 +27,13 @@ test('termo do glossário que o tradutor perde volta no fim', async () => {
   // trecho inteiro do glossário não chama o tradutor
   assert.equal(await traduzirComGlossario(tr, 'câmera grande angular, cabelo loiro'), 'wide-angle lens, blonde hair');
 });
+
+test('glossário não inventa cor: só aparecem cores que estão no pedido', () => {
+  const cores = /\b(white|black|blue|red|green|yellow|beige|brown|gray|grey|pink|navy)\b/gi;
+  for (const t of ['vestindo camiseta branca e calça da Loro Piana e scarpin', 'sentada num sofá azul, escarpão, grande angular']) {
+    const en = t.split(/\s*,\s*/).map(x => aplicarGlossario(x).texto).join(', ');
+    const achadas = new Set((en.match(cores) ?? []).map(c => c.toLowerCase()));
+    if (/branc/.test(t) === false) assert.ok(!achadas.has('white'), en);
+    assert.ok(!achadas.has('beige') && !achadas.has('black'), en);
+  }
+});

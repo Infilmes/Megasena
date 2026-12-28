@@ -16,7 +16,7 @@ function ehJpeg(b:Uint8Array){return b[0]===0xff&&b[1]===0xd8}
 /** Uma página A4 por foto, a foto inteira centralizada, sem cortar e sem esticar. */
 export async function pdfDeImagens(imagens:Uint8Array[],titulo='Documento escaneado'):Promise<Uint8Array>{
  if(!imagens.length)throw Error('Nenhuma página foi escaneada.');
- const doc=await PDFDocument.create();doc.setTitle(titulo);doc.setCreator('PDF Animado');doc.setProducer('PDF Animado');
+ const doc=await PDFDocument.create();doc.setTitle(titulo);doc.setCreator('PMI');doc.setProducer('PMI');
  for(const b of imagens){
   const img=ehJpeg(b)?await doc.embedJpg(b):ehPng(b)?await doc.embedPng(b):null;
   if(!img)throw Error('Uma página escaneada não é JPEG nem PNG.');

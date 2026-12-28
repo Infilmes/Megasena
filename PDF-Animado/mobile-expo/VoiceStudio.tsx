@@ -1,6 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,StyleSheet,Keyboard} from 'react-native';
-import {Brand,BottomNavigation} from './ApprovedGlass';
+import {BottomNavigation} from './ApprovedGlass';
+import {estiloFundo,estiloVidro,TopoPMI} from './pmi/kit';
 import type {StudioRoute} from './studioNavigation';
 import {useAudioPlayer,useAudioPlayerStatus} from 'expo-audio';
 import Slider from '@react-native-community/slider';
@@ -50,9 +51,8 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  function lerTexto(){Keyboard.dismiss();if(!texto.trim()){setEstado('Digite ou cole um texto para ouvir.');return}try{tocar(lerEmVozAlta(texto,voz,{velocidade:rate,aoEstado}),rotuloVoz(voz)+' · leitura terminada.')}catch(e){setEstado(e instanceof Error?e.message:'Voz inválida.')}}
  function select(row:VoiceReference){try{pararLeitura();player.pause();player.replace(assets[row.number]);setSelected(row.number);player.setPlaybackRate(rate);player.play();setMessage(row.label+' · gravação original');}catch(e){setMessage(e instanceof Error?e.message:'Não foi possível reproduzir a gravação.');}}
  const button=(label:string,action:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} style={[s.button,disabled&&{opacity:.4}]} onPress={action}><Text style={s.white}>{label}</Text></Pressable>;
- return <SafeAreaView style={s.root}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
- <Brand compact/>
- {button('Voltar',()=>{pararLeitura();player.pause();onBack()})}<Text style={s.title}>Vozes</Text>
+ return <View style={s.root}><SafeAreaView style={{flex:1}}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
+ <TopoPMI onVoltar={()=>{pararLeitura();player.pause();onBack()}}/><Text style={s.title}>Vozes</Text>
  <Text style={s.white}>Vozes do aparelho · 42 vozes em português do Brasil</Text>
  <Text accessibilityLiveRegion="polite" style={s.muted}>{estado}</Text>
  {!instalada&&button(instalando?'Instalando…':'Instalar vozes',()=>void instalar(),instalando)}
@@ -66,6 +66,6 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  <View style={s.row}>{button(status.playing?'Pausar':'Continuar',()=>{if(status.playing)player.pause();else player.play()},selected===null)}{button('Recomeçar',()=>{void player.seekTo(0);player.play()},selected===null)}</View>
  <Text style={s.white}>{playbackTimeLabel(status.currentTime)} / {playbackTimeLabel(status.duration)}</Text><Slider accessibilityLabel="Posição da gravação" minimumValue={0} maximumValue={status.duration>0?status.duration:1} value={boundedPlaybackTime(status.currentTime,status.duration)} disabled={selected===null||!status.duration} onSlidingComplete={n=>void player.seekTo(boundedPlaybackTime(n,status.duration))}/><View style={s.row}>{[.75,1,1.25,1.5].map(n=><React.Fragment key={n}>{button(n+'×'+(n===rate?' selecionado':''),()=>{player.setPlaybackRate(n);setRate(n)},selected===null)}</React.Fragment>)}</View>
  {refs.map(row=><Pressable key={row.number} accessibilityRole="button" accessibilityLabel={'Ouvir '+row.label} accessibilityState={{selected:selected===row.number}} onPress={()=>select(row)} style={[s.card,selected===row.number&&s.selected]}><Text style={s.white}>{row.label}</Text><Text style={s.muted}>{row.label==='Frederico'?'Narrador original da obra · referência 17':'Referência original '+row.number}</Text></Pressable>)}
- </ScrollView>{onNavigate&&<BottomNavigation active="voices" onNavigate={onNavigate}/>}</SafeAreaView>
+ </ScrollView>{onNavigate&&<BottomNavigation active="voices" onNavigate={onNavigate}/>}</SafeAreaView></View>
 }
-const s=StyleSheet.create({root:{flex:1,backgroundColor:'#dceef5'},body:{padding:20,gap:12},title:{fontSize:30,color:'#007c83',fontWeight:'700'},white:{color:'#082438',fontSize:16},muted:{color:'#3d5566',fontSize:14},button:{backgroundColor:'rgba(255,255,255,0.88)',padding:12,borderRadius:22,borderWidth:1,borderColor:'#ffffff',shadowColor:'#2b7d8c',shadowOpacity:0.15,shadowRadius:8,elevation:2},row:{flexDirection:'row',gap:10},card:{padding:14,borderRadius:18,backgroundColor:'rgba(255,255,255,0.8)',gap:4,borderWidth:1,borderColor:'#ffffff'},selected:{borderColor:'#33d6ba'}});
+const s=StyleSheet.create({root:{flex:1,...estiloFundo},body:{padding:20,gap:12},title:{fontSize:30,color:'#007c83',fontWeight:'700'},white:{color:'#082438',fontSize:16},muted:{color:'#3d5566',fontSize:14},button:{...estiloVidro,padding:12,borderRadius:18},row:{flexDirection:'row',gap:10},card:{padding:14,borderRadius:18,backgroundColor:'rgba(255,255,255,0.8)',gap:4,borderWidth:1,borderColor:'#ffffff'},selected:{borderColor:'#33d6ba'}});

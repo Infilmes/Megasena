@@ -84,7 +84,7 @@ export type FichaVoz = {voz: number; nome: string; genero: GeneroVoz; leitorMLS:
  * Gênero: cada falante do Rápido (rapido.json "falantes", na ordem) é um leitor do Multilingual LibriSpeech
  * português; o gênero vem do metainfo.txt oficial do conjunto (facebook/multilingual_librispeech,
  * data/mls_portuguese/metainfo.txt, coluna GENDER, consultado em 24/12/2026): 16 femininas e 26 masculinas.
- * Nomes: lista de nomes brasileiros comuns,
+ * Nomes: primeiro os pedidos pela proprietária (referencias/avaliacao-vozes/NOMES-E-AVATARES-CRITERIOS.json),
  * depois os candidatos dessa lista e outros nomes brasileiros comuns; evitados Antônio, João, Josefi, Stella, Lis,
  * Frederico (narração aprovada do livro) e Leonardo (outra voz do projeto). Voz 1 = Mariana, como no layout aprovado.
  * Timbre (grave, suave…) não foi medido: não aparece no nome.

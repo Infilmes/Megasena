@@ -1,63 +1,30 @@
 import React, {useState} from 'react';
-import {Image, Pressable, ScrollView, Text, View, StyleSheet, useWindowDimensions} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
+import {Image, View, useWindowDimensions} from 'react-native';
 import {executarAcao, type AcaoArquivo} from './compartilhar';
+import {Aviso, Botao, Grade, Redondo, Secao, T, Tela, TituloTela, Vidro, cor, por, usePmi} from './pmi/kit';
 
-// Tela de resultado do Ilustrar: a imagem gerada grande, e o que fazer com ela.
-// Mesmo fundo branco e verde-turquesa da página de trabalho aprovada.
-export type ImagemGerada = {id: string; uri: string; nome: string; largura: number; altura: number; pedido: string; estilo: string; proporcao: string; semente: number; passos: number; segundos: number; quadrado: string; ampliada?: boolean; colunas?: number; fichas?: number};
-const ink = '#0b2233', cinza = '#5b6b78', teal = '#0f9ea6', linha = '#e3ebef';
-
-export default function IlustrarResultado(p: {imagem: ImagemGerada; ocupado?: boolean; onFechar: () => void; onVariar: () => void; onEditar: () => void; onAprimorar: () => void; onPdf: () => void; onAnimar: () => void}) {
-  const {width, height} = useWindowDimensions();
-  const [msg, setMsg] = useState(''), [salvando, setSalvando] = useState(false);
-  const deitada = width / height > 1.05, max = deitada ? Math.min(height * 0.8, width * 0.5) : Math.min(width - 32, height * 0.55);
-  const k = Math.min(max / p.imagem.largura, max / p.imagem.altura);
+// Tela de resultado do Ilustrar: a imagem gerada grande, e o que fazer com ela. Mesma identidade PMI da página.
+export type ImagemGerada = {id: string; uri: string; nome: string; largura: number; altura: number; pedido: string; estilo: string; proporcao: string; semente: number; passos: number; segundos: number; quadrado: string; ampliada?: boolean; colunas?: number; fichas?: number; motor?: string};
+type Props = {imagem: ImagemGerada; ocupado?: boolean; onFechar: () => void; onVariar: () => void; onEditar: () => void; onAprimorar: () => void; onPdf: () => void; onAnimar: () => void};
+export default function IlustrarResultado(p: Props) { return <Tela testID="ilustrar-resultado-rolagem"><Conteudo {...p}/></Tela>; }
+function Conteudo(p: Props) {
+  const m = usePmi(), {height} = useWindowDimensions(), lado = m.formato !== 'celular', [msg, setMsg] = useState(''), [salvando, setSalvando] = useState(false);
+  const util = m.w - 2 * m.margem, maxL = (lado ? util * 0.56 : util) - m.d(30), maxA = Math.max(220, height * (lado ? 0.74 : 0.55));
+  const k = Math.min(maxL / p.imagem.largura, maxA / p.imagem.altura), off = !!p.ocupado || salvando;
   async function sair(acao: AcaoArquivo) {
     if (salvando) return; setSalvando(true); setMsg('');
     try { setMsg(await executarAcao(acao, {uri: p.imagem.uri, nome: p.imagem.nome})); } catch (e) { setMsg(String(e instanceof Error ? e.message : e)); } finally { setSalvando(false); }
   }
-  const B = ({t, f, cheio, off}: {t: string; f: () => void; cheio?: boolean; off?: boolean}) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={t} disabled={off || p.ocupado || salvando} onPress={f} style={[s.botao, cheio ? {backgroundColor: teal, borderColor: teal} : null, (off || p.ocupado || salvando) && {opacity: .45}]}>
-      <Text style={[s.botaoTxt, cheio && {color: '#fff'}]}>{t}</Text>
-    </Pressable>);
-  const foto = <View style={{alignItems: 'center'}}>
-    <Image accessibilityLabel={'Imagem gerada: ' + p.imagem.pedido} source={{uri: p.imagem.uri}} style={{width: p.imagem.largura * k, height: p.imagem.altura * k, borderRadius: 18, backgroundColor: '#f6f9fa'}} resizeMode="contain"/>
-    <Text style={s.detalhe}>{p.imagem.largura} × {p.imagem.altura} px · {p.imagem.estilo} · {p.imagem.proporcao} · {Math.round(p.imagem.segundos)} s no aparelho{p.imagem.ampliada ? ' · aprimorada 4x' : ''}</Text>
-  </View>;
-  const acoes = <View style={{gap: 12}}>
-    <Text style={s.titulo}>Guardar</Text>
-    <View style={s.linha}><B t="Salvar em Fotos" f={() => void sair('fotos')} cheio/><B t="Salvar em Arquivos" f={() => void sair('arquivos')}/></View>
-    <View style={s.linha}><B t="Compartilhar" f={() => void sair('compartilhar')}/></View>
-    <Text style={s.titulo}>Usar</Text>
-    <View style={s.linha}><B t="Usar no PDF Animado" f={p.onPdf} cheio/><B t="Animar" f={p.onAnimar}/></View>
-    <Text style={s.titulo}>Refazer</Text>
-    <View style={s.linha}><B t="Variar" f={p.onVariar}/><B t="Editar" f={p.onEditar}/><B t={p.imagem.ampliada ? 'Aprimorada' : 'Aprimorar'} f={p.onAprimorar} off={p.imagem.ampliada}/></View>
-    <Text style={s.ajuda}>Variar: mesma descrição, outra versão desta imagem. Editar: escreva no campo o que deve mudar; o motor parte desta própria imagem e redesenha. Aprimorar: amplia 4 vezes com mais nitidez, no próprio aparelho.</Text>
-    {!!msg && <Text accessibilityLiveRegion="polite" style={s.msg}>{msg}</Text>}
-  </View>;
-  return <SafeAreaView style={s.raiz}>
-    <View style={s.topo}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Voltar ao Ilustrar" onPress={p.onFechar} style={s.voltar}><Text style={{fontSize: 22, color: ink}}>‹</Text></Pressable>
-      <Image source={require('./assets/approved/ilustrar-pecas/logo.png')} accessibilityLabel="PDF Animado" style={{width: 150, height: 40}} resizeMode="contain"/><Text accessibilityRole="header" style={s.cabecalho}>Resultado</Text>
-    </View>
-    <ScrollView contentContainerStyle={[{padding: 16, gap: 18}, deitada && {flexDirection: 'row', alignItems: 'flex-start'}]}>
-      <View style={deitada ? {flex: 1} : undefined}>{foto}<Text style={s.pedido} numberOfLines={4}>{p.imagem.pedido}</Text></View>
-      <View style={deitada ? {flex: 1} : undefined}>{acoes}</View>
-    </ScrollView>
-  </SafeAreaView>;
+  const foto = <Vidro raio={18} style={{padding: m.d(13), gap: m.d(9), alignItems: 'center'}}>
+    <Image accessibilityLabel={'Imagem gerada: ' + p.imagem.pedido} source={{uri: p.imagem.uri}} style={{width: p.imagem.largura * k, height: p.imagem.altura * k, borderRadius: m.d(14), backgroundColor: '#dceef4'}} resizeMode="contain"/>
+    <T tam={por(m, 11.5, 12, 14)} c={cor.apoio} style={{textAlign: 'center'}}>{p.imagem.largura} × {p.imagem.altura} px · {p.imagem.estilo} · {p.imagem.proporcao} · {Math.round(p.imagem.segundos)} s no aparelho{p.imagem.ampliada ? ' · aprimorada 4x' : ''}</T>
+    <T tam={por(m, 13, 13, 15)} numberOfLines={4} style={{textAlign: 'center'}}>{p.imagem.pedido}</T></Vidro>;
+  const acoes = <View style={{gap: m.vao}}>
+    <Secao icone="salvar" titulo="Guardar"><Grade cols={2}>{[<Botao key="f" rotulo="Salvar em Fotos" teal desligado={off} onPress={() => void sair('fotos')}/>, <Botao key="a" rotulo="Salvar em Arquivos" desligado={off} onPress={() => void sair('arquivos')}/>, <Botao key="c" icone="compartilhar" rotulo="Compartilhar" desligado={off} onPress={() => void sair('compartilhar')}/>]}</Grade></Secao>
+    <Secao icone="avancar" titulo="Usar"><Grade cols={2}>{[<Botao key="p" rotulo="Usar em Criar PDF Animado" teal desligado={off} onPress={p.onPdf}/>, <Botao key="n" icone="varinha" rotulo="Animar" desligado={off} onPress={p.onAnimar}/>]}</Grade></Secao>
+    <Secao icone="brilho" titulo="Refazer"><Grade cols={3}>{[<Botao key="v" rotulo="Variar" desligado={off} onPress={p.onVariar}/>, <Botao key="e" rotulo="Editar" desligado={off} onPress={p.onEditar}/>, <Botao key="h" rotulo={p.imagem.ampliada ? 'Aprimorada' : 'Aprimorar'} desligado={off || !!p.imagem.ampliada} onPress={p.onAprimorar}/>]}</Grade>
+      <T tam={por(m, 12, 12, 14)} c={cor.apoio}>Variar: mesma descrição, outra versão desta imagem. Editar: escreva no campo o que deve mudar; o motor parte desta própria imagem e redesenha. Aprimorar: amplia 4 vezes com mais nitidez, no próprio aparelho.</T></Secao>
+    <Aviso texto={msg} onFechar={() => setMsg('')}/></View>;
+  return <><TituloTela icone="imagem" titulo="Resultado" sub="Sua ilustração está guardada neste aparelho." acoes={<Redondo icone="fechar" rotulo="Voltar ao Ilustrar" onPress={p.onFechar}/>}/>
+    {lado ? <View style={{flexDirection: 'row', gap: m.vao, alignItems: 'flex-start'}}><View style={{flex: 56, minWidth: 0}}>{foto}</View><View style={{flex: 44, minWidth: 0}}>{acoes}</View></View> : <>{foto}{acoes}</>}</>;
 }
-const s = StyleSheet.create({
-  raiz: {flex: 1, backgroundColor: '#fff'},
-  topo: {flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1, borderColor: linha},
-  voltar: {width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: linha, alignItems: 'center', justifyContent: 'center'},
-  cabecalho: {fontSize: 22, fontWeight: '900', color: ink},
-  detalhe: {fontSize: 13, color: cinza, marginTop: 8},
-  pedido: {fontSize: 14, color: ink, marginTop: 8, textAlign: 'center'},
-  titulo: {fontSize: 17, fontWeight: '800', color: ink},
-  linha: {flexDirection: 'row', gap: 10, flexWrap: 'wrap'},
-  botao: {flexGrow: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: linha, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 14},
-  botaoTxt: {fontSize: 16, fontWeight: '700', color: ink},
-  ajuda: {fontSize: 13, color: cinza, lineHeight: 18},
-  msg: {fontSize: 15, color: ink, backgroundColor: '#f1fafa', padding: 10, borderRadius: 12},
-});

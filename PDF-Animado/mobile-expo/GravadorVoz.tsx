@@ -54,7 +54,7 @@ export default function GravadorVoz({titulo='Gravar minha voz',tituloSugerido=''
   if(!podeFazer(faseAtual.current,'gravar')||desligado)return;pararPlayer();setTrabalhando(true);
   try{
    const perm=await requestRecordingPermissionsAsync();
-   if(!perm.granted){msg('O PDF Animado precisa do microfone para gravar sua voz. Libere em Ajustes > PDF Animado > Microfone.');if(!perm.canAskAgain)Alert.alert('Microfone bloqueado','Libere o microfone para o PDF Animado nos Ajustes do aparelho.',[{text:'Agora não',style:'cancel'},{text:'Abrir Ajustes',onPress:()=>void Linking.openSettings()}]);return}
+   if(!perm.granted){msg('O PDF Animado precisa do microfone para gravar sua voz. Libere em Ajustes > PMI > Microfone.');if(!perm.canAskAgain)Alert.alert('Microfone bloqueado','Libere o microfone para a PMI nos Ajustes do aparelho.',[{text:'Agora não',style:'cancel'},{text:'Abrir Ajustes',onPress:()=>void Linking.openSettings()}]);return}
    await setAudioModeAsync({allowsRecording:true,playsInSilentMode:true});
    await recorder.prepareToRecordAsync();recorder.record();
    setSugerido(nomeGravacao(new Date(),tituloSugerido));ir('gravar');msg(dicaDaFase('gravando'));

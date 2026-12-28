@@ -12,8 +12,16 @@ name: "00 Aceite dos termos na Conta"
 # Caminho novo: a aba "Conta" da barra inferior do Estúdio, com o menu fechado.
 # Rodada 50993027993: o toque pelo texto "Conta" não abriu a aba (as telas de criar caíram na Conta).
 # Caminho novo: toque pela posição da aba Conta na barra inferior, conferindo que a tela Conta abriu.
+# PMI: a barra inferior fica no fim da página; rolar até a aba Conta.
+- scrollUntilVisible:
+    element:
+      text: Conta
+    direction: DOWN
+    timeout: 15000
+    optional: true
 - tapOn:
-    point: "82%,90%"
+    text: Conta
+    optional: true
 - waitForAnimationToEnd:
     timeout: 4000
 - runFlow:

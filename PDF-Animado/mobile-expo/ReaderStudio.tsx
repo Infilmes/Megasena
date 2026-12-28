@@ -4,7 +4,7 @@
 // "Ler em voz alta" com as vozes do Rápido (vozesRapido.ts, só leitura) quando a página não tem narração embutida.
 // A narração aprovada do livro continua tocando os arquivos prontos; a dissolução da ilustração (NativeDepthOverlay) não foi tocada.
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {AccessibilityInfo,Alert,Animated,Easing,Image,Linking,Modal,ScrollView,View,Text,Pressable,StyleSheet,SafeAreaView,ImageBackground} from 'react-native';
+import {AccessibilityInfo,Alert,Animated,Easing,Image,Linking,Modal,ScrollView,View,Text,Pressable,StyleSheet,SafeAreaView} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {useAudioPlaylist,useAudioPlaylistStatus} from 'expo-audio';
 import {Directory,File,Paths} from 'expo-file-system';
@@ -39,12 +39,13 @@ import {avisar} from './studioNotifications';
 import Svg,{Path,Circle,Rect} from 'react-native-svg';
 import {PDFDocument} from 'pdf-lib';
 import {Brand,BottomNavigation} from './ApprovedGlass';
-const FUNDO_APROVADO=require('./assets/approved/estudio-pecas/fundo.jpg');
+import {estiloFundo} from './pmi/kit';
 import AssinarDedo from './AssinarDedo';
 import PosicionarAssinatura,{BotoesTamanho,retanguloPagina} from './PosicionarAssinatura';
 import {assinarPdf,dataBrasil,proporcao,limitarLugar,type Lugar,type Traco} from './documentoPdf';
 import {escanearParaPdf,gravarAssinado} from './escanearDocumento';
 import {compartilharArquivo} from './compartilhar';
+import {haAssinatura,retirarAssinatura} from './assinaturaEntrega';
 
 /** Ícone de máquina fotográfica do botão Escanear. */
 function IconeCamera({cor}:{cor:string}){return <Svg width={46} height={38} viewBox="0 0 46 38"><Rect x={2} y={8} width={42} height={28} rx={6} fill="none" stroke={cor} strokeWidth={3}/><Path d="M14 8 L18 2 H28 L32 8" fill="none" stroke={cor} strokeWidth={3} strokeLinejoin="round"/><Circle cx={23} cy={22} r={8} fill="none" stroke={cor} strokeWidth={3}/><Circle cx={37} cy={14} r={1.8} fill={cor}/></Svg>}
@@ -133,6 +134,8 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
    setStatus('Arraste a assinatura até o lugar certo e toque em Assinar aqui.')}
   catch(e){setStatus('Assinar: '+(e instanceof Error?e.message:String(e)))}
  }
+ // Assinatura feita na Estação Digital: assim que o PDF abre e é conferido, entra direto no ajuste de lugar.
+ useEffect(()=>{if(!verified||!path||!haAssinatura())return;const t=retirarAssinatura();if(t)void prepararAssinatura(t)},[verified,path]);
  async function carimbar(){
   if(!tracos||!bytesAtuais.current||!path)return;setBusy(true);
   try{const out=await assinarPdf(bytesAtuais.current,tracos,lugar,dataBrasil());const uri=gravarAssinado(nomeImportado.current??tituloDoArquivo(path),out);
@@ -190,8 +193,8 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
  const giro=flip.interpolate({inputRange:[0,1],outputRange:[q.giroY+'deg','0deg'],extrapolate:'clamp'});
  const ajuste=(nome:string,campo:'letra'|'zoom'|'velocidade')=><View style={s.row}><Text style={[sub,s.prefLabel]}>{nome}: {rotulo(prefs[campo])}</Text>{button('−',()=>mudarPrefs(passo(prefs,campo,-1)),!podeMudar(prefs,campo,-1))}{button('+',()=>mudarPrefs(passo(prefs,campo,1)),!podeMudar(prefs,campo,1))}</View>;
  const claro=prefs.tema==='claro';
- return <ImageBackground source={claro?FUNDO_APROVADO:undefined} resizeMode="cover" style={[s.root,{backgroundColor:cores.fundo}]}><SafeAreaView style={{flex:1}}><View style={s.body}>
-  {(!source||preview)&&<View style={s.topoMarca}>{claro?<Brand compact/>:<Text style={[s.title,{color:cores.titulo,fontSize:30*k}]}>PDF Animado</Text>}</View>}
+ return <View style={[s.root,claro?estiloFundo:{backgroundColor:cores.fundo}]}><SafeAreaView style={{flex:1}}><View style={s.body}>
+  {(!source||preview)&&<View style={s.topoMarca}>{<Brand escuro={!claro}/>}</View>}
   <View style={s.topo}>{preview?button('Voltar ao projeto',()=>{pauseNarration();onClosePreview?.()}):button('Menu lateral',()=>setDrawerOpen(true))}{button('Preferências',()=>setPrefsOpen(true))}</View>{!preview&&!source&&<ScrollView testID="leitor-inicio" style={{flex:1}} contentContainerStyle={{gap:14,paddingBottom:8}}>
   <Pressable testID="escanear-documento" accessibilityRole="button" accessibilityLabel="Escanear documento. Tire uma foto para escanear." disabled={busy} onPress={()=>void escanear()} style={[s.scan,{backgroundColor:cores.painel},busy&&s.disabled]}><IconeCamera cor={cores.titulo}/><Text style={[s.scanText,{color:cores.texto,fontSize:16*k}]}>Tire uma foto para escanear</Text></Pressable>
   <View style={s.row}>{button(busy?'Verificando…':'Abrir PDF local',()=>void importPDF(),busy)}{button('Biblioteca ('+biblioteca.length+')',()=>setLibraryOpen(true))}</View>
@@ -237,7 +240,7 @@ export default function ReaderStudio({preview,onClosePreview,onNavigate,onMedia,
   {button('Fechar',()=>setLibraryOpen(false))}
  </ScrollView></SafeAreaView></View></Modal>
  {!preview&&<BottomNavigation active="reader" onNavigate={onNavigate}/>}
- </SafeAreaView></ImageBackground>
+ </SafeAreaView></View>
 }
 const s=StyleSheet.create({root:{flex:1,backgroundColor:'#07192c'},body:{flex:1,paddingHorizontal:16,paddingTop:12,paddingBottom:6,gap:10},title:{color:'#33d6ba',fontSize:30,fontWeight:'700'},subtitle:{color:'#c0cddd',fontSize:14},paper:{flex:1,minHeight:180,backgroundColor:'#fffdf6',borderRadius:14,overflow:'hidden'},pdf:{flex:1},row:{flexDirection:'row',gap:12,flexWrap:'wrap',alignItems:'center'},button:{backgroundColor:'#16645e',paddingVertical:12,paddingHorizontal:16,borderRadius:20,borderWidth:1,borderColor:'rgba(255,255,255,0.95)',shadowColor:'#0a4c5a',shadowOpacity:0.12,shadowRadius:8,shadowOffset:{width:0,height:3},elevation:2},disabled:{opacity:0.4},buttonText:{color:'white',fontSize:15,fontWeight:'600'},
  topo:{flexDirection:'row',flexWrap:'wrap',alignItems:'center',gap:10,flexGrow:0,flexShrink:0},topoMarca:{flexDirection:'row',alignItems:'center',justifyContent:'center',flexGrow:0,flexShrink:0,minHeight:60},

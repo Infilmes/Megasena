@@ -7,7 +7,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,StyleSheet} from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import {createAudioPlayer,setAudioModeAsync,type AudioPlayer} from 'expo-audio';
-import {palette} from './ApprovedGlass';
+import {palette,Brand} from './ApprovedGlass';
+import {Medir,TituloTela,Redondo,estiloFundo,estiloVidro} from './pmi/kit';
 import {estaInstalado,instalarRapido,origemConfigurada,lerVozEscolhida,guardarVozEscolhida,ouvirAmostra,type Leitura} from './vozesRapido';
 import {listaVozes,rotuloVoz,nomeVoz} from './vozesRapidoLogica';
 import {narrar,paginasDoPdf,textoDoPdf,narracoesGuardadas,type Narracao,type ResultadoNarracao} from './narrarNativo';
@@ -71,9 +72,9 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
 
  const botao=(rotulo:string,fn:()=>void,desligado=false,destaque=false)=><Pressable key={rotulo} accessibilityRole="button" accessibilityLabel={rotulo} disabled={desligado} onPress={fn} style={({pressed})=>[s.botao,destaque&&s.destaque,desligado&&{opacity:.4},pressed&&{opacity:.7}]}><Text style={[s.txt,destaque&&{color:'#fff',fontWeight:'800'}]}>{rotulo}</Text></Pressable>;
  const ocupado=gerando||instalando;
- return <SafeAreaView style={s.raiz}><ScrollView contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-  <View style={s.linha}>{botao('Voltar',()=>{trabalho.current?.parar();pararAmostra();pararAudio();onBack()})}<Text accessibilityRole="header" style={s.titulo}>Narrar</Text></View>
-  <Text style={s.sub}>Dê voz às suas histórias · 42 vozes em português, no próprio aparelho</Text>
+ return <View style={s.raiz}><SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+  <Medir><View style={{flexDirection:'row',alignItems:'center'}}><View style={{width:48}}><Redondo icone="voltar" rotulo="Voltar" onPress={()=>{trabalho.current?.parar();pararAmostra();pararAudio();onBack()}}/></View><View style={{flex:1}}><Brand/></View><View style={{width:48}}/></View>
+  <TituloTela icone="microfone" titulo="Narrar" sub="Dê voz às suas histórias. 42 vozes em português, no próprio aparelho."/></Medir>
   <View style={s.cartao}><Text accessibilityLiveRegion="polite" style={s.txt}>{estado}</Text>{(gerando||instalando)&&<View style={s.barra} accessibilityLabel={'Progresso '+Math.round(progresso*100)+'%'}><View style={[s.barraCheia,{width:Math.max(2,Math.round(progresso*100))+'%'}]}/></View>}
    {!instalada&&botao(instalando?'Baixando vozes…':'Baixar vozes',()=>void baixarVozes(),instalando,true)}</View>
 
@@ -106,7 +107,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
 
   {guardadas.length>0&&<><Text style={s.secao}>Narrações guardadas</Text>{guardadas.filter(g=>g.uri!==resultado?.uri).slice(0,10).map(g=><View key={g.uri} style={s.cartao}><Text style={s.txt}>{g.nome}</Text><Text style={s.miudo}>{(g.bytes/1048576).toFixed(1)} MB</Text><View style={s.linha}>{botao(tocando===g.uri?'Parar':'Ouvir',()=>void tocarArquivo(g.uri))}{botao('Compartilhar',()=>void acao('compartilhar',g))}{botao('Enviar ao PDF Animado',()=>enviarAoPdf(g),!cabeNaPagina(g.bytes))}</View></View>)}</>}
   <Text style={s.miudo}>As vozes são do modelo aberto Rápido TTS (licença Apache-2.0). A narração aprovada do livro continua sendo a gravação original de Frederico.</Text>
- </ScrollView></SafeAreaView>;
+ </ScrollView></SafeAreaView></View>;
 }
 const vidro={backgroundColor:'rgba(244,251,254,0.85)',borderWidth:1.5,borderColor:'#ffffff'};
-const s=StyleSheet.create({raiz:{flex:1,backgroundColor:palette.background},corpo:{padding:16,gap:10,paddingBottom:40},linha:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},titulo:{fontSize:28,fontWeight:'900',color:palette.ink},sub:{color:'#1d3445',fontSize:14},secao:{color:palette.ink,fontSize:17,fontWeight:'800',marginTop:6},txt:{color:palette.ink,fontSize:15},txtForte:{color:palette.ink,fontSize:16,fontWeight:'800'},miudo:{color:'#3c5466',fontSize:13},cartao:{...vidro,borderRadius:20,padding:12,gap:8},botao:{...vidro,paddingVertical:10,paddingHorizontal:14,borderRadius:18},destaque:{backgroundColor:palette.active,borderColor:'#7ef0f2'},chip:{...vidro,minWidth:42,alignItems:'center',paddingVertical:9,paddingHorizontal:10,borderRadius:16},chipOn:{backgroundColor:palette.active,borderColor:'#7ef0f2'},caixa:{...vidro,borderRadius:18,padding:12,minHeight:140,textAlignVertical:'top',color:palette.ink,fontSize:16},branco:{backgroundColor:'#ffffff',borderRadius:18,padding:10},caixaCurta:{...vidro,borderRadius:14,paddingVertical:8,paddingHorizontal:10,color:palette.ink,fontSize:15},barra:{height:8,borderRadius:4,backgroundColor:'#c7e3ea',overflow:'hidden'},barraCheia:{height:8,backgroundColor:palette.teal}});
+const s=StyleSheet.create({raiz:{flex:1,...estiloFundo},corpo:{padding:16,gap:10,paddingBottom:40},linha:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},titulo:{fontSize:28,fontWeight:'900',color:palette.ink},sub:{color:'#1d3445',fontSize:14},secao:{color:palette.ink,fontSize:17,fontWeight:'800',marginTop:6},txt:{color:palette.ink,fontSize:15},txtForte:{color:palette.ink,fontSize:16,fontWeight:'800'},miudo:{color:'#3c5466',fontSize:13},cartao:{...vidro,borderRadius:20,padding:12,gap:8},botao:{...vidro,paddingVertical:10,paddingHorizontal:14,borderRadius:18},destaque:{backgroundColor:palette.active,borderColor:'#7ef0f2'},chip:{...vidro,minWidth:42,alignItems:'center',paddingVertical:9,paddingHorizontal:10,borderRadius:16},chipOn:{backgroundColor:palette.active,borderColor:'#7ef0f2'},caixa:{...vidro,borderRadius:18,padding:12,minHeight:140,textAlignVertical:'top',color:palette.ink,fontSize:16},branco:{backgroundColor:'#ffffff',borderRadius:18,padding:10},caixaCurta:{...vidro,borderRadius:14,paddingVertical:8,paddingHorizontal:10,color:palette.ink,fontSize:15},barra:{height:8,borderRadius:4,backgroundColor:'#c7e3ea',overflow:'hidden'},barraCheia:{height:8,backgroundColor:palette.teal}});

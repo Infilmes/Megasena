@@ -66,7 +66,7 @@ export default function GravadorVideo({titulo='Gravar vídeo meu',tituloSugerido
   if(c.granted&&m.granted)return true;
   const falta=!c.granted&&!m.granted?'a câmera e o microfone':!c.granted?'a câmera':'o microfone';
   msg('O PDF Animado precisa de '+falta+' para gravar o vídeo. Libere em Ajustes > PDF Animado.');
-  if((!c.granted&&!c.canAskAgain)||(!m.granted&&!m.canAskAgain))Alert.alert('Permissão bloqueada','Libere '+falta+' para o PDF Animado nos Ajustes do aparelho.',[{text:'Agora não',style:'cancel'},{text:'Abrir Ajustes',onPress:()=>void Linking.openSettings()}]);
+  if((!c.granted&&!c.canAskAgain)||(!m.granted&&!m.canAskAgain))Alert.alert('Permissão bloqueada','Libere '+falta+' para a PMI nos Ajustes do aparelho.',[{text:'Agora não',style:'cancel'},{text:'Abrir Ajustes',onPress:()=>void Linking.openSettings()}]);
   return false;
  }
  async function gravar(){
@@ -145,7 +145,7 @@ export default function GravadorVideo({titulo='Gravar vídeo meu',tituloSugerido
    <View style={s.linha}>{QUALIDADES.map(x=>opcao(x.rotulo+' · até '+relogioVideo(duracaoMaximaSeg(x)*1000),qualId===x.id,()=>setQualId(x.id),!podeTrocarCamera(fase)||trabalhando,'video-qualidade-'+x.id))}</View>
    <View style={s.quadro}>
     {mostrarPlayer?<VideoView testID="video-assistir-tela" player={player} style={StyleSheet.absoluteFill} nativeControls contentFit="contain" fullscreenOptions={{enable:true}}/>
-     :semPermissao?<View style={s.aviso}><Text style={s.textoClaro}>Para gravar, o PDF Animado precisa da câmera e do microfone.</Text>{botao('Permitir câmera e microfone','✓',()=>void permitir(),false,'principal','video-permitir')}</View>
+     :semPermissao?<View style={s.aviso}><Text style={s.textoClaro}>Para gravar, a PMI precisa da câmera e do microfone.</Text>{botao('Permitir câmera e microfone','✓',()=>void permitir(),false,'principal','video-permitir')}</View>
      :<CameraView ref={camera} style={StyleSheet.absoluteFill} facing={lado} mode="video" videoQuality={q.videoQuality} videoBitrate={q.bitrate} mute={false} active={!temTomada}
        onCameraReady={()=>{setPronta(true);setSemCamera('')}}
        onMountError={e=>{setPronta(false);const m='A câmera não abriu: '+(e?.message||'sem câmera neste aparelho')+'. (O simulador do iPhone não tem câmera; teste no aparelho.)';setSemCamera(m);msg(m)}}

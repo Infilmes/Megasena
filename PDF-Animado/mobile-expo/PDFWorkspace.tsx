@@ -1,85 +1,57 @@
-// Área de trabalho do Criar meu PDF Animado (tela aprovada 02-criar-pdf-animado.png):
-// coluna "Páginas (N)" com miniaturas numeradas, página grande no meio com ‹ › e ampliar,
-// coluna de ferramentas (Animar, Ilustrar, Texto Animado, Elementos 3D, Links Interativos, Botões)
-// e a linha do tempo (▶, tempo, faixa de miniaturas, +). Tamanhos em unidades da arte (u = largura/941).
-import React,{useEffect,useMemo,useRef,useState} from 'react';import {View,Text,Pressable,ScrollView,StyleSheet,Modal,SafeAreaView,Image,type ImageSourcePropType} from 'react-native';import {PdfPage,usePdfDocument} from 'react-native-pdf-jsi';import {localPDFPath} from './nativeReaderIdentity';import {pageGroup} from './creatorPageList';import {pagePreviewWindow} from './approvedWorkspaceModel';import PageEffectSurface from './PageEffectSurface';import {pageEffectFor,type PageEffect} from './pageEffects';import {PAGE_PLAYBACK_MS,formatClock,playbackPositionMs,playbackStep,playbackTotalMs} from './pdfAnimadoPlayback';import TextoAnimadoSobre from './TextoAnimadoSobre';import type {TextoAnimado} from './textoAnimado';
+// Área de trabalho do Criar meu PDF animado (PMI): Prévia do documento, Páginas, Editar página e Linha do tempo.
+// Celular: tudo em coluna. Tablet: Páginas ao lado da Prévia. Computador: Páginas, Prévia e Editar lado a lado.
+import React,{useEffect,useMemo,useRef,useState} from 'react';import {View,Pressable,ScrollView,StyleSheet,Modal,SafeAreaView,type ViewStyle} from 'react-native';import {PdfPage,usePdfDocument} from 'react-native-pdf-jsi';import {localPDFPath} from './nativeReaderIdentity';import {pageGroup} from './creatorPageList';import {pagePreviewWindow} from './approvedWorkspaceModel';import PageEffectSurface from './PageEffectSurface';import {pageEffectFor,type PageEffect} from './pageEffects';import {PAGE_PLAYBACK_MS,formatClock,playbackPageAt,playbackPositionMs,playbackStep,playbackTotalMs} from './pdfAnimadoPlayback';import TextoAnimadoSobre from './TextoAnimadoSobre';import type {TextoAnimado} from './textoAnimado';
+import {Botao,Deslizante,Grade,Icone,Palco,Redondo,Secao,T,cor,fundos,por,usePmi,type NomeIcone} from './pmi/kit';
+import {BotaoPalco} from './pmi/telaPdf3d';
 type Group=ReturnType<typeof pageGroup>;
-const P={
- animar:require('./assets/approved/pdf-pecas/animar-branco.png'),ilustrar:require('./assets/approved/pdf-pecas/ferr-ilustrar.png'),texto:require('./assets/approved/pdf-pecas/ferr-texto.png'),
- cubo:require('./assets/approved/pdf-pecas/ferr-3d.png'),link:require('./assets/approved/pdf-pecas/ferr-link.png'),botoes:require('./assets/approved/pdf-pecas/ferr-botoes.png'),
- ampliar:require('./assets/approved/pdf-pecas/ampliar.png'),play:require('./assets/approved/pdf-pecas/play-branco.png'),mais:require('./assets/approved/pdf-pecas/mais.png'),
-};
-const ink='#0b2233',teal='#0f9ea6',tealEscuro='#0b7f87';
-export default function PDFWorkspace({uri,count,group,busy,onSelect,onGroup,onTool,onLinks,onButtons,onText,effect=null,effectKey=0,effects=[],onAdd,u=0.42,textos=[],textoVisita=''}:{effect?:PageEffect|null;effectKey?:number;effects?:PageEffect[];onAdd?:()=>void;uri:string;count:number;group:Group;busy:boolean;onSelect:(n:number)=>void;onGroup:(n:number)=>void;onTool:(x:'animation'|'illustrate'|'spatial')=>void;onLinks:()=>void;onButtons:()=>void;onText?:()=>void;u?:number;textos?:TextoAnimado[];textoVisita?:string}){
- const [full,setFull]=useState(false),source=useMemo(()=>({filePath:localPDFPath(uri)}),[uri]);const {document}=usePdfDocument(source);const active=group.active,valid=!!document&&document.pageCount===count;
- const window=pagePreviewWindow(count,group.start,group.end,active);
+type Tool='animation'|'illustrate'|'spatial';
+/** Composição própria de cada formato, igual com ou sem PDF aberto. */
+function Montagem({previa,paginas,editar,linha}:{previa:React.ReactNode;paginas:React.ReactNode;editar:React.ReactNode;linha:React.ReactNode}){const m=usePmi();
+ if(m.formato==='celular')return <>{previa}{paginas}{editar}{linha}</>;
+ if(m.formato==='tablet')return <><View style={{flexDirection:'row',gap:m.vao}}><View style={{flex:20}}>{paginas}</View><View style={{flex:80,minWidth:0}}>{previa}</View></View>{editar}{linha}</>;
+ return <><View style={{flexDirection:'row',gap:m.vao}}><View style={{flex:16}}>{paginas}</View><View style={{flex:62,minWidth:0}}>{previa}</View><View style={{flex:20}}>{editar}</View></View>{linha}</>}
+const cheia={flexGrow:1} as ViewStyle;
+const FERRAMENTAS:readonly {nome:string;rotulo:string;icone:NomeIcone;id:string}[]=[{nome:'Animar',rotulo:'Animar',icone:'tocar',id:'pdf-ferr-animar'},{nome:'Ilustrar',rotulo:'Ilustrar',icone:'imagem',id:'pdf-ferr-ilustrar'},{nome:'Texto animado',rotulo:'Texto Animado',icone:'texto',id:'pdf-ferr-texto'},{nome:'Elementos 3D',rotulo:'Elementos 3D',icone:'cubo',id:'pdf-ferr-3d'},{nome:'Links interativos',rotulo:'Links Interativos',icone:'elo',id:'pdf-ferr-links'},{nome:'Botões',rotulo:'Botões',icone:'mais',id:'pdf-ferr-botoes'}];
+function Editar({desligado,acoes}:{desligado:boolean;acoes:readonly (()=>void)[]}){const m=usePmi(),b=FERRAMENTAS.map((f,i)=><Botao key={f.id} testID={f.id} rotulo={f.rotulo} nome={f.nome} icone={f.icone} teal={i===0} desligado={desligado} onPress={acoes[i]} style={m.formato==='desktop'?{flexGrow:1,maxHeight:m.d(120)}:undefined}/>);
+ return <Secao icone="ajustes" titulo="Editar página" style={cheia}>{m.formato==='desktop'?<View style={{flexGrow:1,gap:m.d(9)}}>{b}</View>:<Grade cols={por(m,2,m.w<760?3:6,1)}>{b}</Grade>}</Secao>}
+const proporcao=(f:string)=>f==='celular'?1.16:f==='tablet'?1.75:1.95;
+
+/** Antes de importar: mesma composição, com o convite na prévia. */
+export function PDFVazio({busy,onImportar}:{busy:boolean;onImportar:()=>void}){const m=usePmi(),nada=()=>{};
+ return <Montagem
+  previa={<Secao icone="olho" titulo="Prévia do documento" style={cheia}><Palco proporcao={proporcao(m.formato)}><View style={{flex:1,alignItems:'center',justifyContent:'center',gap:m.d(12),padding:m.d(18)}}><Icone nome="documento" t={m.d(por(m,44,48,60))} cor="#bdf4f4"/><T c="#fff" tam={por(m,16,16,22)} peso="700" style={{textAlign:'center'}}>{busy?'Abrindo o PDF…':'Comece importando um PDF'}</T><T c="#d5f3f5" tam={por(m,12.5,12.5,16)} style={{textAlign:'center'}}>A página escolhida aparece aqui, com os efeitos funcionando.</T><Botao rotulo="Escolher PDF do aparelho" icone="pasta" teal desligado={busy} onPress={onImportar} style={{paddingHorizontal:m.d(16)}}/></View></Palco></Secao>}
+  paginas={<Secao icone="livro" titulo="Páginas" style={cheia}><T tam={por(m,12.5,12,15)} c={cor.apoio}>As miniaturas aparecem aqui depois de importar.</T></Secao>}
+  editar={<Editar desligado acoes={FERRAMENTAS.map(()=>nada)}/>}
+  linha={<Secao icone="video" titulo="Linha do tempo"><View style={{flexDirection:'row',alignItems:'center',gap:m.d(10)}}><Redondo t={42} icone="tocar" rotulo="Reproduzir o PDF página a página" teal desligado onPress={nada}/><T tam={por(m,12.5,13,16)} c={cor.apoio} style={{flex:1}}>Importe um PDF para ver as páginas em sequência.</T></View></Secao>}/>}
+
+export default function PDFWorkspace({uri,nome,count,group,busy,onSelect,onGroup,onTool,onLinks,onButtons,onText,onSom,tocandoSom=false,effect=null,effectKey=0,effects=[],onAdd,textos=[],textoVisita=''}:{nome?:string;effect?:PageEffect|null;effectKey?:number;effects?:PageEffect[];onAdd?:()=>void;uri:string;count:number;group:Group;busy:boolean;onSelect:(n:number)=>void;onGroup:(n:number)=>void;onTool:(x:Tool)=>void;onLinks:()=>void;onButtons:()=>void;onText?:()=>void;onSom:()=>void;tocandoSom?:boolean;textos?:TextoAnimado[];textoVisita?:string}){
+ const m=usePmi(),[full,setFull]=useState(false),source=useMemo(()=>({filePath:localPDFPath(uri)}),[uri]);const {document}=usePdfDocument(source);const active=group.active,valid=!!document&&document.pageCount===count;
+ const cel=m.formato==='celular',faixa=m.w<760?pagePreviewWindow(count,group.start,group.end,active):group.pages;
  // Linha do tempo: reproduz o documento página a página, com o efeito de entrada de cada página.
- const [playing,setPlaying]=useState(false),[within,setWithin]=useState(0),activeRef=useRef(active),withinRef=useRef(0),fromTimer=useRef<number|null>(null);
+ const [playing,setPlaying]=useState(false),[within,setWithin]=useState(0),activeRef=useRef(active),withinRef=useRef(0),fromTimer=useRef<number|null>(null),[arrasto,setArrasto]=useState<number|null>(null);
  useEffect(()=>{activeRef.current=active;if(fromTimer.current!==active){withinRef.current=0;setWithin(0)}fromTimer.current=null},[active]);
  useEffect(()=>{if(busy||!valid)setPlaying(false)},[busy,valid]);
  useEffect(()=>{if(!playing)return;let last=Date.now();const timer=setInterval(()=>{const now=Date.now(),next=playbackStep(activeRef.current??1,withinRef.current,now-last,count);last=now;withinRef.current=next.withinMs;setWithin(next.withinMs);if(next.page!==activeRef.current){fromTimer.current=next.page;activeRef.current=next.page;onSelect(next.page)}if(next.ended)setPlaying(false)},200);return()=>clearInterval(timer)},[playing,count]);
  function togglePlay(){if(playing){setPlaying(false);return}if((active??1)>=count&&withinRef.current>=PAGE_PLAYBACK_MS){withinRef.current=0;setWithin(0);fromTimer.current=1;activeRef.current=1;onSelect(1)}else if(!active){activeRef.current=1;onSelect(1)}setPlaying(true)}
- const total=playbackTotalMs(count),position=playbackPositionMs(active??1,within,count),shown=playing?pageEffectFor(effects,count,(active??1)-1):effect;
- const fs=(n:number,min:number)=>Math.max(n*u,min),z=(n:number)=>n*u;
- // A página ocupa a coluna do meio (as setas ficam por cima das bordas, como na arte) e mantém a proporção da arte.
- const [larguraCentro,setLarguraCentro]=useState(0),pageW=Math.max(0,Math.min(larguraCentro-Math.max(z(52),30)*.9,z(420))),pageH=pageW*500/350;
- // Botão redondo de vidro (‹ › da página, ampliar, +).
- const redondo=(label:string,fn:()=>void,disabled:boolean,conteudo:React.ReactNode,tam=56,testID?:string)=><Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={fn} hitSlop={8} style={[s.redondo,{width:Math.max(z(tam),30),height:Math.max(z(tam),30),borderRadius:Math.max(z(tam),30)/2},disabled&&{opacity:.4}]}>{conteudo}</Pressable>;
- const seta=(t:string)=><Text style={{fontSize:fs(34,18),color:ink,fontWeight:'600',marginTop:-2}}>{t}</Text>;
- const thumb=(n:number,wide=false)=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Selecionar página '+n} accessibilityState={{selected:n===active}} disabled={busy} onPress={()=>onSelect(n)} style={wide?[s.tira,{width:Math.max(z(104),46),height:Math.max(z(62),30),borderRadius:z(12)},n===active&&s.tiraSel]:[s.thumb,{borderRadius:z(26),padding:z(8),gap:z(8)},n===active&&s.thumbSel]}>
-  {!wide&&<View style={[s.num,{width:Math.max(z(36),16),height:Math.max(z(36),16),borderRadius:Math.max(z(36),16)/2},n===active&&{backgroundColor:tealEscuro}]}><Text style={{fontSize:fs(24,10),fontWeight:'700',color:n===active?'#fff':ink}}>{n}</Text></View>}
-  <View style={{flex:wide?undefined:1,height:wide?'100%':z(140),width:wide?'100%':undefined,backgroundColor:'#fff',borderRadius:z(6),overflow:'hidden'}}>{valid&&document&&<PdfPage document={document} page={n-1} style={{height:'100%',width:'100%'}}/>}</View></Pressable>;
- const ferramenta=(label:string,rotulo:string,icone:ImageSourcePropType,fn:()=>void,principal=false,testID?:string)=><Pressable testID={testID} key={label} accessibilityRole="button" accessibilityLabel={label} disabled={busy||!active} onPress={fn} style={[s.ferr,{borderRadius:z(30),minHeight:Math.max(z(62),36),paddingHorizontal:Math.max(z(16),6),gap:Math.max(z(14),5)},principal&&s.ferrPrincipal,(busy||!active)&&{opacity:.4}]}><Image source={icone} resizeMode="contain" style={{width:Math.max(z(42),16),height:Math.max(z(42),16),tintColor:principal?'#ffffff':undefined}}/><Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={.8} style={{flex:1,fontSize:fs(19,10),lineHeight:fs(22,12),color:principal?'#fff':ink,fontWeight:principal?'700':'500'}}>{rotulo}</Text></Pressable>;
- return <View style={{gap:z(22)}}>
-  <View style={[s.colunas,{gap:z(14)}]}>
-   <View style={[s.vidro,{width:Math.max(z(212),82),borderRadius:z(30),padding:z(12),gap:z(10)}]}>
-    <Text style={{fontSize:fs(22,11),fontWeight:'700',color:ink,paddingLeft:z(10)}}>Páginas ({count})</Text>
-    {group.groups>1&&<View style={s.linha}>{redondo('Páginas anteriores',()=>onGroup(group.current-1),busy||group.current===0,seta('‹'),40)}<Text style={{fontSize:fs(16,9),color:ink}}>{group.start}–{group.end}</Text>{redondo('Próximas páginas',()=>onGroup(group.current+1),busy||group.current+1>=group.groups,seta('›'),40)}</View>}
-    <ScrollView style={{maxHeight:z(470)}} contentContainerStyle={{gap:z(10)}} nestedScrollEnabled>{group.pages.map(n=>thumb(n))}</ScrollView>
-   </View>
-   <View style={s.centro} onLayout={e=>setLarguraCentro(e.nativeEvent.layout.width)}>
-    <View style={[s.pagina,{width:pageW,height:pageH,borderRadius:z(20)}]}>
-     {valid&&active&&document&&pageW>0?<PageEffectSurface visitKey={active+':'+effectKey+':'+(playing?'play':'edit')} effect={shown} style={{height:pageH,width:pageW,flexGrow:0,flexShrink:0,flexBasis:'auto'}}><PdfPage document={document} page={active-1} style={{height:pageH,width:pageW}}/><TextoAnimadoSobre itens={textos} visita={active+':'+textoVisita+':'+effectKey+':'+(playing?'p':'e')}/></PageEffectSurface>:<Text style={[s.aguarda,{fontSize:fs(18,11)}]}>Aguardando página original.</Text>}
-     <View style={{position:'absolute',right:z(10),bottom:z(10)}}>{redondo('Ampliar',()=>setFull(true),!valid||!active,<Image source={P.ampliar} style={{width:Math.max(z(34),16),height:Math.max(z(34),16)}}/>,56,'pdf-ampliar')}</View>
-    </View>
-    <View style={[s.setaLado,{left:0,top:pageH/2-Math.max(z(52),30)/2}]}>{redondo('Página anterior',()=>onSelect((active??1)-1),busy||!active||active<=1,seta('‹'),52,'pdf-pagina-anterior')}</View>
-    <View style={[s.setaLado,{right:0,top:pageH/2-Math.max(z(52),30)/2}]}>{redondo('Próxima página',()=>onSelect((active??1)+1),busy||!active||active>=count,seta('›'),52,'pdf-pagina-proxima')}</View>
-   </View>
-   <View style={[s.vidro,{width:Math.max(z(190),112),borderRadius:z(30),padding:z(8),gap:z(12)}]}>
-    {ferramenta('Animar','Animar',P.animar,()=>onTool('animation'),true,'pdf-ferr-animar')}
-    {ferramenta('Ilustrar','Ilustrar',P.ilustrar,()=>onTool('illustrate'),false,'pdf-ferr-ilustrar')}
-    {ferramenta('Texto animado','Texto Animado',P.texto,()=>onText?onText():onTool('animation'),false,'pdf-ferr-texto')}
-    {ferramenta('Elementos 3D','Elementos 3D',P.cubo,()=>onTool('spatial'),false,'pdf-ferr-3d')}
-    {ferramenta('Links interativos','Links Interativos',P.link,onLinks,false,'pdf-ferr-links')}
-    {ferramenta('Botões','Botões',P.botoes,onButtons,false,'pdf-ferr-botoes')}
-   </View>
-  </View>
-  <View style={[s.vidro,s.linha,{borderRadius:z(46),padding:z(14),gap:z(14)}]}>
-   <Pressable testID="pdf-linha-tempo-play" accessibilityRole="button" accessibilityLabel={playing?'Pausar reprodução do PDF':'Reproduzir o PDF página a página'} disabled={busy||!valid} onPress={togglePlay} style={[s.play,{width:Math.max(z(74),36),height:Math.max(z(74),36),borderRadius:Math.max(z(74),36)/2},(busy||!valid)&&{opacity:.4}]}>{playing?<Text style={{color:'#fff',fontSize:fs(26,14),fontWeight:'800'}}>❚❚</Text>:<Image source={P.play} style={{width:Math.max(z(30),14),height:Math.max(z(30),14),marginLeft:z(4)}}/>}</Pressable>
-   <Text accessibilityLiveRegion="polite" style={{fontSize:fs(19,10),color:ink}}>{formatClock(position)} / <Text style={{fontWeight:'700'}}>{formatClock(total)}</Text></Text>
-   <View style={{flex:1,minWidth:z(200),gap:z(8)}}>
-    <View style={[s.trilho,{height:Math.max(z(6),3)}]}><View style={[s.cheio,{width:(total?Math.min(100,position/total*100):0)+'%'}]}/><View style={[s.botaoTrilho,{left:(total?Math.min(100,position/total*100):0)+'%',width:Math.max(z(26),12),height:Math.max(z(26),12),borderRadius:Math.max(z(26),12)/2,marginLeft:-Math.max(z(26),12)/2,top:-Math.max(z(10),4.5)}]}/></View>
-    <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={[s.linha,{gap:z(14)}]}>{window.map(n=>thumb(n,true))}</ScrollView>
-   </View>
-   {onAdd&&redondo('Adicionar conteúdo à página selecionada',()=>{setPlaying(false);onAdd()},busy||!active,<Image source={P.mais} style={{width:Math.max(z(32),15),height:Math.max(z(32),15)}}/>,60,'pdf-linha-tempo-mais')}
-  </View>
-  <Modal visible={full} onRequestClose={()=>setFull(false)}><SafeAreaView style={s.full}><Pressable accessibilityRole="button" accessibilityLabel="Fechar ampliação" onPress={()=>setFull(false)} style={s.fechar}><Text style={{color:ink,fontSize:16,fontWeight:'700'}}>‹  Fechar ampliação</Text></Pressable>{full&&valid&&active&&document&&<View style={{flex:1}}><PdfPage document={document} page={active-1} style={{flex:1,width:'100%'}}/><TextoAnimadoSobre itens={textos} visita={'ampliada:'+active+':'+textoVisita}/></View>}</SafeAreaView></Modal>
- </View>
-}
-const s=StyleSheet.create({
- vidro:{backgroundColor:'rgba(244,251,254,0.82)',borderWidth:1.5,borderColor:'#ffffff',shadowColor:'#2b7d8c',shadowOpacity:.14,shadowRadius:10,shadowOffset:{width:0,height:4},elevation:3},
- colunas:{flexDirection:'row',alignItems:'flex-start'},linha:{flexDirection:'row',alignItems:'center'},
- centro:{flex:1,alignItems:'center'},setaLado:{position:'absolute',zIndex:2},
- pagina:{backgroundColor:'#0b2233',overflow:'hidden',borderWidth:2,borderColor:'#ffffff',alignItems:'center',justifyContent:'center',shadowColor:'#0b2233',shadowOpacity:.25,shadowRadius:12,elevation:6},
- aguarda:{color:'#fff',textAlign:'center',padding:8},
- redondo:{backgroundColor:'rgba(255,255,255,0.92)',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#ffffff',shadowColor:'#2b7d8c',shadowOpacity:.2,shadowRadius:6,elevation:3},
- thumb:{flexDirection:'row',alignItems:'center',backgroundColor:'rgba(255,255,255,0.55)',borderWidth:2,borderColor:'transparent'},
- thumbSel:{borderColor:'#5fe0e4',backgroundColor:'rgba(160,240,240,0.45)',shadowColor:'#00c2c8',shadowOpacity:.5,shadowRadius:8},
- num:{alignItems:'center',justifyContent:'center'},
- tira:{backgroundColor:'#fff',overflow:'hidden',borderWidth:2,borderColor:'transparent'},tiraSel:{borderColor:teal,shadowColor:'#00c2c8',shadowOpacity:.6,shadowRadius:6},
- ferr:{flexDirection:'row',alignItems:'center',backgroundColor:'rgba(255,255,255,0.7)',borderWidth:1,borderColor:'#ffffff'},
- ferrPrincipal:{backgroundColor:teal,borderColor:'#7ff0ee',shadowColor:'#00c2c8',shadowOpacity:.6,shadowRadius:10,elevation:5},
- play:{backgroundColor:teal,alignItems:'center',justifyContent:'center',shadowColor:'#00c2c8',shadowOpacity:.6,shadowRadius:8,elevation:5},
- trilho:{borderRadius:3,backgroundColor:'#d0e4ec'},cheio:{height:'100%',borderRadius:3,backgroundColor:teal},botaoTrilho:{position:'absolute',backgroundColor:teal,borderWidth:2,borderColor:'#fff'},
- full:{flex:1,backgroundColor:'#ffffff'},fechar:{padding:14}
-});
+ const total=playbackTotalMs(count),position=arrasto!==null?arrasto*total:playbackPositionMs(active??1,within,count),shown=playing?pageEffectFor(effects,count,(active??1)-1):effect,relogio=formatClock(position)+' / '+formatClock(total);
+ function irPara(f:number){setArrasto(null);const p=playbackPageAt(f*total,count);if(p.page!==activeRef.current)onSelect(p.page)}
+ // A página inteira cabe no palco e mantém a proporção.
+ const [palco,setPalco]=useState({w:0,h:0}),pageH=Math.max(0,Math.min(palco.h*.93,(palco.w*.8)/.7)),pageW=pageH*.7;
+ const miniatura=(n:number)=>valid&&document?<PdfPage document={document} page={n-1} style={{height:'100%',width:'100%'}}/>:<View style={{flex:1,alignItems:'center',justifyContent:'center'}}><Icone nome="documento" t={m.d(22)} cor={cor.teal}/></View>;
+ const cartao=(n:number)=>{const on=n===active,lado=m.formato!=='celular';return <Pressable key={n} accessibilityRole="button" accessibilityLabel={'Selecionar página '+n} accessibilityState={{selected:on}} disabled={busy} onPress={()=>onSelect(n)} style={[{padding:m.d(6),gap:m.d(por(m,5,4,10)),borderRadius:m.d(12),borderWidth:1.2,borderColor:'#fff',backgroundColor:'rgba(255,255,255,0.45)',flexDirection:m.formato==='desktop'?'row':'column',alignItems:'center'},on&&{backgroundColor:'#9ce7ea',backgroundImage:fundos.selecionado,borderColor:'#c9fbf8'} as ViewStyle]}><View style={{height:m.d(por(m,78,84,66)),aspectRatio:.72,borderRadius:m.d(5),overflow:'hidden',backgroundColor:'#fff'}}>{miniatura(n)}</View><T tam={por(m,12.5,12,16)} peso="700" numberOfLines={1} style={lado&&m.formato==='desktop'?{flex:1}:undefined}>Página {n}</T></Pressable>};
+ const grupos=group.groups>1&&<View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:m.d(8)}}><Redondo t={por(m,36,32,36)} icone="voltar" rotulo="Páginas anteriores" desligado={busy||group.current===0} onPress={()=>onGroup(group.current-1)}/><T tam={por(m,12.5,11.5,14)} c={cor.apoio}>{group.start}–{group.end}</T><Redondo t={por(m,36,32,36)} icone="avancar" rotulo="Próximas páginas" desligado={busy||group.current+1>=group.groups} onPress={()=>onGroup(group.current+1)}/></View>;
+ const tocar=(testID:string,t:number)=><Redondo testID={testID} t={t} teal icone={playing?'pausar':'tocar'} rotulo={playing?'Pausar reprodução do PDF':'Reproduzir o PDF página a página'} desligado={busy||!valid} onPress={togglePlay}/>;
+ const paginas=<Secao icone="livro" titulo={'Páginas ('+count+')'} style={cheia}>{m.formato==='celular'?<><Grade cols={3} esticar={false}>{group.pages.map(cartao)}</Grade>{grupos}</>
+  :<><View style={{flexGrow:1,minHeight:m.d(120)}}><ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={{gap:m.d(7)}} nestedScrollEnabled>{group.pages.map(cartao)}</ScrollView></View>{grupos}</>}</Secao>;
+ const previa=<Secao icone="olho" titulo="Prévia do documento" style={cheia}>
+  <Palco proporcao={proporcao(m.formato)}><View style={{flex:1,alignItems:'center',justifyContent:'center'}} onLayout={e=>setPalco({w:e.nativeEvent.layout.width,h:e.nativeEvent.layout.height})}>
+   <View style={{width:pageW,height:pageH,borderRadius:m.d(8),overflow:'hidden',backgroundColor:'#0b2233',boxShadow:'0 10px 26px rgba(0,14,24,0.5)'} as ViewStyle}>{valid&&active&&document&&pageW>0?<PageEffectSurface visitKey={active+':'+effectKey+':'+(playing?'play':'edit')} effect={shown} style={{height:pageH,width:pageW,flexGrow:0,flexShrink:0,flexBasis:'auto'}}><PdfPage document={document} page={active-1} style={{height:pageH,width:pageW}}/><TextoAnimadoSobre itens={textos} visita={active+':'+textoVisita+':'+effectKey+':'+(playing?'p':'e')}/></PageEffectSurface>:pageW>0&&<T c="#d5f3f5" tam={13} style={{textAlign:'center',padding:m.d(10)}}>Aguardando a página original.</T>}</View></View>
+   <View style={{position:'absolute',right:m.d(10),top:m.d(10)}}><BotaoPalco testID="pdf-ampliar" icone="cantos" nome="Ampliar" t={36} desligado={!valid||!active} onPress={()=>setFull(true)}/></View></Palco>
+  <View style={{flexDirection:'row',alignItems:'center',gap:m.d(por(m,8,8,10))}}><T tam={por(m,12.5,12.5,16)} c={cor.apoio} style={{flex:1}}>{active?'Página '+active+' de '+count:'Escolha uma página'}</T>
+   <Redondo testID="pdf-pagina-anterior" t={por(m,42,40,48)} icone="voltar" rotulo="Página anterior" desligado={busy||!active||active<=1} onPress={()=>onSelect((active??1)-1)}/>{tocar('pdf-previa-play',por(m,42,40,48))}<Redondo testID="pdf-pagina-proxima" t={por(m,42,40,48)} icone="avancar" rotulo="Próxima página" desligado={busy||!active||active>=count} onPress={()=>onSelect((active??1)+1)}/><Redondo testID="pdf-previa-som" t={por(m,42,40,48)} icone={tocandoSom?'pausar':'som'} rotulo={tocandoSom?'Pausar o som da página':'Som da página'} desligado={busy||!active} onPress={onSom}/></View>{!!nome&&<T tam={por(m,11.5,11.5,14)} c={cor.rotulo}>{nome}</T>}</Secao>;
+ const linha=<Secao icone="video" titulo="Linha do tempo"><View style={{flexDirection:'row',alignItems:'center',gap:m.d(por(m,8,10,14))}}>{tocar('pdf-linha-tempo-play',por(m,42,42,54))}{!cel&&<T tam={por(m,11.5,13,17)} c={cor.apoio}>{relogio}</T>}
+   <ScrollView horizontal style={{flex:1,minWidth:0}} keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:m.d(por(m,5,7,7)),alignItems:'center'}}>{faixa.map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Selecionar página '+n} accessibilityState={{selected:n===active}} disabled={busy} onPress={()=>onSelect(n)} style={{height:m.d(por(m,m.w<360?42:50,52,66)),aspectRatio:.76,borderRadius:m.d(6),overflow:'hidden',backgroundColor:'#fff',borderWidth:2,borderColor:n===active?'#12c3c8':'#fff'}}>{miniatura(n)}</Pressable>)}</ScrollView>
+   {onAdd&&<Redondo testID="pdf-linha-tempo-mais" t={por(m,42,42,52)} icone="mais" rotulo="Adicionar conteúdo à página selecionada" desligado={busy||!active} onPress={()=>{setPlaying(false);onAdd()}}/>}</View>
+   <View style={{flexDirection:'row',alignItems:'center',gap:m.d(10)}}>{cel&&<T tam={12.5} c={cor.apoio}>{relogio}</T>}<Deslizante testID="pdf-linha-tempo-posicao" rotulo="Posição na linha do tempo" valor={total?position/total:0} desligado={busy||!valid} onMudar={f=>{setPlaying(false);setArrasto(f)}} onSoltar={irPara}/></View></Secao>;
+ return <><Montagem previa={previa} paginas={paginas} editar={<Editar desligado={busy||!active} acoes={[()=>onTool('animation'),()=>onTool('illustrate'),()=>onText?onText():onTool('animation'),()=>onTool('spatial'),onLinks,onButtons]}/>} linha={linha}/>
+  <Modal visible={full} onRequestClose={()=>setFull(false)}><SafeAreaView style={{flex:1,backgroundColor:cor.escuro}}><View style={{padding:m.d(12),flexDirection:'row'}}><Botao rotulo="Fechar ampliação" icone="voltar" onPress={()=>setFull(false)} style={{paddingHorizontal:m.d(16)}}/></View>{full&&valid&&active&&document&&<View style={{flex:1}}><PdfPage document={document} page={active-1} style={{flex:1,width:'100%'}}/><TextoAnimadoSobre itens={textos} visita={'ampliada:'+active+':'+textoVisita}/></View>}</SafeAreaView></Modal></>}

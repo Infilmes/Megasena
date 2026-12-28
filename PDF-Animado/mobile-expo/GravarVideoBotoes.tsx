@@ -7,10 +7,12 @@ import {Modal,SafeAreaView,ScrollView,View,Text,Pressable,StyleSheet} from 'reac
 import {File,Paths} from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
 import GravadorVideo from './GravadorVideo';
+import {Bt} from './pmi/animar';
 import {bytesDoVideo,arquivoDoVideoSalvo} from './videosArquivos';
 import {midiaDaPagina,clipeVideoAnimar,relogioVideo,type VideoGravado} from './gravadorVideo';
 import type {StagedMedia} from './nativePageMedia';
 import type {TimedAudio} from './timedAudio';
+import {Botao} from './pmi/kit';
 
 function Tela({aberto,fechar,cabecalho,explicacao,children}:{aberto:boolean;fechar:()=>void;cabecalho:string;explicacao:string;children:React.ReactNode}){
  return <Modal visible={aberto} animationType="slide" onRequestClose={fechar}><SafeAreaView style={a.tela}><ScrollView contentContainerStyle={a.corpo} keyboardShouldPersistTaps="handled">
@@ -19,7 +21,7 @@ function Tela({aberto,fechar,cabecalho,explicacao,children}:{aberto:boolean;fech
  </ScrollView></SafeAreaView></Modal>;
 }
 function Abrir({rotulo,desligado,abrir,testID}:{rotulo:string;desligado:boolean;abrir:()=>void;testID:string}){
- return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={rotulo} disabled={desligado} onPress={abrir} style={[a.botao,desligado&&{opacity:.4}]}><Text style={a.texto}>🎥 {rotulo}</Text></Pressable>;
+ return <Botao testID={testID} rotulo={rotulo} icone="video" desligado={desligado} onPress={abrir}/>;
 }
 
 /** Criar meu PDF Animado: o vídeo gravado vira mídia da página escolhida (o leitor toca com "Abrir"). */
@@ -36,7 +38,7 @@ export function GravarVideoPagina({pagina,desligado,roteiro,aoAnexar}:{pagina:nu
 export function GravarVideoBiblioteca({desligado,aoGravar}:{desligado:boolean;aoGravar:(g:VideoGravado,uri:string)=>void|Promise<void>}){
  const [aberto,setAberto]=useState(false);
  async function usar(g:VideoGravado,uri:string){await aoGravar(g,uri);setAberto(false)}
- return <><Abrir testID="reprodutor-gravar-video" rotulo="Gravar vídeo meu" desligado={desligado} abrir={()=>setAberto(true)}/>
+ return <><Botao testID="reprodutor-gravar-video" rotulo="Gravar vídeo meu" icone="video" desligado={desligado} onPress={()=>setAberto(true)}/>
   <Tela aberto={aberto} fechar={()=>setAberto(false)} cabecalho="Gravar vídeo meu" explicacao="Grave você falando. Ao salvar, o vídeo entra na Biblioteca do Reprodutor.">
    <GravadorVideo titulo="Gravar vídeo meu" tituloSugerido="Reprodutor" rotuloUsar="Pôr na biblioteca" aoUsar={usar} usarAoSalvar desligado={desligado}/>
   </Tela></>;
@@ -51,7 +53,7 @@ export function GravarVideoAnimar({tempoMs,desligado,aoCriar}:{tempoMs:number;de
   if(destino.exists)throw Error('Preserve o original.');origem.copySync(destino);if(destino.size!==origem.size)throw Error('Cópia do vídeo incompleta.');
   aoCriar(clipeVideoAnimar(g,id,destino.uri,tempoMs));setAberto(false);
  }
- return <><Abrir testID="animar-gravar-video" rotulo="Gravar vídeo meu (faixa de vídeo)" desligado={desligado} abrir={()=>setAberto(true)}/>
+ return <><Bt testID="animar-gravar-video" icone="video" rotulo="Gravar vídeo meu (faixa de vídeo)" desligado={desligado} onPress={()=>setAberto(true)}/>
   <Tela aberto={aberto} fechar={()=>setAberto(false)} cabecalho="Vídeo no Animar" explicacao={'O vídeo entra como faixa de vídeo a partir de '+relogioVideo(tempoMs)+' na linha do tempo.'}>
    <GravadorVideo titulo="Gravar vídeo meu" tituloSugerido="Animar" rotuloUsar={'Pôr na linha do tempo em '+relogioVideo(tempoMs)} aoUsar={usar} usarAoSalvar desligado={desligado}/>
   </Tela></>;
