@@ -23,7 +23,11 @@ function Faixa({row,timeline,time,selected,locked,p,cor,alto}:{row:ReturnType<ty
   else p.onEdge?.(row.id,a.tipo==='inicio'?'inicio':'fim',Math.max(0,Math.min(timeline.duration,a.tempo+d)))};
  const pan=useRef(PanResponder.create({
   onStartShouldSetPanResponder:()=>true,
-  onPanResponderTerminationRequest:()=>!alvo.current||alvo.current.tipo==='cursor',
+  // Não bloqueia o ScrollView nativo: no Android ele assume o gesto vertical (rolar a tela) e o arrasto horizontal fica aqui.
+  onShouldBlockNativeResponder:()=>false,
+  // Gesto mais vertical que horizontal é rolagem da tela: entrega para a página (run 52304268386: com o dedo sobre a
+  // faixa, a tela do Animar não rolava e Pré-visualizar ficava inalcançável).
+  onPanResponderTerminationRequest:(_e,g)=>!alvo.current||alvo.current.tipo==='cursor'||Math.abs(g.dy)>Math.abs(g.dx),
   onPanResponderGrant:(_e:GestureResponderEvent,g)=>{const x=g.x0-box.current.x;alvo.current=alvoDoToque(cur.current.row,x,box.current.w,cur.current.timeline.duration,cur.current.row.kind==='media');ref.current?.measureInWindow((wx:number,_y:number,w:number)=>{if(w>0)box.current={x:wx,w}})},
   onPanResponderMove:(_e,g)=>{const a=alvo.current;if(!a)return;if(a.tipo==='cursor'){if(Math.abs(g.dx)>=5)cur.current.p.onSeek(tempoEm(g.moveX))}else if(!cur.current.locked)setFantasma({alvo:a,dx:g.dx})},
   onPanResponderRelease:(_e,g)=>fim(g),onPanResponderTerminate:()=>{alvo.current=null;setFantasma(null)},

@@ -93,6 +93,13 @@ const PREFIXO = /^cap[ií]tulo\s+\d+\s*(?:[–—:.-]\s*)?/i;
 /** Título no formato "Capítulo N…" (ou vazio): a tela mostra "Capítulo N" em cima e o nome embaixo. */
 export function temPrefixo(titulo: string) { return !titulo.trim() || PREFIXO.test(titulo.trim()); }
 /** Novo título quando a pessoa digita só o nome: "Capítulo N – nome" (ou só o nome, se o capítulo não usa o prefixo). */
+/** Nome do capítulo para o campo de edição: tira só o "Capítulo N –" do começo e mantém os espaços que a
+ * pessoa está digitando (com trim, "A " virava "A" e a palavra seguinte grudava: "AChegada", run 52304268386). */
+export function nomeEmEdicao(titulo: string): string {
+  const t = (titulo ?? '').replace(/^\s+/, '');
+  const m = /^cap[ií]tulo\s+\d+(?:\s*[–—:.-]\s?)?(.*)$/is.exec(t);
+  return m ? m[1] : t;
+}
 export function tituloComNome(tituloAtual: string, indice: number, nome: string) {
   if (!temPrefixo(tituloAtual)) return nome;
   const n = nome.replace(/^\s+/, '');

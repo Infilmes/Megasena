@@ -20,54 +20,26 @@ name: "04 Reprodutor de áudio e vídeo"
     direction: DOWN
     timeout: 20000
     centerElement: true
+# O vídeo da fala (10 s) começa a tocar ao ser escolhido; as esperas de "tela assentada" (até 8 s) o deixavam acabar
+# e a lista passava para o próximo item (amostra-audio) antes de conferir (run 52304268386). Sem esperar assentar:
 - tapOn:
     id: midia-amostra-fala.mp4
-- waitForAnimationToEnd:
-    timeout: 3000
-- waitForAnimationToEnd:
-    timeout: 5000
-- scrollUntilVisible:
-    element:
-      text: Reproduzir
-    direction: UP
-    timeout: 8000
-    optional: true
-# O vídeo da fala tem 10 s: tocar, fotografar e pausar sem esperar a tela assentar (run 52188930886: acabava antes do Pausar).
-- runFlow:
-    when:
-      notVisible: "Em reprodução: amostra-fala.*"
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: midia-amostra-fala.mp4
-          direction: DOWN
-          timeout: 10000
-          centerElement: true
-      - tapOn:
-          id: midia-amostra-fala.mp4
-      - waitForAnimationToEnd:
-          timeout: 3000
+    waitToSettleTimeoutMs: 300
 - assertVisible: "Em reprodução: amostra-fala.*"
 - scrollUntilVisible:
     element:
       id: reprodutor-tocar
     direction: UP
     timeout: 8000
-- tapOn:
-    id: reprodutor-tocar
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    text: \+10 s
-    optional: true
-    waitToSettleTimeoutMs: 300
-- tapOn:
-    text: −10 s
-    optional: true
     waitToSettleTimeoutMs: 300
 - takeScreenshot: 04-reprodutor-tocando-video
 - tapOn:
     text: Pausar
     waitToSettleTimeoutMs: 300
+# Parado: −10 s volta ao começo (o +10 s levaria ao fim e passaria para a próxima mídia).
+- tapOn:
+    text: −10 s
+    optional: true
 - waitForAnimationToEnd:
     timeout: 3000
 # Legenda pela fala: volta ao início, abre Legendas e toca "Gerar legenda pela fala" (por testID).

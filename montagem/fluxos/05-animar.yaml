@@ -382,27 +382,18 @@ name: "05 Animar"
 # Reproduzir a animação.
 - scrollUntilVisible:
     element:
-      text: Reproduzir
+      id: animar-play
     direction: UP
     timeout: 8000
-    optional: true
+# Toca e pausa sem esperar a tela assentar (run 52304268386: com a prévia animando a espera chegava ao fim antes do Pausar).
 - tapOn:
-    text: Reproduzir
-    index: 0
-    optional: true
-- waitForAnimationToEnd:
-    timeout: 3000
-# pausa de 4000 ms (espera um texto que não existe, sem falhar)
-- extendedWaitUntil:
-    visible:
-      text: __pausa_sem_alvo__
-    timeout: 4000
-    optional: true
+    id: animar-play
+    waitToSettleTimeoutMs: 300
 - takeScreenshot: 05-animar-reproduzindo
 - tapOn:
     text: Pausar
     index: 0
-    optional: true
+    waitToSettleTimeoutMs: 300
 - waitForAnimationToEnd:
     timeout: 3000
 - tapOn:
