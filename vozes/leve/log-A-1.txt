@@ -1,0 +1,44 @@
+usage: /tmp/z/servers/ggml/build/zonos3-cli <model.gguf> [--cpu|--gpu] [mode]  (default --gpu on Apple Silicon, --cpu elsewhere)
+  --validate <input_ids.npy> <out_dir> [--layers N]
+  --generate <input_ids.npy> <out.{npy,wav}>
+  --tts <text> <out.{npy,wav}> | --build-prompt <text> <out_ids.npy>
+  --request <req.json> --build-prompt <ids.npy> [--steer F] [--dump-steer <steer.npy> [--steer-frames N]]
+                      [--accent-adapters F] (accents.gguf auto-detected next to the backbone)
+      the prompt POST /v2/generate builds for a v2 GenerateRequest (ids.npy + ids.cond.json, and
+      ids.twin.npy + ids.twin.cond.json for a speaker / controls CFG twin); no generation
+  --batch-test <t1|t2|...> | --decode-bench <text> [--slots N]
+  --clone <ref_audio> | --reference-codes <codes.npy> | --speaker-embedding <emb.npy>
+      mutually exclusive speaker sources; reference codes are ordinary [T,10], IDs 0..4095;
+      the embedding is a float32 [192] npy (spk-encoder-cli output)
+  --speaker-mode embedding|reference   how --clone conditions the prompt (default embedding)
+  --spk-encoder <spk-encoder.gguf> --zac-encoder <zac-encoder.gguf> --ssl-teacher <ssl-teacher.gguf>
+      (--clone only; companions auto-discover next to the backbone)
+  --save-speaker-embedding <out.npy> saves the [192] embedding (--clone or --speaker-embedding)
+  --save-reference <out.npy> saves encoded reference codes
+  --loudness <LUFS> --fmax <Hz> --speaking-rate <bytes/s>  condition values (bucketed by the model)
+  --condition-buckets <a,b,c> explicit buckets per condition, 0..count-1 (count = unknown) with the model's counts
+      for loudness,fmax,speaking-rate; wins per name over the values above; omitted conditions are unknown
+  --cfg-scale <s> speaker CFG scale, default 1 (off; needs a speaker source; --tts only)
+  --silence-prefill <n> codec-silence frames appended to the prompt, 0..30 (default 3)
+  --headroom-db <db> output attenuation 0..24 for decoded wavs (default: decoder's value; --tts only)
+  --steer <steer.gguf> steering directions (auto-detected next to backbone when a control flag is given; --tts only)
+  --control ID=DOSE (repeatable) --control-span START:END:ID=DOSE[,ID=DOSE...] (repeatable, hidden-space controls over
+    code-point range [START,END) of the --tts text) --control-span-rate R (frames per character, default 1)
+  --steer-hold H --steer-onset S --steer-ramp S  steer then hold: the --control hidden doses at full dose for S
+    seconds, a linear ramp over S seconds to H x dose (default: the steer.gguf's steer_release, else constant)
+  --zac <zac.gguf> decodes output (default zac-keep2.gguf next to the backbone; zac.gguf = full-size decoder);
+    companions auto-discover next to backbone
+  --max N --seed N --greedy --recompute
+  --dump-ids <ids.npy> saves the full teacher-forcing sequence for calibration
+  --probe-heads <heads.json> alignment probe of the decode steps (a assets/laci_heads/ JSON: its heads, weight 1) over
+      the prompt's BOS..EOS text rows; --probe-window LAYER:HEAD:LO:HI (repeatable) masks that head to text
+      indices [LO,HI] (ACI hard mask); --dump-probe <probe.npy> saves float32 [steps,2] (argmax, centroid)
+      per decode step (--generate/--tts, KV path)
+  --accents <accents.gguf> --accent NAME [--accent-strength S] accent adapter (default strength 1;
+      accents.gguf auto-discovers next to the backbone; --generate/--tts)
+  --dump-logits <logits.npy> saves float32 [1+steps,10,4098] conditional logits: the prompt's last row, then
+      every decode step (--generate/--tts, KV path)
+  --prune-mask <stats.bin> (--keep N | --mass-eps E | --drop-below-hits H)
+   or: /tmp/z/servers/ggml/build/zonos3-cli --phonemize <lexicon dir> --language L [--no-guess] [--symbols <symbols.json>] --text T
+      prints the /v2/phonemize JSON (gold LMDB lexicon; espeak-ng guesses via ZONOS3_ESPEAK_NG_LIBRARY);
+      --symbols (a JSON array of phoneme-token symbols) marks other pronunciations "unsupported"
