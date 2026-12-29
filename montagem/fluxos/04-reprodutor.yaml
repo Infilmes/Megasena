@@ -118,8 +118,25 @@ name: "04 Reprodutor de áudio e vídeo"
     timeout: 15000
     centerElement: true
     optional: true
-- tapOn:
-    id: legenda-gerar-fala
+# O botão fica desligado enquanto o vídeo abre (simulador lento): espera ligar e só segue quando o app respondeu ao toque.
+- extendedWaitUntil:
+    visible:
+      id: legenda-gerar-fala
+      enabled: true
+    timeout: 120000
+- repeat:
+    while:
+      visible:
+        id: reprodutor-mensagem
+        text: amostra-fala.*
+    times: 4
+    commands:
+      - tapOn:
+          id: legenda-gerar-fala
+          enabled: true
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 5000
 # Diálogos de permissão do iOS (reconhecimento de fala e, se pedir, microfone): toca nos dois idiomas, até duas vezes.
 - extendedWaitUntil:
     visible:

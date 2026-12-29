@@ -47,12 +47,8 @@ jobs:
       fail-fast: false
       max-parallel: 3
       matrix:
-        grupo:
-          - { nome: a, filtro: '^(00|01)' }
-          - { nome: b, filtro: '^(00|02|03|13)' }
-          - { nome: c, filtro: '^(00|04)' }
-          - { nome: e, filtro: '^(00|05)' }
-          - { nome: d, filtro: '^(00|06|07|09|10|11|12)' }
+        # [so-c] no recado roda só o Reprodutor.
+        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"}]') }}
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 210
     env:
