@@ -1,6 +1,6 @@
 // PMI — peças comuns em Liquid Glass. Tudo é componente nativo: nada de fotografia de interface.
 import {sombrear} from './sombra';
-import React,{createContext,useContext,useMemo,useRef,useState,type ReactNode} from 'react';
+import React,{createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Image,Modal,PanResponder,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewProps,type StyleProp,type TextStyle,type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Rect} from 'react-native-svg';
@@ -31,7 +31,7 @@ export function Tela({children,rodapeFixo,sobre,refRolagem,testID,rolar=true,rol
   <ScrollView ref={refRolagem} testID={testID} scrollEnabled={rolar} keyboardDismissMode="on-drag" {...rolagem} keyboardShouldPersistTaps="handled" contentContainerStyle={{flexGrow:1,paddingTop:inset.top+m.d(12),paddingBottom:inset.bottom+m.d(24),paddingLeft:inset.left+m.margem,paddingRight:inset.right+m.margem,gap:m.vao}}>{children}</ScrollView>{inset.top>0&&<View pointerEvents="none" style={{position:'absolute',left:0,right:0,top:0,height:inset.top,backgroundColor:'rgba(240,249,253,0.94)'}}/>}{rodapeFixo}{sobre}</View></Ctx.Provider>}
 
 export function T({children,tam=13,peso='400',c=cor.tinta,style,...r}:{children:ReactNode;tam?:number;peso?:TextStyle['fontWeight'];c?:string;style?:StyleProp<TextStyle>;numberOfLines?:number;testID?:string;accessibilityRole?:any;accessibilityLiveRegion?:any}){
- const m=usePmi();return <Text {...r} maxFontSizeMultiplier={1.6} style={[{fontSize:m.d(tam),fontWeight:peso,color:c,letterSpacing:Number(peso)>=700?-.2:0},style]}>{children}</Text>}
+ const m=usePmi();return <Text {...r} maxFontSizeMultiplier={1.6} style={[{fontSize:m.d(tam),fontWeight:peso,color:c,letterSpacing:Number(peso)>=700?-.2:0},style]}>{typeof children==='string'?children.replace(/-(?=[a-zà-ú])/gi,'-\u200b'):children}</Text>}
 
 export function Marca(){const m=usePmi(),l=m.d(por(m,153,182,216));return <View accessible accessibilityRole="image" accessibilityLabel="PMI — Plataforma Multimodal Integrada" style={{alignItems:'center'}}><Image source={require('../assets/pmi/marca.png')} style={{width:l,height:l*514/936}} resizeMode="contain"/><Text allowFontScaling={false} style={{color:'#000',fontSize:l*.0655,marginTop:l*.022}}>Plataforma Multimodal Integrada</Text></View>}
 
@@ -58,7 +58,7 @@ export function Botao({rotulo,icone,onPress,teal=false,grande=false,desligado=fa
  // Celular estreito: palavra comprida ao lado do ícone se partia; o ícone sobe quando o botão fica apertado.
  const m=usePmi(),[apertado,setApertado]=useState(false),emPe=vertical||apertado,tam=grande?por(m,15.5,15.5,18):por(m,11.5,12,15),alt=por(m,grande?46:42,40,grande?50:48);
  const palavra=Math.max(...rotulo.split(/[\s-]+/).map(x=>x.length));
- return <Pressable testID={testID} onLayout={e=>{if(!icone||vertical||m.formato!=='celular')return;const livre=e.nativeEvent.layout.width-m.d(16)-m.d(18)-m.d(7)-4;setApertado(livre<palavra*m.d(tam)*.62)}} accessibilityRole={aba?'tab':'button'} accessibilityLabel={nome??rotulo} accessibilityState={{selected:teal,disabled:desligado}} disabled={desligado} onPress={onPress} style={({pressed})=>[{minHeight:m.d(alt),borderRadius:m.d(por(m,14,14,18)),paddingHorizontal:m.d(8),paddingVertical:m.d(6),flexDirection:emPe?'column':'row',alignItems:'center',justifyContent:'center',gap:m.d(emPe?4:7)} as ViewStyle,!leve||teal?{borderWidth:1.2,borderColor:teal?'#7ff0ec':cor.borda,backgroundColor:teal?cor.teal:'#eef9fd',backgroundImage:teal?fundos.teal:fundos.vidro,...sombrear(teal?sombraTeal:sombra)} as ViewStyle:{borderWidth:1.2,borderColor:'transparent'},style,pressed&&s.press,desligado&&s.off]}>
+ return <Pressable testID={testID} onLayout={e=>{if(!icone||vertical||m.w>=380)return;const livre=e.nativeEvent.layout.width-m.d(16)-m.d(18)-m.d(7)-4;setApertado(livre<palavra*m.d(tam)*.62)}} accessibilityRole={aba?'tab':'button'} accessibilityLabel={nome??rotulo} accessibilityState={{selected:teal,disabled:desligado}} disabled={desligado} onPress={onPress} style={({pressed})=>[{minHeight:m.d(alt),borderRadius:m.d(por(m,14,14,18)),paddingHorizontal:m.d(8),paddingVertical:m.d(6),flexDirection:emPe?'column':'row',alignItems:'center',justifyContent:'center',gap:m.d(emPe?4:7)} as ViewStyle,!leve||teal?{borderWidth:1.2,borderColor:teal?'#7ff0ec':cor.borda,backgroundColor:teal?cor.teal:'#eef9fd',backgroundImage:teal?fundos.teal:fundos.vidro,...sombrear(teal?sombraTeal:sombra)} as ViewStyle:{borderWidth:1.2,borderColor:'transparent'},style,pressed&&s.press,desligado&&s.off]}>
   {icone&&<Icone nome={icone} t={m.d(por(m,18,17,grande?22:20))} cor={teal?'#fff':cor.tinta}/>}<T tam={tam} peso="700" c={teal?'#fff':cor.tinta} style={{textAlign:'center',flexShrink:1}}>{rotulo}</T></Pressable>}
 
 /** Grade de n colunas com larguras iguais; a última fileira pode esticar ou guardar o lugar vazio. */
@@ -109,6 +109,11 @@ export function AcoesFinais({itens}:{itens:PropsBotao[]}){const m=usePmi();
 
 /** Aviso de situação da tela, lido pelo leitor de tela. */
 export function Aviso({texto,onFechar,testID}:{texto:string;onFechar?:()=>void;testID?:string}){const m=usePmi();return texto?<Pressable testID={testID} accessibilityLiveRegion="polite" accessibilityLabel={texto} onPress={onFechar} style={{backgroundColor:'rgba(7,43,58,0.93)',borderRadius:m.d(14),paddingVertical:m.d(11),paddingHorizontal:m.d(14)}}><T c="#fff" tam={13}>{texto}</T></Pressable>:null}
+
+/** Aviso que aparece no alto da tela, onde quer que a pessoa esteja na rolagem; some sozinho ou com um toque. */
+export function AvisoFlutuante({texto,onFechar,testID}:{texto:string;onFechar:()=>void;testID?:string}){const m=usePmi(),inset=useSafeAreaInsets(),fechar=useRef(onFechar);fechar.current=onFechar;
+ useEffect(()=>{if(!texto)return;const t=setTimeout(()=>fechar.current(),9000);return()=>clearTimeout(t)},[texto]);
+ return texto?<View pointerEvents="box-none" style={{position:'absolute',left:m.margem,right:m.margem,top:inset.top+m.d(10),alignItems:'center'}}><View style={{width:'100%',maxWidth:m.d(560)}}><Aviso testID={testID} texto={texto} onFechar={onFechar}/></View></View>:null}
 
 /** Palco escuro das prévias. */
 export function Palco({children,proporcao=1.72,style}:{children?:ReactNode;proporcao?:number;style?:StyleProp<ViewStyle>}){const m=usePmi();return <View style={[{width:'100%',aspectRatio:proporcao,borderRadius:m.d(16),borderWidth:2,borderColor:'#fff',overflow:'hidden',backgroundColor:cor.escuro,backgroundImage:fundos.palco} as ViewStyle,style]}>{children}</View>}

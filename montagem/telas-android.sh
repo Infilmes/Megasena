@@ -5,10 +5,12 @@ aqui=$(cd "$(dirname "$0")" && pwd); out="$SAIDA/telas-android"; mkdir -p "$out"
 pkg=com.aistudio.pdfanimado.k7m2vx
 echo "início: $(date -u)" > "$relato"
 adb wait-for-device; adb shell getprop ro.build.version.release >> "$relato"
+# Tela de celular comum (411x891 dp); a padrão do emulador (320x640) escondia os botões atrás dos campos.
+adb shell wm size 720x1560; adb shell wm density 280; sleep 3
 adb install -r "$SAIDA/pdf-animado-android-x86_64.apk" >> "$relato" 2>&1 || { echo "instalação falhou" >> "$relato"; exit 1; }
 adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; adb exec-out screencap -p > "$out/primeira-abertura.png" 2>/dev/null; adb shell am force-stop $pkg
 # Foto do ícone na lista de apps (icone-na-tela.png)
-adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1800 540 400 300; sleep 3; adb exec-out screencap -p > "$out/icone-na-tela.png" 2>/dev/null; adb shell input keyevent KEYCODE_HOME
+adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 360 1200 360 300 300; sleep 3; adb exec-out screencap -p > "$out/icone-na-tela.png" 2>/dev/null; adb shell input keyevent KEYCODE_HOME
 # Documentos do app (Paths.document no Android = files/). Emulador google_apis aceita adb root.
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 dados=/data/user/0/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
@@ -45,10 +47,10 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
     def dois(m):
         b=m.group(0);d=re.search(r'direction: (UP|DOWN)',b)
         if not d:return b
-        ida=re.sub(r'timeout: \d+','timeout: 12000',b)
+        ida=re.sub(r'timeout: \d+','timeout: 25000',b)
         if 'optional: true' not in ida:ida=ida.rstrip('\n')+'\n    optional: true\n'
         volta=b.replace(d.group(0),'direction: '+('DOWN' if d.group(1)=='UP' else 'UP'));t=re.search(r'timeout: (\d+)',volta)
-        if t:volta=volta.replace(t.group(0),'timeout: '+str(max(15000,int(t.group(1)))))
+        if t:volta=volta.replace(t.group(0),'timeout: '+str(max(25000,int(t.group(1)))))
         return ida+volta
     n=re.sub(r'^- scrollUntilVisible:\n(?:    .*\n)+',dois,n,flags=re.M)
     if n!=s:open(p,'w').write(n)

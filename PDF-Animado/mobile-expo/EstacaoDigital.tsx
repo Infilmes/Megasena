@@ -5,7 +5,7 @@ import Svg,{Line,Path,Polygon,Circle} from 'react-native-svg';
 import * as DocumentPicker from 'expo-document-picker';
 import DocumentScanner from 'react-native-document-scanner-plugin';
 import {Directory,File,Paths} from 'expo-file-system';
-import {Tela,Cabecalho,TituloTela,Abas,Secao,Botao,Grade,Seletor,Onda,Tracejado,AcoesFinais,Aviso,T,cor,por,usePmi} from './pmi/kit';
+import {Tela,Cabecalho,TituloTela,Abas,Secao,Botao,Grade,Seletor,Onda,Tracejado,AcoesFinais,AvisoFlutuante,T,cor,por,usePmi} from './pmi/kit';
 import EstacaoGravar from './EstacaoGravar';
 import GravadorVoz from './GravadorVoz';
 import {NotificationsPanel} from './StudioHome';
@@ -63,13 +63,13 @@ function MarcarCantos({pagina,modo,cantos,setCantos,aoTocar}:{pagina:Pagina;modo
 
 export type PropsEstacao={parte:ParteEstacao;onBack:()=>void;onAbrirPdf:(uri:string)=>void;onVozes:()=>void};
 export default function EstacaoDigital(props:PropsEstacao){
- const rol=useRef<any>(null),[avisos,setAvisos]=useState<readonly AvisoSino[]>(avisosAtuais()),[sino,setSino]=useState(false),[livre,setLivre]=useState(true);
+ const rol=useRef<any>(null),[avisos,setAvisos]=useState<readonly AvisoSino[]>(avisosAtuais()),[sino,setSino]=useState(false),[livre,setLivre]=useState(true),[msg,setMsg]=useState('');
  useEffect(()=>assinarAvisos(l=>setAvisos(l)) as ()=>void,[]);
- return <Tela testID="estacao-rolagem" refRolagem={rol} rolar={livre} sobre={<><StatusBar barStyle="dark-content"/><NotificationsPanel visible={sino} avisos={avisos} onClose={()=>setSino(false)}/></>}>
-  <Cabecalho onVoltar={props.onBack} onSino={()=>{setSino(true);lerTodos()}} novos={naoLidos(avisos)}/><Conteudo {...props} rolagem={rol} aoTocar={b=>setLivre(!b)}/></Tela>}
+ return <Tela testID="estacao-rolagem" refRolagem={rol} rolar={livre} sobre={<><StatusBar barStyle="dark-content"/><NotificationsPanel visible={sino} avisos={avisos} onClose={()=>setSino(false)}/><AvisoFlutuante testID="estacao-aviso" texto={msg} onFechar={()=>setMsg('')}/></>}>
+  <Cabecalho onVoltar={props.onBack} onSino={()=>{setSino(true);lerTodos()}} novos={naoLidos(avisos)}/><Conteudo {...props} setMsg={setMsg} rolagem={rol} aoTocar={b=>setLivre(!b)}/></Tela>}
 
-function Conteudo({parte,onAbrirPdf,onVozes,rolagem,aoTocar}:PropsEstacao&{rolagem:React.RefObject<any>;aoTocar:(b:boolean)=>void}){
- const m=usePmi(),vivo=useRef(true),[aba,setAba]=useState<ParteEstacao>(parte),[msg,setMsg]=useState(''),[ocupado,setOcupado]=useState(false);
+function Conteudo({parte,onAbrirPdf,onVozes,rolagem,aoTocar,setMsg}:PropsEstacao&{setMsg:(t:string)=>void;rolagem:React.RefObject<any>;aoTocar:(b:boolean)=>void}){
+ const m=usePmi(),vivo=useRef(true),[aba,setAba]=useState<ParteEstacao>(parte),[ocupado,setOcupado]=useState(false);
  const [saidas,setSaidas]=useState<Saida[]>([]),[exportar,setExportar]=useState(false);const guardarSaida=(s:Saida)=>setSaidas(v=>[s,...v.filter(x=>x.rotulo!==s.rotulo)]);
  const ys=useRef<Partial<Record<ParteEstacao,number>>>({}),base=useRef(0),feito=useRef(false);
  const irPara=(p:ParteEstacao)=>{setAba(p);if(m.formato!=='desktop'){const y=ys.current[p];if(y!==undefined)rolagem.current?.scrollTo({y:Math.max(0,base.current+y-8),animated:true})}};
@@ -133,7 +133,6 @@ function Conteudo({parte,onAbrirPdf,onVozes,rolagem,aoTocar}:PropsEstacao&{rolag
  const folha=(visivel:boolean,fechar:()=>void,titulo:string,filhos:React.ReactNode)=><Modal visible={visivel} transparent animationType="fade" onRequestClose={fechar}><Pressable accessibilityLabel="Fechar" onPress={fechar} style={{flex:1,backgroundColor:'rgba(4,32,46,0.45)',justifyContent:'center',alignItems:'center',padding:18}}><Pressable accessibilityViewIsModal onPress={()=>{}} style={{width:'100%',maxWidth:m.d(460),maxHeight:'86%',backgroundColor:'#eef9fc',borderRadius:20,padding:16,gap:12}}><T tam={18} peso="700">{titulo}</T>{filhos}<Botao rotulo="Fechar" onPress={fechar}/></Pressable></Pressable></Modal>;
  return <><TituloTela icone="video" titulo="Estação Digital" sub="Capture o mundo. Transforme suas ideias. Grave, transmita, digitalize, restaure, assine e dê voz ao conhecimento."/>
   <Abas ativa={aba} onMudar={irPara} porFileira={3} itens={[{id:'gravar',rotulo:'Gravar e transmitir',icone:'video'},{id:'digitalizar',rotulo:'Digitalizar e restaurar',icone:'escanear'},{id:'assinar',rotulo:'Assinar',icone:'lapis'},{id:'acessibilidade',rotulo:'Acessibilidade',icone:'acessivel'}]}/>
-  <Aviso testID="estacao-aviso" texto={msg} onFechar={()=>setMsg('')}/>
   <View onLayout={e=>{base.current=e.nativeEvent.layout.y}} style={{gap:m.vao}}>
   {m.formato==='desktop'?<View style={{flexDirection:'row',gap:m.vao,alignItems:'flex-start'}}><View style={{flex:40}}>{gravarSec}</View><View style={{flex:60,gap:m.vao}}><View style={{flexDirection:'row',gap:m.vao,alignItems:'flex-start'}}><View style={{flex:1}}>{digitalizarSec}</View><View style={{flex:1}}>{assinarSec}</View></View>{acessoSec}</View></View>
   :m.formato==='tablet'?<><View onLayout={marca('gravar')}>{gravarSec}</View><View onLayout={e=>{marca('digitalizar')(e);marca('assinar')(e)}} style={{flexDirection:'row',gap:m.vao,alignItems:'flex-start'}}><View style={{flex:1}}>{digitalizarSec}</View><View style={{flex:1}}>{assinarSec}</View></View><View onLayout={marca('acessibilidade')}>{acessoSec}</View></>
