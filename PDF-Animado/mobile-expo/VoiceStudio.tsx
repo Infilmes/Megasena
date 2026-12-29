@@ -58,7 +58,7 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  {!instalada&&button(instalando?'Instalando…':'Instalar vozes',()=>void instalar(),instalando)}
  <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={s.row} accessibilityLabel="Escolher voz">{listaVozes().map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Escolher '+rotuloVoz(n)} accessibilityState={{selected:voz===n}} onPress={()=>escolher(n)} style={[s.card,voz===n&&s.selected]}><Text style={s.white}>{rotuloVoz(n)}</Text></Pressable>)}</ScrollView>
  <View style={s.row}>{button('Ouvir amostra',amostra,!instalada||lendo)}{button('Parar',pararLeitura,!lendo)}</View>
- <TextInput accessibilityLabel="Texto para ler em voz alta" multiline placeholder="Digite ou cole o texto para ouvir…" placeholderTextColor="#c0cddd" value={texto} onChangeText={setTexto} maxLength={20000} style={[s.card,s.white,{minHeight:110,textAlignVertical:'top'}]}/>
+ <TextInput testID="vozes-texto" accessibilityLabel="Texto para ler em voz alta" multiline placeholder="Digite ou cole o texto para ouvir…" placeholderTextColor="#c0cddd" value={texto} onChangeText={setTexto} maxLength={20000} style={[s.card,s.white,{minHeight:110,textAlignVertical:'top'}]}/>
  {button(lendo?'Lendo…':'Ler em voz alta com '+rotuloVoz(voz),lerTexto,!instalada||lendo)}
  <Text style={s.white}>Gravações originais preservadas · reprodução local</Text>
  <Text style={s.muted}>16 entradas, 15 gravações distintas. A narração aprovada do livro continua usando as gravações prontas.</Text>

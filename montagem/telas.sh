@@ -85,6 +85,24 @@ lista.insert(0,{'id':i,'titulo':'Contrato de teste','arquivo':'file://'+pdf,'cap
 json.dump({'versao':1,'livros':lista},open(bib,'w'))
 PY
 fi
+# Telas PMI rolam por inteiro: cópia dos roteiros que procura nos dois sentidos (run 52447842777).
+fl=$(mktemp -d); cp -r "$fluxos/." "$fl/"; fluxos="$fl"
+python3 - "$fl" <<'PY'
+import sys,glob,re
+for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
+    s=open(p).read();n=s
+    # Telas PMI rolam por inteiro: cada busca tenta primeiro o sentido do roteiro e depois o contrário.
+    def dois(m):
+        b=m.group(0);d=re.search(r'direction: (UP|DOWN)',b)
+        if not d:return b
+        ida=re.sub(r'timeout: \d+','timeout: 25000',b)
+        if 'optional: true' not in ida:ida=ida.rstrip('\n')+'\n    optional: true\n'
+        volta=b.replace(d.group(0),'direction: '+('DOWN' if d.group(1)=='UP' else 'UP'));t=re.search(r'timeout: (\d+)',volta)
+        if t:volta=volta.replace(t.group(0),'timeout: '+str(max(45000,int(t.group(1)))))
+        return ida+volta
+    n=re.sub(r'^- scrollUntilVisible:\n(?:    .*\n)+',dois,n,flags=re.M)
+    if n!=s:open(p,'w').write(n)
+PY
 echo "--- fluxos" >> "$relato"
 for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
