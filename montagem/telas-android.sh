@@ -41,6 +41,16 @@ python3 - "$fl" <<'PY'
 import sys,glob,re
 for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
     s=open(p).read();n=re.sub(r'- hideKeyboard:\n(    optional: true\n)?','',s);n=re.sub(r'      - tapOn:\n          point: "50%,9[0-9]%"\n          optional: true\n','',n)
+    # Telas PMI rolam por inteiro: cada busca tenta primeiro o sentido do roteiro e depois o contrário.
+    def dois(m):
+        b=m.group(0);d=re.search(r'direction: (UP|DOWN)',b)
+        if not d:return b
+        ida=re.sub(r'timeout: \d+','timeout: 12000',b)
+        if 'optional: true' not in ida:ida=ida.rstrip('\n')+'\n    optional: true\n'
+        volta=b.replace(d.group(0),'direction: '+('DOWN' if d.group(1)=='UP' else 'UP'));t=re.search(r'timeout: (\d+)',volta)
+        if t:volta=volta.replace(t.group(0),'timeout: '+str(max(15000,int(t.group(1)))))
+        return ida+volta
+    n=re.sub(r'^- scrollUntilVisible:\n(?:    .*\n)+',dois,n,flags=re.M)
     if n!=s:open(p,'w').write(n)
 PY
 # Logcat do app gravado durante os fluxos (o Maestro enche o buffer e o "logcat -d" do fim saía vazio, run 51585209805).
@@ -50,7 +60,7 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   # Emulador caído (run 52403977656): anota e para, em vez de esperar horas.
   [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] || { echo "$n: EMULADOR CAIU antes deste roteiro" >> "$relato"; break; }
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
-  timeout -k 20 900 maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+  timeout -k 20 1500 maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
   timeout 20 adb shell pkill -INT screenrecord 2>/dev/null; timeout 5 tail --pid=$rec -f /dev/null; kill $rec 2>/dev/null; sleep 2; timeout 120 adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; timeout 20 adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done

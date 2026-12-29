@@ -148,7 +148,7 @@ export default function GravadorVideo({titulo='Gravar vídeo meu',tituloSugerido
      :semPermissao?<View style={s.aviso}><Text style={s.textoClaro}>Para gravar, a PMI precisa da câmera e do microfone.</Text>{botao('Permitir câmera e microfone','✓',()=>void permitir(),false,'principal','video-permitir')}</View>
      :<CameraView ref={camera} style={StyleSheet.absoluteFill} facing={lado} mode="video" videoQuality={q.videoQuality} videoBitrate={q.bitrate} mute={false} active={!temTomada}
        onCameraReady={()=>{setPronta(true);setSemCamera('')}}
-       onMountError={e=>{setPronta(false);const m='A câmera não abriu: '+(e?.message||'sem câmera neste aparelho')+'. (O simulador do iPhone não tem câmera; teste no aparelho.)';setSemCamera(m);msg(m)}}
+       onMountError={e=>{setPronta(false);const m='A câmera não abriu. Feche outros apps que usam a câmera e tente de novo.';setSemCamera(m);msg(m)}}
        onRecordingProgress={p=>{setTempoMs(Math.round(p.duration*1000));setBytesAgora(p.fileSize)}}/>}
     {tele&&!mostrarPlayer&&!semPermissao&&roteiro.trim()!==''&&<View pointerEvents="none" style={s.tele} onLayout={e=>{alturaJanela.current=e.nativeEvent.layout.height}}>
      <ScrollView ref={rolagem} scrollEnabled={false} showsVerticalScrollIndicator={false} onContentSizeChange={(_w,h)=>{alturaTexto.current=h}}>

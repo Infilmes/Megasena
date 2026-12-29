@@ -9,7 +9,9 @@ export const ARQUIVOS_MOTOR: Record<string, ArquivoMotor> = {
   Q2_K: {nome: 'z_image_turbo-Q2_K.gguf', url: hf('leejet/Z-Image-Turbo-GGUF', ZI, 'z_image_turbo-Q2_K.gguf'), bytes: 2592442304, sha256: 'a9cf1b0368e24c2f9d542d2951c01f6f7fc85ed8c9ed39b5b37b15375508d58a'},
   Q3_K: {nome: 'z_image_turbo-Q3_K.gguf', url: hf('leejet/Z-Image-Turbo-GGUF', ZI, 'z_image_turbo-Q3_K.gguf'), bytes: 3143559104, sha256: '4b44bdaa7814f20d7cf144e3939bd93aa32f50660204dd0c2aea5c5376232980'},
   Q4_K: {nome: 'z_image_turbo-Q4_K.gguf', url: hf('leejet/Z-Image-Turbo-GGUF', ZI, 'z_image_turbo-Q4_K.gguf'), bytes: 3864250304, sha256: '14b375ab4f226bc5378f68f37e899ef3c2242b8541e61e2bc1aff40976086fbd'},
-  texto: {nome: 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf', url: hf('unsloth/Qwen3-4B-Instruct-2507-GGUF', QW, 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf'), bytes: 2497281120, sha256: '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'},
+  // Texto Q3_K_M (2,08 GB): mesma qualidade de rosto que o Q4_K_M no teste (run 52181080078) e 0,4 GB a menos.
+  texto: {nome: 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', url: hf('unsloth/Qwen3-4B-Instruct-2507-GGUF', QW, 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf'), bytes: 2075618400, sha256: '9c6e0763577125a994a9bea0bbd7a737ac4498b8a6a4e0f788727553af1806c9'},
+  textoQ4: {nome: 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf', url: hf('unsloth/Qwen3-4B-Instruct-2507-GGUF', QW, 'Qwen3-4B-Instruct-2507-Q4_K_M.gguf'), bytes: 2497281120, sha256: '3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597'},
   vae: {nome: 'z_image_vae.safetensors', url: hf('Tongyi-MAI/Z-Image-Turbo', VAE, 'vae/diffusion_pytorch_model.safetensors'), bytes: 167666902, sha256: 'f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3'},
 };
 export const LICENCA_MOTOR = 'Motor de imagem: stable-diffusion.cpp (MIT, leejet). Z-Image-Turbo (Alibaba Tongyi Lab) e Qwen3-4B-Instruct (Alibaba Cloud): Apache License 2.0; versões GGUF de leejet e unsloth.';

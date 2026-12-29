@@ -88,7 +88,6 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     const est = o.base?.estilo ?? estilo, prop = o.base?.proporcao ?? proporcao, semente = o.semente ?? Math.floor(Math.random() * 1e9), passos = o.passos ?? 4;
     try { await activateKeepAwakeAsync('ilustrar'); } catch { /* segue sem manter a tela acesa */ }
     try {
-      const motor = motorDoAparelho(), tok = lerTokenizador();
       // A pessoa escreve (ou dita) em português; o motor entende inglês. Traduz no próprio aparelho e libera o tradutor
       // antes de desenhar. Na tela continua só o texto dela.
       setEtapa({fase: 'texto', parte: 'tradutor', feito: 0, total: 1});
@@ -117,6 +116,8 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
         avisar({titulo: o.rotulo ?? 'Ilustração pronta', texto: texto.slice(0, 80), tipo: 'sucesso'});
         return;
       }
+      // Motor LiteRT (reserva): só abre os arquivos dele aqui, depois de saber que o motor novo não vai ser usado.
+      const motor = motorDoAparelho(), tok = lerTokenizador();
       // Imagem de partida (referência ou Editar): o codificador "enc" leva a imagem para o espaço do motor,
       // e o desenho começa no meio do caminho (img2img) em vez de começar do ruído puro.
       // A proporção é desenhada de verdade: as 400 fichas do motor ficam numa grade com a forma pedida (zimageGrade).

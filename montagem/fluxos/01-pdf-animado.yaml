@@ -79,12 +79,24 @@ name: "01 Criar meu PDF Animado"
     timeout: 5000
 - takeScreenshot: 01-pdf-animado-pdf-importado
 # Páginas: miniaturas, ampliar a página.
+- scrollUntilVisible:
+    element:
+      text: Selecionar página 2
+    direction: DOWN
+    timeout: 8000
+    optional: true
 - tapOn:
     text: Selecionar página 2
     optional: true
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: 01-pdf-animado-paginas-pagina-2
+- scrollUntilVisible:
+    element:
+      text: Selecionar página 1
+    direction: DOWN
+    timeout: 8000
+    optional: true
 - tapOn:
     text: Selecionar página 1
     optional: true
@@ -118,6 +130,12 @@ name: "01 Criar meu PDF Animado"
     optional: true
 # Começa da página 1 (8 s de reprodução) e não espera a tela "assentar": com a página animando, o Maestro
 # esperava segundos a cada toque e a reprodução acabava antes do Pausar (runs 52181126341 e 52184847466).
+- scrollUntilVisible:
+    element:
+      text: Selecionar página 1
+    direction: DOWN
+    timeout: 8000
+    optional: true
 - tapOn:
     text: Selecionar página 1
     optional: true

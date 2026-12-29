@@ -60,7 +60,7 @@ function reconhecer(m:Modulo['ExpoSpeechRecognitionModule'],wavUri:string,noApar
   let feito=false;
   const subs=[
    m.addListener('result',ev=>{if(!ev.isFinal)return;const r=ev.results?.[0];if(!r)return;if(r.transcript)textos.push(r.transcript);for(const s of r.segments??[])segments.push({startTimeMillis:s.startTimeMillis,endTimeMillis:s.endTimeMillis,segment:s.segment})}),
-   m.addListener('error',ev=>{if(ev.error==='no-speech'||ev.error==='speech-timeout')return;erro=ev.error==='aborted'?'Geração da legenda cancelada.':mensagemDitado(ev.error)+(ev.message?' ('+ev.message+')':'')}),
+   m.addListener('error',ev=>{if(ev.error==='no-speech'||ev.error==='speech-timeout')return;erro=ev.error==='aborted'?'Geração da legenda cancelada.':mensagemDitado(ev.error)}),
    m.addListener('end',()=>concluir()),
   ];
   function concluir(){if(feito)return;feito=true;for(const s of subs)s.remove();
