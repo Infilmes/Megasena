@@ -35,3 +35,13 @@ name: "Abrir tela ${TELA} pelo Menu lateral"
           optional: true
       - waitForAnimationToEnd:
           timeout: 10000
+# O menu pode continuar aberto se o toque veio antes de ele parar (run 52523161953, 01).
+- runFlow:
+    when:
+      visible: "Menu"
+    commands:
+      - tapOn:
+          text: ${TELA}
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 10000

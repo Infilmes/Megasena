@@ -107,6 +107,8 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
         if 'optional: true' not in ida:ida=ida.rstrip('\n')+'\n    optional: true\n'
         volta=b.replace(d.group(0),'direction: '+('DOWN' if d.group(1)=='UP' else 'UP'));t=re.search(r'timeout: (\d+)',volta)
         if t:volta=volta.replace(t.group(0),'timeout: 40000')
+        # Só a ida centraliza: na volta, centralizar tirava da tela o que já estava achado (run 52523161953).
+        volta=re.sub(r'    centerElement: true\n','',volta)
         return ida+volta
     n=re.sub(r'^- scrollUntilVisible:\n(?:    .*\n)+',dois,n,flags=re.M)
     if n!=s:open(p,'w').write(n)
