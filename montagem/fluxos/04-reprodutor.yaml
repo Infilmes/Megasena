@@ -124,16 +124,26 @@ name: "04 Reprodutor de áudio e vídeo"
       id: legenda-gerar-fala
       enabled: true
     timeout: 120000
-- repeat:
-    while:
-      visible:
-        id: reprodutor-mensagem
-        text: amostra-fala.*
-    times: 4
+- tapOn:
+    id: legenda-gerar-fala
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 04-reprodutor-legenda-toque
+- runFlow:
+    when:
+      visible: amostra-fala\.mp4
     commands:
       - tapOn:
           id: legenda-gerar-fala
-          enabled: true
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 5000
+- runFlow:
+    when:
+      visible: amostra-fala\.mp4
+    commands:
+      - tapOn:
+          id: legenda-gerar-fala
           optional: true
       - waitForAnimationToEnd:
           timeout: 5000
