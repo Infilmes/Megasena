@@ -13,6 +13,21 @@ name: "04 Reprodutor de áudio e vídeo"
     env:
       TELA: Reprodutor de áudio e vídeo
 - takeScreenshot: 04-reprodutor-aberto
+# Primeiro "Repetir: esta": num emulador lento o vídeo acabava e a lista passava para o próximo (runs 52502462400 e 52502462436).
+- repeat:
+    while:
+      notVisible: "Repetir: esta"
+    times: 4
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: reprodutor-repetir
+          direction: DOWN
+          timeout: 8000
+          optional: true
+      - tapOn:
+          id: reprodutor-repetir
+          optional: true
 # Abre o vídeo com fala em português (midiaAmostras/fala-pt.mp4, semeado pelo telas.sh como amostra-fala.mp4).
 - scrollUntilVisible:
     element:

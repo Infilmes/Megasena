@@ -88,13 +88,21 @@ fi
 # Telas PMI rolam por inteiro: cópia dos roteiros que procura nos dois sentidos (run 52447842777).
 fl=$(mktemp -d); cp -r "$fluxos/." "$fl/"; fluxos="$fl"
 python3 - "$fl" <<'PY'
-import sys,glob,re
+import sys,glob,re,os
 for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
     s=open(p).read();n=s
+    lado=os.path.basename(p).startswith('02')
     # Telas PMI rolam por inteiro: cada busca tenta primeiro o sentido do roteiro e depois o contrário.
     def dois(m):
         b=m.group(0).rstrip('\n')+'\n'+('' if 'speed:' in m.group(0) else '    speed: 75\n');d=re.search(r'direction: (UP|DOWN)',b)
         if not d:return b
+        alvo=re.search(r'^      ((?:text|id): .*)$',b,re.M)
+        if lado and alvo and '3d-viewport' not in b:
+            # Criar em 3D: o arrasto do Maestro parte do centro, em cima do Viewport, e gira a cena em vez de rolar. Rola pela margem.
+            def rola(de,ate,n):return '- repeat:\n    while:\n      notVisible:\n        '+alvo.group(1)+'\n    times: '+str(n)+'\n    commands:\n      - swipe:\n          start: "98%, '+de+'%"\n          end: "98%, '+ate+'%"\n          duration: 350\n'
+            desce,sobe=('78','38'),('38','78')
+            x,y=(desce,sobe) if d.group(1)=='DOWN' else (sobe,desce)
+            return rola(*x,8)+rola(*y,14)
         ida=re.sub(r'timeout: \d+','timeout: 25000',b)
         if 'optional: true' not in ida:ida=ida.rstrip('\n')+'\n    optional: true\n'
         volta=b.replace(d.group(0),'direction: '+('DOWN' if d.group(1)=='UP' else 'UP'));t=re.search(r'timeout: (\d+)',volta)
