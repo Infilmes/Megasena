@@ -1,6 +1,7 @@
 // Ponte com o reconhecimento de fala do iOS/Android (expo-speech-recognition 58.2.0, Expo SDK 58).
 // Carregado sob demanda: num app montado sem o módulo nativo (ex.: build antigo) o Estúdio continua abrindo
 // e o microfone só avisa que o ditado não está disponível.
+import {localDaFala} from './idiomaTela';
 import {juntarDitado,mensagemDitado,opcoesDitado} from './dictation';
 type Modulo=typeof import('expo-speech-recognition');
 let carregado:Modulo|null|undefined;
@@ -22,6 +23,6 @@ export async function comecarDitado(textoAtual:string,aoTexto:(t:string)=>void,a
  ];
  function fim(){if(acabou)return;acabou=true;for(const s of subs)s.remove();aoEstado(erro,true)}
  aoEstado(noAparelho?'Ouvindo… (no próprio aparelho). Toque no microfone para parar.':'Ouvindo… Toque no microfone para parar.',false);
- try{m.start(opcoesDitado(noAparelho))}catch(e){fim();aoEstado(e instanceof Error?e.message:mensagemDitado(null),true);return null}
+ try{m.start({...opcoesDitado(noAparelho),lang:localDaFala()})}catch(e){fim();aoEstado(e instanceof Error?e.message:mensagemDitado(null),true);return null}
  return {parar:()=>{try{m.stop()}catch{fim()}}};
 }

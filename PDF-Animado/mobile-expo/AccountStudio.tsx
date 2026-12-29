@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {SafeAreaView,ScrollView,View,Text,TextInput,Pressable,StyleSheet,FlatList,Platform} from 'react-native';
+import EscolhaIdioma from './pmi/idiomaEscolha';
 import {BottomNavigation} from './ApprovedGlass';
 import {estiloFundo,estiloVidro,TopoPMI} from './pmi/kit';
 import type {StudioRoute} from './studioNavigation';
@@ -46,6 +47,7 @@ export default function AccountStudio({onBack,onAccepted,onNavigate}:{onBack:()=
  return <View style={s.root}><SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={s.body}>
  <TopoPMI onVoltar={onBack}/>
  <Text style={s.title}>Conta</Text>
+ <View style={s.panel}><Text style={s.subtitle}>Idioma</Text><EscolhaIdioma/></View>
  <View style={s.panel}><Text style={s.subtitle}>Entrar</Text>
   {sessao?<><Text style={s.white}>Conectado como {nomeParaMostrar(sessao)}{sessao.email&&sessao.nome?' ('+sessao.email+')':''}.</Text><Text style={s.muted}>Seus dados ficam só neste aparelho. A PMI não envia nome nem e-mail a servidores.</Text>{button('Sair da conta',sairDaConta,ocupado)}</>
   :apple?<><AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE} cornerRadius={14} style={{height:48}} onPress={()=>void entrar()}/><Text style={s.muted}>Entrar é opcional. O nome e o e-mail ficam guardados só neste aparelho.</Text></>

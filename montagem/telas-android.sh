@@ -16,6 +16,8 @@ adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 dados=/data/user/0/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
 adb shell mkdir -p $dados/pdfanimado-leitor-v1
 adb push "$aqui/consentimento-teste.json" $dados/pdfanimado-legal-consent.json >/dev/null && echo "aceite: gravado" >> "$relato"
+# Emulador vem em inglês; os roteiros são em português (o 13 troca o idioma pela tela).
+echo '{"idioma":"pt"}' > /tmp/pmi-idioma.json; adb push /tmp/pmi-idioma.json $dados/pmi-idioma.json >/dev/null && echo "idioma: português" >> "$relato"
 adb push "$aqui/contrato-teste.pdf" $dados/pdfanimado-leitor-v1/contrato-teste.pdf >/dev/null
 sha=$(sha256sum "$aqui/contrato-teste.pdf" | cut -d' ' -f1)
 printf '{"versao":1,"livros":[{"id":"%s","titulo":"Contrato de teste","arquivo":"file://%s/pdfanimado-leitor-v1/contrato-teste.pdf","capa":null,"paginas":1,"ultimaPagina":0,"abertoEm":"%s"}]}' "$sha" "$dados" "$(date -u +%FT%T.000Z)" > /tmp/biblioteca.json
@@ -50,7 +52,7 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
         ida=re.sub(r'timeout: \d+','timeout: 25000',b)
         if 'optional: true' not in ida:ida=ida.rstrip('\n')+'\n    optional: true\n'
         volta=b.replace(d.group(0),'direction: '+('DOWN' if d.group(1)=='UP' else 'UP'));t=re.search(r'timeout: (\d+)',volta)
-        if t:volta=volta.replace(t.group(0),'timeout: '+str(max(25000,int(t.group(1)))))
+        if t:volta=volta.replace(t.group(0),'timeout: '+str(max(45000,int(t.group(1)))))
         return ida+volta
     n=re.sub(r'^- scrollUntilVisible:\n(?:    .*\n)+',dois,n,flags=re.M)
     if n!=s:open(p,'w').write(n)

@@ -4,6 +4,7 @@
 // ("depois", "e", vírgula) e simultaneidade ("enquanto", "ao mesmo tempo", gerúndio).
 import {aplicarPassos,separarConflitos,propsDe,type Acao,type Passo,type Direcao} from './animarMovimentos.ts';
 import type {Timeline,Easing} from './timelineModel.ts';
+import {movimentoParaPortugues,pedidoEmIngles} from './movimentoIngles.ts';
 
 export const exemplosIAMotion=[
  'entra pela esquerda, pulsa duas vezes e sai pela direita',
@@ -131,7 +132,8 @@ export function interpretarMovimento(pedido:string,disponivelMs:number,inicioCam
 }
 
 /** Cria os quadros-chave na camada a partir do pedido, começando no cursor (ou onde o pedido mandar). */
-export function iaMotion(t:Timeline,id:string,pedido:string,cursor:number){
+export function iaMotion(t:Timeline,id:string,pedido0:string,cursor:number){
+ const pedido=pedidoEmIngles(pedido0)?movimentoParaPortugues(pedido0):pedido0;
  const l=t.layers.find(x=>x.id===id);if(!l)throw Error('Selecione uma camada.');
  const ini=Math.max(l.start,Math.min(l.end-1,Math.round(cursor)));
  const plano=interpretarMovimento(pedido,l.end-ini,l.start,l.end);

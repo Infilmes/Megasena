@@ -4,6 +4,7 @@
 // 2) o reconhecimento de fala do sistema (expo-speech-recognition 58.2.0) lê esse WAV, sem microfone,
 //    no próprio aparelho quando disponível; senão pela internet, com aviso.
 // A montagem da legenda fica em mediaSubtitleGen.ts (lógica pura).
+import {localDaFala} from './idiomaTela';
 import {Platform} from 'react-native';
 import {requireOptionalNativeModule} from 'expo';
 import {File,Paths} from 'expo-file-system';
@@ -70,7 +71,7 @@ function reconhecer(m:Modulo['ExpoSpeechRecognitionModule'],wavUri:string,noApar
    else resolve({segments,text:textos.join(' ')})}
   try{
    aoIniciar();
-   m.start({lang:'pt-BR',interimResults:false,continuous:true,requiresOnDeviceRecognition:noAparelho,addsPunctuation:true,
+   m.start({lang:localDaFala(),interimResults:false,continuous:true,requiresOnDeviceRecognition:noAparelho,addsPunctuation:true,
     androidRecognitionServicePackage:servico,
     audioSource:{uri:wavUri,audioChannels:1,audioEncoding:2/* ENCODING_PCM_16BIT */,sampleRate:16000}});
   }catch(e){erro=e instanceof Error?e.message:'Não foi possível ler o som deste arquivo.';concluir()}

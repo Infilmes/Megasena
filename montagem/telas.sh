@@ -70,6 +70,7 @@ grav=$!; sleep 3
 # Aceite dos termos gravado direto nos Documentos do app (o toque na aba Conta falhou em 3 rodadas, conforme o aparelho).
 cont="$(xcrun simctl get_app_container "$udid" "$bundle" data 2>/dev/null || true)"
 if [ -n "$cont" ] && [ -s "$aqui/consentimento-teste.json" ]; then mkdir -p "$cont/Documents" && cp "$aqui/consentimento-teste.json" "$cont/Documents/pdfanimado-legal-consent.json" && echo "aceite: gravado nos Documentos do app" >> "$relato"; fi
+[ -n "$cont" ] && mkdir -p "$cont/Documents" && echo '{"idioma":"pt"}' > "$cont/Documents/pmi-idioma.json"
 # Leitor: PDF fictício na biblioteca do app (o seletor de arquivos do iOS não é automatizável) para o teste de assinatura.
 if [ -n "$cont" ] && [ -s "$aqui/contrato-teste.pdf" ]; then
   mkdir -p "$cont/Documents/pdfanimado-leitor-v1" && cp "$aqui/contrato-teste.pdf" "$cont/Documents/pdfanimado-leitor-v1/contrato-teste.pdf"

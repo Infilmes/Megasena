@@ -1,5 +1,6 @@
 // Estação Digital · Gravar: câmera real do aparelho (frente/trás), com som, resolução e gravação salva em Meus vídeos.
 import React,{useEffect,useRef,useState} from 'react';
+import {idiomaAtual} from './idiomaTela';
 import {Alert,Linking,Platform,StyleSheet,View} from 'react-native';
 import {CameraView,useCameraPermissions,useMicrophonePermissions} from 'expo-camera';
 import {useVideoPlayer,VideoView} from 'expo-video';
@@ -46,7 +47,7 @@ export default function EstacaoGravar({onMensagem,onVideo,style}:{onMensagem:(t:
   <Grade cols={3}><Botao testID="estacao-gravar-botao" rotulo={fase==='gravando'?'Parar gravação':'Gravar aula / vídeo'} icone={fase==='gravando'?'parar':'video'} teal desligado={fase==='terminando'} onPress={()=>void gravar()}/>
    <Botao rotulo="Transmitir ao vivo" icone="transmitir" onPress={()=>onMensagem('A transmissão ao vivo ainda não está pronta nesta versão. Você pode gravar o vídeo e compartilhar em Exportar.')}/>
    <Botao rotulo="Alternar câmera" icone="girar" desligado={ocupada} onPress={()=>virar(lado==='front'?'back':'front')}/></Grade>
-  <Seletor rotulo="Fonte" valor={lado} opcoes={[{id:'front',rotulo:'Câmera frontal'},{id:'back',rotulo:'Câmera traseira'}]} onMudar={virar} desligado={ocupada}/>
+  <Seletor rotulo={idiomaAtual()==='en'?'Source':'Fonte'} valor={lado} opcoes={[{id:'front',rotulo:'Câmera frontal'},{id:'back',rotulo:'Câmera traseira'}]} onMudar={virar} desligado={ocupada}/>
   <View style={{flexDirection:'row',alignItems:'center',gap:m.d(10)}}><T tam={por(m,12.5,12.5,17)} peso="700" style={{minWidth:m.d(por(m,72,72,88))}}>Microfone</T><Onda style={{flex:1}}/><T tam={por(m,11.5,11.5,14)} c={cor.apoio}>{!comSom?'Desligado':permMic?.granted?'Liberado':'Pede ao ligar'}</T></View>
   <Seletor rotulo="Captura" valor={captura} opcoes={[{id:'video-audio',rotulo:'Vídeo + áudio'},{id:'video',rotulo:'Só vídeo, sem som'}]} onMudar={setCaptura} desligado={ocupada}/>
   <Seletor rotulo="Resolução" valor={qual} opcoes={[{id:'auto',rotulo:'Automática'},{id:'normal',rotulo:'720p · até '+relogioVideo(duracaoMaximaSeg(qualidade('normal'))*1000)},{id:'economica',rotulo:'480p, aula longa · até '+relogioVideo(duracaoMaximaSeg(qualidade('economica'))*1000)}]} onMudar={setQual} desligado={ocupada}/>

@@ -1,3 +1,4 @@
+import {t as traduzir} from './idiomaTela';
 import React,{useEffect,useRef,useState,useMemo} from 'react';
 import {Modal,ScrollView,View,TextInput,Pressable,Image,PanResponder,StatusBar,useWindowDimensions,type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -207,7 +208,7 @@ export default function AnimationStudio({onBack,onUse,focoVideoIA=false,onFocoUs
   {painel==='ia'&&<><Nota>Descreva o movimento em português. O aparelho cria os quadros-chave a partir do cursor, sem internet{layer?', na camada "'+layer.name+'"':''}.</Nota>
    <TextInput style={[campo,{minHeight:m.d(72),textAlignVertical:'top'}]} multiline value={pedidoIA} onChangeText={setPedidoIA} placeholder={'Ex.: '+exemplosIAMotion[0]} placeholderTextColor="#6d7f8a" accessibilityLabel="Pedido de movimento para a IA Motion" testID="ia-motion-pedido"/>
    <Linha><Bt testID="ia-motion-criar" teal icone="brilho" rotulo="Criar movimento" desligado={!loaded||!!layer?.locked} onPress={criarComIA} style={{paddingHorizontal:m.d(18)}}/><Bt rotulo="Limpar" desligado={!pedidoIA} onPress={()=>{setPedidoIA('');setResumoIA([])}} style={{paddingHorizontal:m.d(18)}}/></Linha>
-   <Linha>{exemplosIAMotion.map(x=><Bt pequeno key={x} rotulo={x} onPress={()=>setPedidoIA(x)}/>)}</Linha>{resumoIA.map((x,i)=><Nota key={i}>{x}</Nota>)}</>}
+   <Linha>{exemplosIAMotion.map(x=><Bt pequeno key={x} rotulo={x} onPress={()=>setPedidoIA(traduzir(x))}/>)}</Linha>{resumoIA.map((x,i)=><Nota key={i}>{x}</Nota>)}</>}
   {painel==='midia'&&<><Linha><Bt icone="imagem" rotulo="Importar imagem" onPress={()=>void pick()} style={{flexGrow:1}}/><Bt icone="video" rotulo="Importar vídeo MP4" a11y="Importar vídeo MP4 local" desligado={cheioMidia} onPress={()=>void addTrack(true)} style={{flexGrow:1}}/><Bt icone="nota" rotulo="Importar áudio (WAV, MP3, AAC, M4A)" desligado={cheioMidia} onPress={()=>void addTrack()} style={{flexGrow:1}}/></Linha>
    {semSom&&<Nota>Nenhuma faixa ainda. Vídeo e áudio entram no cursor da linha do tempo.</Nota>}
    {(t.media??[]).map(c=>{const dur=c.sourceOutMs-c.sourceInMs;return <View key={c.id} style={{backgroundColor:selected===c.id?'#c9f3f3':'rgba(255,255,255,0.5)',borderWidth:1.2,borderColor:'#fff',borderRadius:m.d(14),padding:m.d(12),gap:m.d(6)}}>

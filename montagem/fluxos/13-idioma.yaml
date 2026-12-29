@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "13 Idioma: português, inglês, reabrir e voltar"
+---
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: Conta
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: Conta
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: Idioma
+- takeScreenshot: 13a-conta-pt
+- tapOn:
+    id: idioma-en
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 13b-trocou
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertVisible: "STUDIO TOOLS|Studio tools"
+- takeScreenshot: 13c-estudio-en-reaberto
+- scrollUntilVisible:
+    element:
+      text: Sign documents
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: Sign documents
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: "Digital Station"
+- takeScreenshot: 13d-estacao-en
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: Account
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: Account
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: Language
+- takeScreenshot: 13e-conta-en
+- tapOn:
+    id: idioma-pt
+- waitForAnimationToEnd:
+    timeout: 8000
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- assertVisible: "FERRAMENTAS DO ESTÚDIO|Ferramentas do Estúdio"
+- takeScreenshot: 13f-estudio-pt

@@ -13,10 +13,10 @@ export const LIMITE_MIDIA_PAGINA = 64 * 1024 * 1024;
 export function intervaloPaginas(texto: string, total: number): number[] {
   if (!Number.isSafeInteger(total) || total < 1) throw Error('O PDF não tem páginas.');
   const t = texto.trim().toLowerCase();
-  if (!t || t === 'todas' || t === 'tudo') return Array.from({ length: total }, (_, i) => i);
+  if (!t || t === 'todas' || t === 'tudo' || t === 'all') return Array.from({ length: total }, (_, i) => i);
   const saida: number[] = [], vistos = new Set<number>();
   for (const parte of t.split(/[,;]+/).map(p => p.trim()).filter(Boolean)) {
-    const m = parte.match(/^(\d+)\s*(?:-|a|até)\s*(\d+)$/) ?? parte.match(/^(\d+)$/);
+    const m = parte.match(/^(\d+)\s*(?:-|a|até|to)\s*(\d+)$/) ?? parte.match(/^(\d+)$/);
     if (!m) throw Error(`Não entendi "${parte}". Use, por exemplo: 1-3, 5`);
     const a = Number(m[1]), b = Number(m[2] ?? m[1]);
     if (a < 1 || b < 1 || a > total || b > total) throw Error(`Página fora do PDF (1 a ${total}).`);
