@@ -1,3 +1,4 @@
+import {sombrear} from './pmi/sombra';
 import React,{useEffect,useRef,useState} from 'react';
 import {Image,Pressable,StatusBar,View,type ImageSourcePropType,type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -44,7 +45,7 @@ function Pagina(p:Props){
       {p.estiloExtra&&i===5?<Image source={e.img} resizeMode="cover" style={{width:'100%',aspectRatio:1.3,borderRadius:m.d(10)}}/>:<ArteEstilo nome={e.nome}/>}
       <T tam={por(m,12,11.5,13)} peso={sel?'700':'500'} numberOfLines={2} style={{textAlign:'center',marginVertical:m.d(4)}}>{e.nome}</T></Pressable>})}</Grade></Secao>;
   const proporcao=<Secao icone="cantos" titulo="Proporção"><View accessibilityRole="radiogroup" style={{flexDirection:'row',gap:m.d(6)}}>{PROPORCOES.map(r=>{const sel=r===p.proporcao,[x,y]=r.split(':').map(Number),k=m.d(17)/Math.max(x,y);return <Pressable key={r} testID={'ilustrar-proporcao-'+r} accessibilityRole="radio" accessibilityLabel={'Proporção '+r} accessibilityState={{checked:sel}} onPress={()=>p.onProporcao(r)}
-      style={({pressed})=>[{flex:1,minWidth:0,minHeight:Math.max(46,m.d(54)),borderRadius:m.d(14),alignItems:'center',justifyContent:'center',gap:m.d(5),borderWidth:1.2,borderColor:sel?'#7ff0ec':cor.borda,backgroundColor:sel?cor.teal:'#eef9fd',backgroundImage:sel?fundos.teal:fundos.vidro,boxShadow:'0 4px 12px rgba(44,112,132,0.14)'} as ViewStyle,pressed&&{opacity:.75}]}>
+      style={({pressed})=>[{flex:1,minWidth:0,minHeight:Math.max(46,m.d(54)),borderRadius:m.d(14),alignItems:'center',justifyContent:'center',gap:m.d(5),borderWidth:1.2,borderColor:sel?'#7ff0ec':cor.borda,backgroundColor:sel?cor.teal:'#eef9fd',backgroundImage:sel?fundos.teal:fundos.vidro,...sombrear('0 4px 12px rgba(44,112,132,0.14)')} as ViewStyle,pressed&&{opacity:.75}]}>
       <View style={{height:m.d(17),justifyContent:'center'}}><View style={{width:x*k,height:y*k,borderWidth:1.6,borderColor:sel?'#fff':cor.tinta,borderRadius:m.d(3)}}/></View><T tam={por(m,11.5,11.5,13)} peso="700" c={sel?'#fff':cor.tinta}>{r}</T></Pressable>})}</View></Secao>;
   const referencia=<Secao icone="imagem" titulo="Imagem de referência" style={{flexGrow:1}}>
     {p.referencia?<View style={{flexDirection:'row',alignItems:'center',gap:m.d(12)}}><Image accessibilityLabel="Referência escolhida" source={{uri:p.referencia}} resizeMode="cover" style={{width:m.d(84),height:m.d(84),borderRadius:m.d(12)}}/><View style={{flex:1,gap:m.d(7)}}><Botao testID="ilustrar-referencia" icone="imagem" rotulo="Trocar imagem de referência" onPress={()=>a('referencia')}/><Botao testID="ilustrar-referencia-remover" icone="fechar" rotulo="Remover imagem de referência" onPress={()=>a('removerReferencia')}/></View></View>

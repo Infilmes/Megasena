@@ -1,3 +1,4 @@
+import {sombrear} from './pmi/sombra';
 import React,{useEffect,useState,useRef} from 'react';
 import {ScrollView,StatusBar,Text,TextInput,Pressable,View,StyleSheet,Keyboard,Image,Platform,AppState,Modal,useWindowDimensions,type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -142,7 +143,7 @@ export default function EbookStudio({onBack,onOpenPDF,onCreateAnimated,onIlustra
  const prefixo=(i:number,l:Style['list'])=>l==='bullet'?'• ':l==='number'?(i+1)+'. ':'';
  const trechos=(x:typeof p)=>pedacos(x).map(t=><Text key={t.inicio} style={{color:t.estilo.color,fontWeight:t.estilo.bold?'bold':'normal',fontStyle:t.estilo.italic?'italic':'normal',textDecorationLine:deco(t.estilo)}}>{t.texto}</Text>);
  const tamTexto=Math.max(MIN_LETRA,p.style.size);
- const papel={backgroundColor:'#fffdfc',borderRadius:m.d(por(m,16,14,16)),paddingHorizontal:m.d(por(m,16,20,34)),paddingVertical:m.d(por(m,16,20,34)),boxShadow:'0 6px 16px rgba(44,112,132,0.14)'} as ViewStyle;
+ const papel={backgroundColor:'#fffdfc',borderRadius:m.d(por(m,16,14,16)),paddingHorizontal:m.d(por(m,16,20,34)),paddingVertical:m.d(por(m,16,20,34)),...sombrear('0 6px 16px rgba(44,112,132,0.14)')} as ViewStyle;
  const previa=<View style={[papel,{paddingHorizontal:Math.max(m.d(d.margin*.5),10)}]}><Text style={{color:corDoTitulo(d),fontFamily:familia(letraDoTitulo(d)),fontWeight:'bold',fontSize:23}}>{c.title}</Text><Text style={{paddingTop:12,color:p.style.color,fontFamily:familia(p.style.font),fontSize:tamTexto,fontWeight:p.style.bold?'bold':'normal',fontStyle:p.style.italic?'italic':'normal',textDecorationLine:deco(p.style),textAlign:p.style.align,lineHeight:tamTexto*d.line,marginBottom:d.gap}}>{trechos(p)}</Text></View>;
  const nivel=(key:'bold'|'italic'|'underline'|'strike',rot:string,letra:string,estiloLetra:object)=><BotaoTraco rot={rot} ativo={marcado(key)} onPress={()=>marcar(key)} letra={letra} estiloLetra={estiloLetra}/>;
  const tituloLivro=<Campo nome="Título do livro" valor={d.title} onMudar={v=>patch({title:v})}/>;

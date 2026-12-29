@@ -1,4 +1,5 @@
 // Estúdio (tela inicial da PMI). Componentes reais em três composições: celular, tablet e computador/TV.
+import {sombrear} from './pmi/sombra';
 import React,{useEffect,useRef,useState} from 'react';
 import {Modal,SafeAreaView,ScrollView,View,Text,Pressable,StyleSheet,Image,StatusBar,type ImageSourcePropType,type ViewStyle} from 'react-native';
 import {studioEntries,type StudioRoute} from './studioNavigation';
@@ -32,7 +33,7 @@ export const CARTOES:readonly Cartao[]=[
 ];
 function CartaoFerramenta({c,destaque,onPress}:{c:Cartao;destaque:boolean;onPress:()=>void}){
  const m=usePmi(),lado=m.d(por(m,41,62,122)),raio=m.d(por(m,16,17,26)),seta=m.d(por(m,23,23,23));
- return <Pressable accessibilityRole="button" accessibilityLabel={c.titulo} accessibilityHint={c.texto} onPress={onPress} style={({pressed})=>[{minHeight:m.d(por(m,100,115,191)),borderRadius:raio,borderWidth:1.2,borderColor:destaque?'#8af7f2':cor.borda,backgroundColor:destaque?cor.teal:'#eef9fd',backgroundImage:destaque?fundos.destaque:fundos.vidro,boxShadow:destaque?'0 6px 18px rgba(0,140,150,0.3), inset 0 0 7px rgba(140,250,246,0.6)':'0 6px 16px rgba(44,112,132,0.16), inset 0 1px 6px rgba(255,255,255,0.95)',flexDirection:'row',alignItems:'center',gap:m.d(por(m,8,9,12)),paddingLeft:m.d(por(m,10,13,16)),paddingRight:m.d(por(m,8,12,14)),paddingVertical:m.d(por(m,12,12,16)),flexGrow:1} as ViewStyle,pressed&&{opacity:.75}]}>
+ return <Pressable accessibilityRole="button" accessibilityLabel={c.titulo} accessibilityHint={c.texto} onPress={onPress} style={({pressed})=>[{minHeight:m.d(por(m,100,115,191)),borderRadius:raio,borderWidth:1.2,borderColor:destaque?'#8af7f2':cor.borda,backgroundColor:destaque?cor.teal:'#eef9fd',backgroundImage:destaque?fundos.destaque:fundos.vidro,...sombrear(destaque?'0 6px 18px rgba(0,140,150,0.3), inset 0 0 7px rgba(140,250,246,0.6)':'0 6px 16px rgba(44,112,132,0.16), inset 0 1px 6px rgba(255,255,255,0.95)'),flexDirection:'row',alignItems:'center',gap:m.d(por(m,8,9,12)),paddingLeft:m.d(por(m,10,13,16)),paddingRight:m.d(por(m,8,12,14)),paddingVertical:m.d(por(m,12,12,16)),flexGrow:1} as ViewStyle,pressed&&{opacity:.75}]}>
   {c.arte?<Image source={c.arte} resizeMode="contain" style={{width:lado,height:lado}}/>:<SeloTeal icone={c.icone!} t={lado*.96}/>}
   <View style={{flex:1,minWidth:0,paddingBottom:m.d(por(m,8,0,0))}}><T tam={por(m,12.4,12.8,19)} peso="700" c={destaque?'#fff':cor.tinta} style={{letterSpacing:-.4}}>{c.titulo}</T><T tam={por(m,11.2,12,18)} c={destaque?'#e6fdfc':cor.apoio} style={{marginTop:m.d(3)}}>{c.texto}</T></View>
   <View style={{position:'absolute',right:m.d(8),bottom:m.d(8),width:seta,height:seta,borderRadius:seta/2,backgroundColor:destaque?'rgba(255,255,255,0.45)':'rgba(255,255,255,0.9)',alignItems:'center',justifyContent:'center'}}><Icone nome="avancar" t={seta*.6} cor={destaque?'#fff':cor.tinta}/></View>

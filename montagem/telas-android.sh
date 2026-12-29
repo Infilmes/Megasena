@@ -6,7 +6,7 @@ pkg=com.aistudio.pdfanimado.k7m2vx
 echo "início: $(date -u)" > "$relato"
 adb wait-for-device; adb shell getprop ro.build.version.release >> "$relato"
 adb install -r "$SAIDA/pdf-animado-android-x86_64.apk" >> "$relato" 2>&1 || { echo "instalação falhou" >> "$relato"; exit 1; }
-adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; adb shell am force-stop $pkg
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; adb exec-out screencap -p > "$out/primeira-abertura.png" 2>/dev/null; adb shell am force-stop $pkg
 # Foto do ícone na lista de apps (icone-na-tela.png)
 adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell input swipe 540 1800 540 400 300; sleep 3; adb exec-out screencap -p > "$out/icone-na-tela.png" 2>/dev/null; adb shell input keyevent KEYCODE_HOME
 # Documentos do app (Paths.document no Android = files/). Emulador google_apis aceita adb root.
@@ -47,10 +47,12 @@ PY
 adb logcat -c 2>/dev/null; adb logcat -v time ReactNativeJS:V PDFAnimadoOrt:V onnxruntime:V AndroidRuntime:E DEBUG:V libc:F '*:S' > "$out/logcat-app.txt" 2>&1 & logpid=$!
 echo "--- fluxos" >> "$relato"
 for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
+  # Emulador caído (run 52403977656): anota e para, em vez de esperar horas.
+  [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] || { echo "$n: EMULADOR CAIU antes deste roteiro" >> "$relato"; break; }
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
-  maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
-  adb shell pkill -INT screenrecord 2>/dev/null; wait $rec 2>/dev/null; sleep 2; adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; adb shell rm -f /sdcard/$n.mp4
+  timeout -k 20 900 maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+  timeout 20 adb shell pkill -INT screenrecord 2>/dev/null; timeout 5 tail --pid=$rec -f /dev/null; kill $rec 2>/dev/null; sleep 2; timeout 120 adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; timeout 20 adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
-kill $logpid 2>/dev/null; adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
+kill $logpid 2>/dev/null; timeout 60 adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
 echo "fim: $(date -u)" >> "$relato"; cat "$relato"
