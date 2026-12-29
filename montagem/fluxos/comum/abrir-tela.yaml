@@ -20,3 +20,18 @@ name: "Abrir tela ${TELA} pelo Menu lateral"
     optional: true
 - waitForAnimationToEnd:
     timeout: 10000
+# Simulador lento: se ainda estiver no Estúdio, repete o caminho uma vez (run 52467399744, 04).
+- runFlow:
+    when:
+      visible: "FERRAMENTAS DO ESTÚDIO|Ferramentas do Estúdio|Sem limites."
+    commands:
+      - tapOn:
+          text: Menu lateral
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 5000
+      - tapOn:
+          text: ${TELA}
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 10000

@@ -15,7 +15,7 @@ import type {TimedAudio} from './timedAudio';
 import {Botao} from './pmi/kit';
 
 function Tela({aberto,fechar,cabecalho,explicacao,children}:{aberto:boolean;fechar:()=>void;cabecalho:string;explicacao:string;children:React.ReactNode}){
- return <Modal visible={aberto} animationType="slide" onRequestClose={fechar}><SafeAreaView style={a.tela}><ScrollView contentContainerStyle={a.corpo} keyboardShouldPersistTaps="handled">
+ return <Modal visible={aberto} animationType="slide" onRequestClose={fechar}><SafeAreaView style={a.tela}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={a.corpo} keyboardShouldPersistTaps="handled">
   <View style={a.topo}><Pressable testID="video-fechar" accessibilityRole="button" accessibilityLabel="Fechar" onPress={fechar} style={a.botao}><Text style={a.texto}>Fechar</Text></Pressable><Text accessibilityRole="header" style={a.titulo}>{cabecalho}</Text></View>
   <Text style={a.texto}>{explicacao}</Text>{children}
  </ScrollView></SafeAreaView></Modal>;

@@ -4,7 +4,7 @@ import {File,Paths} from 'expo-file-system';
 import {criarTradutor,idiomaDoAparelho,lerEscolha,type Dicionario,type Idioma} from './idioma';
 const arquivo=()=>new File(Paths.document,'pmi-idioma.json');
 let atual:Idioma='pt',tradutor:((t:string)=>string)|null=null;const ouvintes=new Set<()=>void>();
-const ligar=(i:Idioma)=>{atual=i;if(i==='en'&&!tradutor){const d=require('./idiomas/en.json') as Dicionario;tradutor=criarTradutor({...d,exatos:{...d.exatos,IA:'AI','IA Motion':'AI Motion'},modelos:[...d.modelos,['quadro {0}','frame {0}']]})}};
+const ligar=(i:Idioma)=>{atual=i;if(i==='en'&&!tradutor){const d=require('./idiomas/en.json') as Dicionario;tradutor=criarTradutor({...d,exatos:{...d.exatos,'Concluir digitação':'Done typing',IA:'AI','IA Motion':'AI Motion'},modelos:[...d.modelos,['quadro {0}','frame {0}']]})}};
 export const idiomaAtual=()=>atual;
 export const t=(texto:string)=>atual==='en'&&tradutor?tradutor(texto):texto;
 export const localDaFala=()=>atual==='en'?'en-US':'pt-BR';

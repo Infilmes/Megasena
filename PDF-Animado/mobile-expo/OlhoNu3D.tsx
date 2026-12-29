@@ -47,7 +47,7 @@ export default function OlhoNu3D({onBack,onPDF}:{onBack:()=>void;onPDF?:(t:Timel
   setFoto(uri);setMapa(p.mapaPngUri);setCam(c);setStatus(`Pronto (profundidade em ${(p.ms/1000).toFixed(1)} s). Mexa o celular ou arraste a foto.`)
  }catch(e){setStatus(e instanceof Error?e.message:String(e))}finally{setBusy(false);setProgresso(0)}}
  const botao=(rotulo:string,fn:()=>void,ativo=false,desligado=false)=><Pressable accessibilityRole="button" accessibilityState={{selected:ativo,disabled:desligado}} disabled={desligado} onPress={fn} style={[s.botao,ativo&&s.ativo,desligado&&{opacity:.4}]}><Text style={[s.texto,ativo&&{color:'#fff'}]}>{rotulo}</Text></Pressable>;
- return <ScrollView style={s.raiz} contentContainerStyle={s.corpo}>
+ return <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" style={s.raiz} contentContainerStyle={s.corpo}>
   <View style={s.linha}>{botao('Voltar',onBack,false,busy)}<Text accessibilityRole="header" style={s.titulo}>3D a olho nu</Text></View>
   {cam?<View {...pan.panHandlers} accessibilityLabel="Foto em 3D. Arraste para mover." style={{width:caixa.w,height:caixa.h,overflow:'hidden',borderRadius:14,alignSelf:'center',backgroundColor:'#000'}}>
    {cam.camadas.map((c,i)=><Animated.Image key={c.uri} source={{uri:c.uri}} resizeMode="stretch" style={[StyleSheet.absoluteFill,{transform:[{translateX:valores[i].x},{translateY:valores[i].y},{scale:valores[i].s}]}]}/>)}

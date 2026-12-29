@@ -6,12 +6,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: montar-ios-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  simulador:
-    if: ${{ !contains(github.event.head_commit.message, '[so-aparelho]') }}
+  compilar:
+    if: ${{ !contains(github.event.head_commit.message, '[so-aparelho]') && !contains(github.event.head_commit.message, '[reusar]') }}
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 240
     env:
@@ -30,6 +31,44 @@ jobs:
           ws="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"; scheme="$(basename "$ws" .xcworkspace)"
           xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { if grep -q "Scanning for @ExpoModule classes didn't complete" "$SAIDA/build-simulador.log"; then echo "scanner do Expo falhou (rodada 51212937192); diagnóstico e nova compilação"; s="$(node -p 'require.resolve("expo-modules-macros/package.json")' | xargs dirname)/apple/ExpoModulesMacros"; file "$s"; "$s" --help 2>&1 | head -5; mv "$SAIDA/build-simulador.log" "$SAIDA/build-simulador-1.log"; xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1; else false; fi; } || { grep -E "error:|\*\* BUILD" "$SAIDA/build-simulador.log" | head -80; exit 1; }
           tail -3 "$SAIDA/build-simulador.log"
+      - name: Guardar o app compilado
+        run: |
+          app="$(find "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          ditto -c -k --keepParent "$app" "$SAIDA/app.zip"
+      - uses: actions/upload-artifact@v4
+        with: { name: app-simulador, path: _saida/app.zip, retention-days: 14 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: logs-compilar, path: _saida/*.log, retention-days: 14 }
+  simulador:
+    needs: compilar
+    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[so-aparelho]') && needs.compilar.result != 'failure' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        grupo:
+          - { nome: a, filtro: '^(00|01)' }
+          - { nome: b, filtro: '^(00|02|03|13)' }
+          - { nome: c, filtro: '^(00|04|05)' }
+          - { nome: d, filtro: '^(00|06|07|09|10|11|12)' }
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
+    timeout-minutes: 210
+    env:
+      SAIDA: ${{ github.workspace }}/_saida
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24', package-manager-cache: false }
+      - run: mkdir -p "$SAIDA"
+      - name: Pegar o app compilado (desta rodada ou da rodada em montagem/ios-reusar)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          set -e
+          run=$GITHUB_RUN_ID; case "${{ needs.compilar.result }}" in skipped) run=$(cat montagem/ios-reusar);; esac
+          mkdir -p "$RUNNER_TEMP/a" "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator"
+          gh run download "$run" -n app-simulador -D "$RUNNER_TEMP/a"
+          ditto -x -k "$RUNNER_TEMP/a/app.zip" "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator"
+          printf '%s\n' '${{ matrix.grupo.filtro }}' > montagem/fluxos-filtro
       - name: Ferramenta de toque (Maestro)
         continue-on-error: true
         run: |
@@ -38,6 +77,7 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           "$HOME/.maestro/bin/maestro" --version
       - name: Abrir no simulador e fotografar as telas
+        timeout-minutes: 165
         run: |
           set -uo pipefail
           app="$(find "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
@@ -53,13 +93,12 @@ jobs:
             xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "PDFAnimado" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-$family.txt" 2>&1 || true
             xcrun simctl shutdown "$udid" || true
           done
-          (cd "$(dirname "$app")" && ditto -c -k --keepParent "$(basename "$app")" "$SAIDA/pdf-animado-simulador.app.zip")
           echo 'Simulador apenas: não é aparelho físico nem aprovação funcional.' > "$SAIDA/ESCOPO.txt"
       - name: Gravar saída no ramo
         if: always()
         run: |
           (cd "$SAIDA" && find . -type f ! -name SHA256SUMS.txt -exec shasum -a 256 {} + > SHA256SUMS.txt) || true
-          montagem/publicar.sh simulador
+          montagem/publicar.sh simulador-${{ matrix.grupo.nome }}
   aparelho:
     if: ${{ !contains(github.event.head_commit.message, '[so-simulador]') }}
     runs-on: macos-15-intel

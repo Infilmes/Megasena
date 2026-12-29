@@ -72,7 +72,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
 
  const botao=(rotulo:string,fn:()=>void,desligado=false,destaque=false)=><Pressable key={rotulo} accessibilityRole="button" accessibilityLabel={rotulo} disabled={desligado} onPress={fn} style={({pressed})=>[s.botao,destaque&&s.destaque,desligado&&{opacity:.4},pressed&&{opacity:.7}]}><Text style={[s.txt,destaque&&{color:'#fff',fontWeight:'800'}]}>{rotulo}</Text></Pressable>;
  const ocupado=gerando||instalando;
- return <View style={s.raiz}><SafeAreaView style={{flex:1}}><ScrollView contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+ return <View style={s.raiz}><SafeAreaView style={{flex:1}}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled">
   <Medir><View style={{flexDirection:'row',alignItems:'center'}}><View style={{width:48}}><Redondo icone="voltar" rotulo="Voltar" onPress={()=>{trabalho.current?.parar();pararAmostra();pararAudio();onBack()}}/></View><View style={{flex:1}}><Brand/></View><View style={{width:48}}/></View>
   <TituloTela icone="microfone" titulo="Narrar" sub="Dê voz às suas histórias. 42 vozes em português, no próprio aparelho."/></Medir>
   <View style={s.cartao}><Text accessibilityLiveRegion="polite" style={s.txt}>{estado}</Text>{(gerando||instalando)&&<View style={s.barra} accessibilityLabel={'Progresso '+Math.round(progresso*100)+'%'}><View style={[s.barraCheia,{width:Math.max(2,Math.round(progresso*100))+'%'}]}/></View>}

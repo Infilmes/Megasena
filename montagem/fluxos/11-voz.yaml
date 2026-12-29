@@ -30,6 +30,10 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
 - tapOn:
     id: vozes-texto
 - inputText: "Olá. Este é um teste da voz no Android."
+# iPhone: o teclado cobria o botão (run 52467399744); o app agora tem "Concluir" acima dele.
+- tapOn:
+    id: teclado-concluir
+    optional: true
 - scrollUntilVisible:
     element:
       text: "Ler em voz alta com.*"
@@ -110,6 +114,9 @@ name: "11 Voz do aparelho: instalar, ler em Vozes, Ler em voz alta no Leitor e N
     timeout: 4000
 - tapOn: "Texto para narrar"
 - inputText: "Narração de teste no Android."
+- tapOn:
+    id: teclado-concluir
+    optional: true
 # Sem Voltar aqui: com teclado físico não há teclado na tela e o Voltar fecha o app (run 52449305336).
 - waitForAnimationToEnd:
     timeout: 2000

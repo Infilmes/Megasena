@@ -81,7 +81,7 @@ export default function TelaoCriar({onBack,onAnimar,onPDF,onIlustrar}:{onBack:()
  function levar(destino:(t:Timeline)=>void){if(!pronto)return;try{destino(linhaDoTempoCriado(pronto.cena,pronto.folhaUri,som?somDaCena():null))}catch(e){erro(e)}}
 
  const botao=(rotulo:string,fn:()=>void,ativo=false,desligado=false,dica?:string,testID?:string)=><Pressable testID={testID} accessibilityRole="button" accessibilityLabel={dica??rotulo} accessibilityState={{selected:ativo,disabled:desligado}} disabled={desligado} onPress={fn} style={[s.botao,ativo&&s.ativo,desligado&&{opacity:.4}]}><Text style={[s.txtBotao,ativo&&{color:'#fff'}]}>{rotulo}</Text></Pressable>;
- return <ScrollView style={s.raiz} contentContainerStyle={s.corpo} scrollEnabled={!busy} keyboardShouldPersistTaps="handled">
+ return <ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" style={s.raiz} contentContainerStyle={s.corpo} scrollEnabled={!busy} keyboardShouldPersistTaps="handled">
   <View style={s.topo}>{botao('Voltar',onBack,false,busy)}<View style={{flex:1}}><Brand compact/></View></View>
   <Text testID="telao-criar-abrir" accessibilityRole="header" style={s.titulo}>Criar meu Telão 3D</Text>
   <Text style={s.texto}>Diga o que você quer ver saindo da tela, do seu jeito: um bicho, uma comida, um carro, um avião, qualquer coisa, quantos e como se mexem. O app monta a cena em 3D.</Text>

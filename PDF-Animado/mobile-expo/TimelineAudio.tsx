@@ -33,7 +33,7 @@ export function GravarNarracaoAnimar({tempoMs,desligado,aoCriar}:{tempoMs:number
  }
  return <><Bt icone="microfone" rotulo="Gravar minha voz (narração)" a11y="Gravar minha voz para a linha do tempo" desligado={desligado} onPress={()=>setAberto(true)}/>
   <GravarVideoAnimar tempoMs={tempoMs} desligado={desligado} aoCriar={aoCriar}/>
-  <Modal visible={aberto} animationType="slide" onRequestClose={()=>setAberto(false)}><SafeAreaView style={a.tela}><ScrollView contentContainerStyle={a.corpo} keyboardShouldPersistTaps="handled">
+  <Modal visible={aberto} animationType="slide" onRequestClose={()=>setAberto(false)}><SafeAreaView style={a.tela}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={a.corpo} keyboardShouldPersistTaps="handled">
    <View style={a.topo}><Pressable accessibilityRole="button" accessibilityLabel="Fechar" onPress={()=>setAberto(false)} style={a.botao}><Text style={a.texto}>Fechar</Text></Pressable><Text accessibilityRole="header" style={a.titulo}>Narração do Animar</Text></View>
    <Text style={a.texto}>A gravação entra como faixa de narração a partir de {relogio(tempoMs)} na linha do tempo.</Text>
    <GravadorVoz titulo="Gravar minha voz" tituloSugerido="Animar" rotuloUsar={'Pôr na linha do tempo em '+relogio(tempoMs)} aoUsar={usar} usarAoSalvar/>
