@@ -1,0 +1,24 @@
+
+Maestro Android driver did not start up in time on emulator [ emulator-5554 ] (driver port 40389)
+
+The stack trace was:
+maestro.MaestroDriverStartupException$AndroidDriverTimeoutException: Maestro Android driver did not start up in time on emulator [ emulator-5554 ] (driver port 40389)
+	at maestro.drivers.AndroidDriver.awaitLaunch(AndroidDriver.kt:168)
+	at maestro.drivers.AndroidDriver.open(AndroidDriver.kt:118)
+	at maestro.Maestro$Companion.android(Maestro.kt:813)
+	at maestro.cli.session.MaestroSessionManager.createAndroid(MaestroSessionManager.kt:346)
+	at maestro.cli.session.MaestroSessionManager.createMaestro(MaestroSessionManager.kt:209)
+	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:105)
+	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
+	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
+	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
+	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
