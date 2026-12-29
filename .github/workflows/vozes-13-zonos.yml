@@ -1,0 +1,52 @@
+name: vozes-13-zonos
+on:
+  push:
+    branches: [vozes-ci]
+    paths: ['vozes/pedido-zonos.txt']
+permissions: { contents: write }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: 'vozes/aprovadas', fetch-depth: 1 }
+      - name: Ferramentas
+        run: |
+          sudo apt-get update -q; sudo apt-get install -yq cmake ninja-build ffmpeg time libssl-dev
+          pip install -q --break-system-packages huggingface_hub faster-whisper "av<17" speechbrain librosa torch torchaudio
+      - name: Compilar o llama.cpp oficial
+        run: |
+          git clone -q --depth 1 --branch v1.1.1 https://github.com/ggml-org/llama.cpp /tmp/l || git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /tmp/l
+          cd /tmp/l; git log -1 --format='%H %cd'; cmake -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_BUILD_TESTS=OFF >/dev/null
+          cmake --build b --target llama-tts 2>&1 | tail -2; b/bin/llama-tts --help 2>&1 | grep -iE "tts|mmproj|seed|step|cfg" || true
+      - name: Baixar os modelos
+        run: |
+          python3 -c "from huggingface_hub import hf_hub_download as d; [d('ggml-org/ZONOS3-Mini-GGUF',f,local_dir='/tmp/m') for f in ('ZONOS3-Mini-Q8_0.gguf','mmproj-ZONOS3-Mini-F32.gguf')]"
+      - name: Falar com as vozes aprovadas
+        run: |
+          O=vozes/zonos; mkdir -p $O /tmp/w; lscpu | grep -E "Model name|^CPU\(s\)" | tee $O/medidas.txt
+          t1="Naquela manhã, a cidade acordou diferente. As ruas estavam vazias, e eu tive a certeza de que alguma coisa importante ia acontecer."
+          t2="Você já parou para pensar por que a gente confia em uma pessoa e desconfia de outra? Às vezes, a resposta está nos pequenos gestos."
+          for v in A C E F H I J K L M N; do
+            ffmpeg -v error -y -i vozes/aprovadas/$v.mp3 -ar 16000 -ac 1 /tmp/w/$v.wav
+            for n in 1 2; do t=t$n
+              timeout 1500 /usr/bin/time -f "%e s %M KB" -o /tmp/tempo /tmp/l/b/bin/llama-tts -m /tmp/m/ZONOS3-Mini-Q8_0.gguf -mm /tmp/m/mmproj-ZONOS3-Mini-F32.gguf --tts-lang pt -p "${!t}" --tts-speaker-file /tmp/w/$v.wav --seed 7 -t 4 -o /tmp/w/$v-$n.wav > /tmp/w/$v-$n.log 2>&1 || { echo "$v-$n FALHOU"; tail -15 /tmp/w/$v-$n.log; }
+              [ -s /tmp/w/$v-$n.wav ] && ffmpeg -v error -y -i /tmp/w/$v-$n.wav -b:a 192k $O/$v-$n.mp3
+              echo "$v-$n | $(tail -1 /tmp/tempo) | audio $(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/w/$v-$n.wav) s" | tee -a $O/medidas.txt
+            done
+          done
+          cp /tmp/w/A-1.log $O/log-A-1.txt; python3 - <<'P' | tee vozes/zonos/ouvido.txt
+          import glob,librosa,torch,numpy as np
+          from faster_whisper import WhisperModel
+          from speechbrain.inference.speaker import EncoderClassifier
+          m=WhisperModel('small',device='cpu',compute_type='int8'); e=EncoderClassifier.from_hparams(source='speechbrain/spkrec-ecapa-voxceleb',savedir='/tmp/ec')
+          L=lambda f:librosa.load(f,sr=16000,mono=True)[0]
+          E=lambda f:(lambda x:x/np.linalg.norm(x))(e.encode_batch(torch.tensor(L(f))[None]).squeeze().numpy())
+          for f in sorted(glob.glob('vozes/zonos/?-?.mp3')):
+              v=f[-7]; print(f[-7:-4],'parecida com a aprovada',round(float(E(f)@E(f'vozes/aprovadas/{v}.mp3')),2),'|',' '.join(x.text.strip() for x in m.transcribe(L(f),language='pt',beam_size=5)[0]))
+          P
+      - if: always()
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com; git add --sparse vozes/zonos; git commit -qm "Vozes aprovadas no motor comprimido (ARM)" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && exit 0; sleep 7; done; exit 1
