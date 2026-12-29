@@ -19,13 +19,14 @@ D = {
 }
 est, gen = sys.argv[1].split('-')
 desc = ('Woman, ' if gen == 'f' else 'Man, ') + BR + D[est][0]
+if est == 'locutora' and gen == 'm': desc = 'Middle-aged man with a deep, low-pitched baritone voice, ' + BR + 'classic radio commercial announcer, warm, strong and persuasive, not shouting'
 frase = F[est]; OUT = f'vozes/estilos/{est}-{gen}'; os.makedirs(OUT, exist_ok=True)
 from faster_whisper import WhisperModel
 asr = WhisperModel('small', device='cpu', compute_type='int8')
 from voxcpm import VoxCPM
 m = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, device='cpu', optimize=False); sr = m.tts_model.sample_rate
 res = []
-for k, semente in enumerate((11, 222, 3333), 1):
+for k, semente in enumerate((7, 77, 777), 1):
     torch.manual_seed(semente); np.random.seed(semente); t0 = time.time()
     w = np.asarray(m.generate(text=f'({desc}){frase}', cfg_value=2.0, inference_timesteps=12), dtype=np.float32); g = time.time() - t0
     w = w / max(1e-6, np.abs(w).max()) * .89
