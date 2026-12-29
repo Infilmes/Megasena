@@ -4,6 +4,7 @@
 // 2) o reconhecimento de fala do sistema (expo-speech-recognition 58.2.0) lê esse WAV, sem microfone,
 //    no próprio aparelho quando disponível; senão pela internet, com aviso.
 // A montagem da legenda fica em mediaSubtitleGen.ts (lógica pura).
+import {avisarFalaBloqueada} from './permissaoFala';
 import {localDaFala} from './idiomaTela';
 import {Platform} from 'react-native';
 import {requireOptionalNativeModule} from 'expo';
@@ -30,7 +31,7 @@ export async function transcreverArquivo(uri:string,aoEstado:(msg:string)=>void)
  try{if(!m.isRecognitionAvailable())throw Error('O reconhecimento de fala não está disponível neste aparelho.')}catch(e){if(e instanceof Error&&e.message.startsWith('O reconhecimento'))throw e}
  // Lendo arquivo não usa o microfone: no iOS basta a permissão do reconhecimento de fala.
  const perm=Platform.OS==='ios'?await m.requestSpeechRecognizerPermissionsAsync():await m.requestPermissionsAsync();
- if(!perm.granted)throw Error(mensagemDitado('not-allowed'));
+ if(!perm.granted){avisarFalaBloqueada(perm);throw Error(mensagemDitado('not-allowed'))}
  let suporta=false;try{suporta=m.supportsOnDeviceRecognition()}catch{suporta=false}
  let servico:string|undefined;
  if(Platform.OS==='android'){try{if(m.getSpeechRecognitionServices().includes(GOOGLE))servico=GOOGLE}catch{servico=undefined}}

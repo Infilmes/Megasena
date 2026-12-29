@@ -17,7 +17,11 @@ marca="$out/.inicio"; : > "$marca"; relato="$out/relato.txt"
 xcrun simctl privacy "$udid" grant microphone "$bundle" >/dev/null 2>&1 || echo "aviso: não consegui liberar o microfone pelo simctl" >> "$relato"
 if xcrun simctl help privacy 2>&1 | grep -q 'speech-recognition'; then
   xcrun simctl privacy "$udid" grant speech-recognition "$bundle" >/dev/null 2>&1 || echo "aviso: não consegui liberar o reconhecimento de fala pelo simctl" >> "$relato"
-else echo "aviso: este simctl não lista speech-recognition (o fluxo 04 toca no diálogo)" >> "$relato"; fi
+else
+  # Sem esse serviço no simctl: grava a permissão no banco do próprio simulador (só teste).
+  tcc="$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/TCC/TCC.db"
+  sqlite3 "$tcc" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version) VALUES ('kTCCServiceSpeechRecognition','$bundle',0,2,2,1);" 2>> "$relato" && echo "fala: permissão gravada no simulador" >> "$relato" || echo "aviso: fala sem permissão" >> "$relato"
+fi
 
 # Reprodutor: o seletor de arquivos do iOS não é automatizável, então coloca amostras na biblioteca do app
 # (Documents/pdfanimado-media-library-v1, formato de mediaLibrary.ts) só se ela ainda estiver vazia.

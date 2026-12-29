@@ -65,7 +65,7 @@ export default function GravadorVideo({titulo='Gravar vídeo meu',tituloSugerido
   const c=permCam?.granted?permCam:await pedirCam(),m=permMic?.granted?permMic:await pedirMic();
   if(c.granted&&m.granted)return true;
   const falta=!c.granted&&!m.granted?'a câmera e o microfone':!c.granted?'a câmera':'o microfone';
-  msg('O PDF Animado precisa de '+falta+' para gravar o vídeo. Libere em Ajustes > PDF Animado.');
+  msg('A PMI precisa de '+falta+' para gravar o vídeo. Libere em Ajustes > PMI.');
   if((!c.granted&&!c.canAskAgain)||(!m.granted&&!m.canAskAgain))Alert.alert('Permissão bloqueada','Libere '+falta+' para a PMI nos Ajustes do aparelho.',[{text:'Agora não',style:'cancel'},{text:'Abrir Ajustes',onPress:()=>void Linking.openSettings()}]);
   return false;
  }
