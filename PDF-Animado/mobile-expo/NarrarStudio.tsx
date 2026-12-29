@@ -83,7 +83,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
   {!minhaVoz&&<View style={s.linha}>{botao(amostra?'Parar amostra':'Ouvir amostra da '+rotuloVoz(voz),ouvirVoz,!instalada||gerando)}</View>}
 
   <Text style={s.secao}>{minhaVoz?'2. Roteiro (opcional, para ler enquanto grava)':'2. Texto'}</Text>
-  <TextInput accessibilityLabel="Texto para narrar" multiline value={texto} onChangeText={t=>setTexto(t)} maxLength={MAX_TEXTO_NARRAR} placeholder="Cole, escreva ou dite o texto…" placeholderTextColor="#5b7181" style={s.caixa}/>
+  <TextInput testID="narrar-texto" accessibilityLabel="Texto para narrar" multiline value={texto} onChangeText={t=>setTexto(t)} maxLength={MAX_TEXTO_NARRAR} placeholder="Cole, escreva ou dite o texto…" placeholderTextColor="#5b7181" style={s.caixa}/>
   <Text style={s.miudo}>{texto.length} de {MAX_TEXTO_NARRAR} letras</Text>
   <View style={s.linha}>{botao(ouvindo?'Parar ditado':'Ditar',()=>void microfone(),gerando||micOcupado)}{botao('Limpar',()=>setTexto(''),gerando||!texto)}{botao(lendoPdf&&!pdf?'Abrindo…':pdf?'Outro PDF':'Escolher PDF',()=>void escolherPdf(),gerando||lendoPdf)}</View>
   {pdf&&<View style={s.cartao}><Text style={s.txt}>{tituloDoArquivo(pdf.nome)} · {pdf.total} página(s){pdf.manifesto?' · texto do PDF Animado':''}</Text>
