@@ -1,0 +1,30 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow 00 Aceite dos termos na Conta
+Launch app "${APP_ID}"... COMPLETED
+Wait for animation to end within 10000 ms... COMPLETED
+Take screenshot 00-estudio... COMPLETED
+Scrolling DOWN until "Conta" is visible with speed 40, visibility percentage 100%, timeout 15000 ms, with centering disabled...
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/Megasena/Megasena/_saida/telas-android/00-aceite/2026-12-28_231741
+Exception in thread "Thread-5" java.io.IOException: Command failed (host:transport:emulator-5554): device 'emulator-5554' not found
+	at dadb.adbserver.AdbServer.send$dadb(AdbServer.kt:103)
+	at dadb.adbserver.AdbServerDadb.open(AdbServer.kt:148)
+	at dadb.Dadb$DefaultImpls.openShell(Dadb.kt:42)
+	at dadb.adbserver.AdbServerDadb.openShell(AdbServer.kt:122)
+	at dadb.Dadb$DefaultImpls.shell(Dadb.kt:35)
+	at dadb.adbserver.AdbServerDadb.shell(AdbServer.kt:122)
+	at maestro.android.AndroidDeviceConnection.shell(AndroidDeviceConnection.kt:153)
+	at maestro.drivers.AndroidDriver.shell(AndroidDriver.kt:1369)
+	at maestro.drivers.AndroidDriver.isPackageInstalled(AndroidDriver.kt:1352)
+	at maestro.drivers.AndroidDriver.bestEffortUninstall(AndroidDriver.kt:1327)
+	at maestro.drivers.AndroidDriver.uninstallMaestroDriverApp$lambda$93(AndroidDriver.kt:1313)
+	at maestro.utils.Metrics.measured(Metrics.kt:48)
+	at maestro.drivers.AndroidDriver.uninstallMaestroDriverApp(AndroidDriver.kt:1312)
+	at maestro.drivers.AndroidDriver.close(AndroidDriver.kt:183)
+	at maestro.Maestro.close(Maestro.kt:606)
+	at maestro.cli.session.MaestroSessionManager$MaestroSession.close(MaestroSessionManager.kt:469)
+	at maestro.cli.session.MaestroSessionManager.newSession$lambda$1(MaestroSessionManager.kt:127)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
