@@ -13,12 +13,13 @@ jobs:
         with: { ref: vozes-ci, sparse-checkout: 'vozes/aprovadas', fetch-depth: 1 }
       - name: Ferramentas
         run: |
-          sudo apt-get update -q; sudo apt-get install -yq cmake ninja-build ffmpeg time libssl-dev cargo rustc
+          sudo apt-get update -q; sudo apt-get install -yq cmake ninja-build ffmpeg time libssl-dev
           pip install -q --break-system-packages huggingface_hub faster-whisper "av<17" speechbrain librosa torch torchaudio
       - name: Compilar o motor nativo da Zyphra (MIT)
         run: |
           git clone -q --depth 1 https://github.com/Zyphra/ZONOS3-Mini /tmp/z; cd /tmp/z; git log -1 --format='%H %cd'
           git submodule update -q --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
+          command -v cargo >/dev/null || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal > /dev/null 2>&1; export PATH="$HOME/.cargo/bin:$PATH"; rustup update stable > /dev/null 2>&1 || true; cargo --version
           cd servers/ggml; cmake -B build -DCMAKE_BUILD_TYPE=Release > /tmp/cm.log 2>&1 || { tail -30 /tmp/cm.log; exit 1; }
           cmake --build build -j4 --target zonos3-cli > /tmp/cb.log 2>&1 || { tail -40 /tmp/cb.log; exit 1; }; ls -la build/zonos3-cli
       - name: Baixar os modelos
