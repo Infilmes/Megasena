@@ -1,0 +1,30 @@
+name: vozes-7-estilos
+on:
+  push:
+    branches: [vozes-ci]
+    paths: ['vozes/pedido-estilos.txt']
+permissions:
+  contents: write
+jobs:
+  estilo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        voz: [locutora-f, locutora-m, dormir-f, dormir-m, conversa-f, conversa-m, madura-f, madura-m]
+    steps:
+      - uses: actions/checkout@v5
+        with: { sparse-checkout: "/vozes/*.py", sparse-checkout-cone-mode: false }
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python -m pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -q voxcpm==2.0.3 soundfile librosa faster-whisper
+      - run: set -o pipefail; python vozes/estilos.py ${{ matrix.voz }} 2>&1 | tail -60
+      - if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --sparse vozes/estilos; git commit -q -m "estilo ${{ matrix.voz }} (run ${{ github.run_id }})" || true
+          for t in $(seq 1 20); do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && break; sleep $((RANDOM%15+3)); done
