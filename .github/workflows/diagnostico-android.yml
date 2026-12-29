@@ -14,10 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { nome: swangle34, gpu: swangle_indirect, api: 34 }
-          - { nome: swift34, gpu: swiftshader_indirect, api: 34 }
-          - { nome: lavapipe34, gpu: lavapipe, api: 34 }
-          - { nome: swift30, gpu: swiftshader_indirect, api: 30 }
+          - { nome: pequeno, perfil: '', teclado: 'false' }
+          - { nome: pixel6, perfil: pixel_6, teclado: 'true' }
     env:
       SAIDA: ${{ github.workspace }}/_saida
     steps:
@@ -26,21 +24,23 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup || true
           mkdir -p "$SAIDA"; r=$(head -1 montagem/disparar-diagnostico)
           git fetch -q --depth 1 origin "saida-$r-android"; git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP" --wildcards 'pdf-animado-android-x86_64.apk*'
-          cat "$RUNNER_TEMP"/pdf-animado-android-x86_64.apk* > "$RUNNER_TEMP/app.apk"
+          cat "$RUNNER_TEMP"/pdf-animado-android-x86_64.apk* > "$SAIDA/pdf-animado-android-x86_64.apk"
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 20
         continue-on-error: true
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 34
+          profile: ${{ matrix.perfil }}
+          enable-hw-keyboard: ${{ matrix.teclado }}
           arch: x86_64
           target: google_apis
           ram-size: 4096M
           disk-size: 6G
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash montagem/diagnostico.sh
       - if: always()
         run: |
           sudo dmesg | tail -40 > "$SAIDA/dmesg.txt" || true
-          montagem/publicar.sh "diag-${{ matrix.nome }}"
+          rm -f "$SAIDA"/*.apk; montagem/publicar.sh "diag-${{ matrix.nome }}"
