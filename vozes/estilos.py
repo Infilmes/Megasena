@@ -28,7 +28,9 @@ m = VoxCPM.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, device='cpu',
 res = []
 for k, semente in enumerate((7, 77, 777), 1):
     torch.manual_seed(semente); np.random.seed(semente); t0 = time.time()
-    w = np.asarray(m.generate(text=f'({desc}){frase}', cfg_value=2.0, inference_timesteps=12), dtype=np.float32); g = time.time() - t0
+    ref = {'reference_wav_path': 'vozes/estilos/madura-m/madura-m-1.mp3'} if (est, gen) == ('locutora', 'm') else {}
+    if ref: desc = 'energetic radio commercial announcer, smiling, persuasive, strong and fast'
+    w = np.asarray(m.generate(**ref, text=f'({desc}){frase}', cfg_value=2.0, inference_timesteps=12), dtype=np.float32); g = time.time() - t0
     w = w / max(1e-6, np.abs(w).max()) * .89
     sf.write('/tmp/t.wav', w, sr); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/t.wav', '-b:a', '192k', f'{OUT}/{est}-{gen}-{k}.mp3'], check=True)
     y = librosa.resample(w, orig_sr=sr, target_sr=16000); s, info = asr.transcribe(y, language='pt', beam_size=5); ouvido = ' '.join(x.text.strip() for x in s)

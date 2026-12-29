@@ -15,7 +15,7 @@ jobs:
         voz: [locutora-m]
     steps:
       - uses: actions/checkout@v5
-        with: { sparse-checkout: "/vozes/*.py", sparse-checkout-cone-mode: false }
+        with: { sparse-checkout: "/vozes/*.py\n/vozes/estilos/", sparse-checkout-cone-mode: false }
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: |
