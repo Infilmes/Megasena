@@ -118,6 +118,15 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
     if n!=s:open(p,'w').write(n)
 PY
 echo "--- fluxos" >> "$relato"
+# Raio X: a cada 40 s mede o app; se o fio do JavaScript passar de 85% de uso, guarda onde ele está
+# (run 52555682653: Áudio/Voz ficou uns 5 min travado no iPhone).
+raiox(){ mkdir -p "$out/raiox"; while sleep 40; do
+  pid=$(xcrun simctl spawn "$udid" launchctl list 2>/dev/null | grep "UIKitApplication:$bundle" | awk '{print $1}' | grep -E '^[0-9]+$' | head -1); [ -n "$pid" ] || continue
+  h=$(date -u +%H%M%S); echo "$h $(ps -o %cpu=,rss=,state= -p "$pid") carga $(sysctl -n vm.loadavg)" >> "$out/raiox/uso.txt"
+  c=$(ps -o %cpu= -p "$pid" | cut -d. -f1 | tr -d ' ')
+  [ "${c:-0}" -ge 85 ] && [ "$(ls "$out/raiox" | wc -l)" -lt 40 ] && sample "$pid" 2 -file "$out/raiox/$h.txt" >/dev/null 2>&1
+done; }
+raiox & rx=$!; trap 'kill $rx 2>/dev/null' EXIT
 for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   if [ -s "$aqui/fluxos-filtro" ] && ! echo "$n" | grep -Eq "$(cat "$aqui/fluxos-filtro")"; then continue; fi

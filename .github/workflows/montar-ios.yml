@@ -91,7 +91,7 @@ jobs:
             xcrun simctl install "$udid" "$app"
             if command -v maestro >/dev/null && montagem/telas.sh "$udid" "$bundle" "$SAIDA/telas-$family" > "$SAIDA/telas-$family.log" 2>&1; then :; else
               mkdir -p "$SAIDA/telas-$family"; xcrun simctl launch "$udid" "$bundle" || true; sleep 10; xcrun simctl io "$udid" screenshot "$SAIDA/telas-$family/00-Estudio-reserva.png"; fi
-            xcrun simctl spawn "$udid" log show --last 15m --predicate 'process == "PDFAnimado" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-$family.txt" 2>&1 || true
+            xcrun simctl spawn "$udid" log show --last 40m --predicate 'process == "PMI" OR eventMessage CONTAINS "RCTFatal"' --style compact > "$SAIDA/log-app-$family.txt" 2>&1 || true
             xcrun simctl shutdown "$udid" || true
           done
           echo 'Simulador apenas: não é aparelho físico nem aprovação funcional.' > "$SAIDA/ESCOPO.txt"
