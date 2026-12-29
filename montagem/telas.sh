@@ -115,6 +115,8 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
         volta=re.sub(r'    centerElement: true\n','',volta)
         return ida+volta
     n=re.sub(r'^- scrollUntilVisible:\n(?:    .*\n)+',dois,n,flags=re.M)
+    # O Maestro refaz as permissões ao abrir o app e deixava a fala negada (run 52569864600).
+    if os.path.basename(p).startswith('04'):n=re.sub(r'^- launchApp:\n','- launchApp:\n    permissions: { all: allow, speech: allow }\n',n,flags=re.M)
     if n!=s:open(p,'w').write(n)
 PY
 echo "--- fluxos" >> "$relato"
@@ -135,6 +137,7 @@ for f in "$fluxos"/[0-9]*.yaml; do
   MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 perl -e 'alarm shift; exec @ARGV' "$lim" maestro --device "$udid" test -e APP_ID="$bundle" \
     --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
   echo "$n rc=$rc" >> "$relato"
+  sqlite3 "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/TCC/TCC.db" "SELECT service,auth_value FROM access WHERE client='$bundle';" 2>/dev/null | tr '\n' ' ' >> "$out/permissoes.txt"; echo "<- depois de $n" >> "$out/permissoes.txt"
   [ $rc -ne 0 ] && grep -E 'FAILED|Failed|Error|❌' "$out/log-$n.txt" | tail -3 | sed 's/^/    /' >> "$relato"
 done
 

@@ -45,6 +45,7 @@ jobs:
     if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[so-aparelho]') && needs.compilar.result != 'failure' }}
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         grupo:
           - { nome: a, filtro: '^(00|01)' }
