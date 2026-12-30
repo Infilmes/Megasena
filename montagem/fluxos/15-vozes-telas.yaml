@@ -42,6 +42,8 @@ name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
 - extendedWaitUntil:
     visible: "Narração pronta.*"
     timeout: 300000
+- waitForAnimationToEnd:
+    timeout: 4000
 - takeScreenshot: 15-estacao-narrada
 # Leitor: o contrato fictício da biblioteca.
 - launchApp:
@@ -64,10 +66,9 @@ name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
 - extendedWaitUntil:
     visible: "Parar leitura em voz alta"
     timeout: 60000
-- scrollUntilVisible:
-    element:
-      text: "Página 1: Lendo frase.*"
-    direction: DOWN
+# O aviso fica fixo no rodapé do Leitor: não precisa rolar.
+- extendedWaitUntil:
+    visible: "Página 1: Lendo frase.*"
     timeout: 120000
 - takeScreenshot: 15-leitor-lendo
 - extendedWaitUntil:

@@ -64,8 +64,11 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   # Emulador caído (run 52403977656): anota e para, em vez de esperar horas.
   [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] || { echo "$n: EMULADOR CAIU antes deste roteiro" >> "$relato"; break; }
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
-  lim=1500; case "$n" in 1[45]-*) lim=3000;; esac
-  timeout -k 20 $lim maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+  rodar() { lim=1500; case "$n" in 1[45]-*) lim=3000;; esac
+  timeout -k 20 $lim maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?; }
+  rodar
+  # Ferramenta de toque caiu sem reprovar passo nenhum: repete uma vez e deixa anotado.
+  if [ $rc -ne 0 ] && ! grep -q "FAILED" "$out/log-$n.txt"; then echo "$n tentativa 1 rc=$rc (queda da ferramenta)" >> "$relato"; timeout 20 adb shell "dumpsys meminfo | grep -E 'Free RAM|Used RAM'" >> "$relato"; cp "$out/log-$n.txt" "$out/queda-$n.txt"; sleep 10; rodar; fi
   timeout 20 adb shell pkill -INT screenrecord 2>/dev/null; timeout 5 tail --pid=$rec -f /dev/null; kill $rec 2>/dev/null; sleep 2; timeout 120 adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; timeout 20 adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
