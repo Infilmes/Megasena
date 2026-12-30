@@ -134,8 +134,12 @@ for f in "$fluxos"/[0-9]*.yaml; do
   if [ -s "$aqui/fluxos-filtro" ] && ! echo "$n" | grep -Eq "$(cat "$aqui/fluxos-filtro")"; then continue; fi
   # 08-telao cria 3 cenas (ilustra no aparelho) e 04 espera a legenda pela fala: limite maior.
   lim=3300; case "$n" in 08-*) lim=4200;; 04-*) lim=3600;; esac
+  rodar() {
   MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 perl -e 'alarm shift; exec @ARGV' "$lim" maestro --device "$udid" test -e APP_ID="$bundle" \
-    --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+    --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?; }
+  rodar
+  # Ferramenta caiu sem nenhum passo do app reprovado (nada marcado FAILED): repete uma vez e deixa registrado.
+  if [ $rc -ne 0 ] && ! grep -q 'FAILED' "$out/log-$n.txt"; then echo "$n tentativa 1 rc=$rc (queda da ferramenta, sem passo reprovado)" >> "$relato"; cp "$out/log-$n.txt" "$out/queda-$n.txt"; rodar; fi
   echo "$n rc=$rc" >> "$relato"
   sqlite3 "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/TCC/TCC.db" "SELECT service,auth_value FROM access WHERE client='$bundle';" 2>/dev/null | tr '\n' ' ' >> "$out/permissoes.txt"; echo "<- depois de $n" >> "$out/permissoes.txt"
   [ $rc -ne 0 ] && grep -E 'FAILED|Failed|Error|❌' "$out/log-$n.txt" | tail -3 | sed 's/^/    /' >> "$relato"
