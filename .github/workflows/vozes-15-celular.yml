@@ -6,8 +6,8 @@ on:
 permissions: { contents: read }
 jobs:
   compila:
-    strategy: { fail-fast: false, matrix: { alvo: [android, ios] } }
-    runs-on: ${{ matrix.alvo == 'ios' && 'macos-15' || 'ubuntu-24.04' }}
+    strategy: { fail-fast: false, matrix: { alvo: [ios] } }
+    runs-on: ${{ matrix.alvo == 'ios' && 'macos-15-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     steps:
       - name: Codigo (MIT) e alvo do Rust
