@@ -15,27 +15,33 @@
 
 namespace {
 struct Motor {
-  zonos3_model lm; zac_model dec; bool tem_lm = false, tem_dec = false; std::string a, b;
+  zonos3_model lm; zac_model dec; bool tem_lm = false, tem_dec = false, economia = false; int threads = 0; std::string a, b;
+  bool abrir_dec() {
+    if (tem_dec) return true;
+    tem_dec = true; if (!zac_load(dec, b.c_str(), false)) { tem_dec = false; return false; }
+    if (ggml_backend_is_cpu(dec.backend)) ggml_backend_cpu_set_n_threads(dec.backend, threads);
+    return true;
+  }
+  void soltar_dec() { if (economia && tem_dec) { zac_free(dec); tem_dec = false; } }
   ~Motor() { if (tem_dec) zac_free(dec); if (tem_lm) zonos3_model_free(lm); }
 };
 std::mutex trava;
 std::unique_ptr<Motor> motor;
-std::atomic<bool> cancelar{false}, aberto{false};
+std::atomic<bool> cancelar{false}, aberto{false}, economia{false};
 int falhar(char* e, int n, const std::string& m, int c = 1) { if (e && n > 0) snprintf(e, (size_t)n, "%s", m.c_str()); return c; }
 }
 
 extern "C" int pv_abrir(const char* a, const char* b, int threads, char* erro, int n) {
   std::lock_guard<std::mutex> l(trava);
-  if (motor && motor->a == a && motor->b == b) return 0;
+  if (motor && motor->a == a && motor->b == b && motor->economia == economia) return 0;
   aberto = false; motor.reset();
-  auto m = std::make_unique<Motor>(); m->a = a; m->b = b;
+  auto m = std::make_unique<Motor>(); m->a = a; m->b = b; m->economia = economia;
+  m->threads = threads > 0 ? threads : (int)std::clamp(std::thread::hardware_concurrency() / 2, 2u, 4u);
+  if (economia) setenv("PV_ECONOMIA", "1", 1); else unsetenv("PV_ECONOMIA");
   m->tem_lm = true;
   if (!zonos3_model_load(m->lm, a, false)) return falhar(erro, n, "Não foi possível abrir o motor de voz.");
-  m->tem_dec = true;
-  if (!zac_load(m->dec, b, false)) return falhar(erro, n, "Não foi possível abrir o decodificador de voz.");
-  const int t = threads > 0 ? threads : (int)std::clamp(std::thread::hardware_concurrency() / 2, 2u, 4u);
-  if (ggml_backend_is_cpu(m->lm.backend)) ggml_backend_cpu_set_n_threads(m->lm.backend, t);
-  if (ggml_backend_is_cpu(m->dec.backend)) ggml_backend_cpu_set_n_threads(m->dec.backend, t);
+  if (!economia && !m->abrir_dec()) return falhar(erro, n, "Não foi possível abrir o decodificador de voz.");
+  if (ggml_backend_is_cpu(m->lm.backend)) ggml_backend_cpu_set_n_threads(m->lm.backend, m->threads);
   motor = std::move(m); aberto = true;
   return 0;
 }
@@ -66,6 +72,9 @@ extern "C" int pv_falar(const char* texto, const char* voz, uint32_t semente, do
     if (q <= 0) return falhar(erro, n, "O motor não gerou fala para este texto.");
     std::vector<int32_t> cod = zonos3_prefill_codes(motor->lm, p); cod.insert(cod.end(), novos.begin(), novos.end());
     std::vector<float> som;
+    if (motor->economia) zonos3_model_descansar(motor->lm);
+    struct Solta { ~Solta() { motor->soltar_dec(); } } solta;
+    if (!motor->abrir_dec()) return falhar(erro, n, "Não foi possível abrir o decodificador de voz.");
     if (!zac_decode(motor->dec, cod.data(), p.prefill_frames + q, (int)motor->lm.hp.n_codebooks, fim, som)) return falhar(erro, n, "Falha ao transformar a fala em som.");
     som.erase(som.begin(), som.begin() + std::min(som.size(), (size_t)p.prefill_frames * zac_samples_per_frame(motor->dec)));
     if (som.empty()) return falhar(erro, n, "O motor devolveu silêncio.");
@@ -77,6 +86,7 @@ extern "C" int pv_falar(const char* texto, const char* voz, uint32_t semente, do
     return 0;
   } catch (const std::exception& e) { return falhar(erro, n, e.what()); }
 }
+extern "C" void pv_economia(int l) { economia = l != 0; }
 extern "C" void pv_cancelar(void) { cancelar = true; }
 extern "C" void pv_fechar(void) { cancelar = true; std::lock_guard<std::mutex> l(trava); aberto = false; motor.reset(); }
 extern "C" int pv_aberto(void) { return aberto ? 1 : 0; }

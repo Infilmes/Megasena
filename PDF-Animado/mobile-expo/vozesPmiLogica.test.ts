@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VOZES_PMI, APROVADAS_NO_CELULAR, vozesDisponiveis, frasesParaFalar, motivoSemVoz } from './vozesPmiLogica.ts';
+import { VOZES_PMI, APROVADAS_NO_CELULAR, vozesDisponiveis, frasesParaFalar, motivoSemVoz, precisaEconomia } from './vozesPmiLogica.ts';
 import { CODIGOS_VOZES } from './vozesPmiCodigos.ts';
 
 test('cada voz tem código próprio no formato que o motor lê', () => {
@@ -24,7 +24,7 @@ test('texto vira frases por extenso, sem perder palavra', () => {
   const p = frasesParaFalar(longo); assert.ok(p.every(x => x.length <= 220)); assert.equal(p.join(' '), longo);
 });
 test('aparelho sem memória ou espaço recebe explicação', () => {
-  assert.match(motivoSemVoz(2 * 1024 ** 3, 9e9, 8.6e8)!, /memória/);
+  assert.match(motivoSemVoz(1 * 1024 ** 3, 9e9, 8.6e8)!, /memória/);
   assert.match(motivoSemVoz(6 * 1024 ** 3, 1e8, 8.6e8)!, /0,9 GB/);
   assert.equal(motivoSemVoz(6 * 1024 ** 3, 9e9, 8.6e8), null);
   assert.equal(motivoSemVoz(null, null, 8.6e8), null);
@@ -32,6 +32,7 @@ test('aparelho sem memória ou espaço recebe explicação', () => {
 test('as 11 vozes aprovadas pela dona em 30/12 aparecem no app sem variável de teste', () => {
   assert.deepEqual([...APROVADAS_NO_CELULAR].sort().join(''), 'ACEFHIJKLMN');
 });
-test('celular vendido como 3 GB (informa 2,7) é aceito; de 2 GB, não', () => {
-  assert.equal(motivoSemVoz(2.7 * 1024 ** 3, 5e9, 1e9), null); assert.match(motivoSemVoz(1.9 * 1024 ** 3, 5e9, 1e9) ?? '', /3 GB/);
+test('celular de 2 GB (informa 1,8) tem as mesmas vozes no modo econômico; de 1 GB, não', () => {
+  assert.equal(motivoSemVoz(1.8 * 1024 ** 3, 5e9, 1e9), null); assert.match(motivoSemVoz(0.9 * 1024 ** 3, 5e9, 1e9) ?? '', /2 GB/);
+  assert.equal(precisaEconomia(1.8 * 1024 ** 3), true); assert.equal(precisaEconomia(2.8 * 1024 ** 3), true); assert.equal(precisaEconomia(3.6 * 1024 ** 3), false); assert.equal(precisaEconomia(null), false);
 });

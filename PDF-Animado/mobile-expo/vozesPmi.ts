@@ -5,12 +5,12 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { tocarAteOFim } from './tocarSom.ts';
 import { CODIGOS_VOZES } from './vozesPmiCodigos.ts';
-import { ARQUIVOS_MOTOR, bytesDoMotor, frasesParaFalar, motivoSemVoz, ritmoDaVelocidade, type LetraVoz } from './vozesPmiLogica.ts';
+import { ARQUIVOS_MOTOR, bytesDoMotor, frasesParaFalar, motivoSemVoz, precisaEconomia, ritmoDaVelocidade, type LetraVoz } from './vozesPmiLogica.ts';
 import { arquivoPronto, baixarArquivos, caminhoNativo } from './baixarMotor.ts';
 import { tocarEnquantoGera } from './vozesRapidoLogica.ts';
 
 type Nativo = {
-  abrir(motor: string, som: string, threads: number): Promise<void>;
+  abrir(motor: string, som: string, threads: number, economia: boolean): Promise<void>;
   falar(texto: string, voz: string, semente: number, ritmo: number, saida: string): Promise<{ segundosDeFala: number; segundosGerando: number }>;
   cancelar(): void; fechar(): Promise<void>;
 };
@@ -38,7 +38,7 @@ export function arquivoDaVoz(id: LetraVoz): File {
 }
 export async function abrirPmi() {
   if (!nativo || !vozesPmiInstaladas()) throw Error('As vozes ainda não foram instaladas neste aparelho.');
-  await nativo.abrir(caminho(new File(pasta(), ARQUIVOS_MOTOR[0].nome)), caminho(new File(pasta(), ARQUIVOS_MOTOR[1].nome)), 0);
+  await nativo.abrir(caminho(new File(pasta(), ARQUIVOS_MOTOR[0].nome)), caminho(new File(pasta(), ARQUIVOS_MOTOR[1].nome)), 0, precisaEconomia(Device.totalMemory));
   return nativo;
 }
 /** Devolve a memória (quase 1 GB) ao aparelho: chamar ao sair da tela de vozes. */

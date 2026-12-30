@@ -10,6 +10,8 @@ int pv_abrir(const char* motor_gguf, const char* decodificador_gguf, int threads
 // Fala um texto já por extenso com a voz guardada (códigos .npy) e grava WAV 44,1 kHz mono de 16 bits.
 // ritmo: letras por segundo (0 = natural da voz). 0 = ok, 2 = cancelado, 1 = erro (texto em erro). segundos recebe a duração do áudio.
 int pv_falar(const char* texto, const char* voz_npy, uint32_t semente, double ritmo, const char* saida_wav, double* segundos, char* erro, int tamanho_erro);
+// 1 = aparelho com pouca memória: lê o modelo direto do armazenamento e só abre o decodificador na hora do som. Vale no próximo pv_abrir.
+void pv_economia(int ligada);
 void pv_cancelar(void);
 void pv_fechar(void);
 int pv_aberto(void);

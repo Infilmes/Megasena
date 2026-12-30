@@ -59,6 +59,7 @@ for p in glob.glob(sys.argv[1]+'/**/*.yaml',recursive=True):
 PY
 # Logcat do app gravado durante os fluxos (o Maestro enche o buffer e o "logcat -d" do fim saía vazio, run 51585209805).
 adb logcat -c 2>/dev/null; adb logcat -v time ReactNativeJS:V PDFAnimadoOrt:V onnxruntime:V AndroidRuntime:E DEBUG:V libc:F '*:S' > "$out/logcat-app.txt" 2>&1 & logpid=$!
+echo "memória do aparelho: $(adb shell grep MemTotal /proc/meminfo)" >> "$relato"
 echo "--- fluxos" >> "$relato"
 for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtro" || continue
   # Emulador caído (run 52403977656): anota e para, em vez de esperar horas.

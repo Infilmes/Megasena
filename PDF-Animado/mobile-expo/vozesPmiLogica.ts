@@ -52,11 +52,15 @@ export function frasesParaFalar(texto: string): string[] {
   return juntas.map(p => falado(p).replace(/\s+/g, ' ').trim()).filter(p => /[\p{L}\p{N}]/u.test(p));
 }
 
-/** Memória que o motor usa (medida: 0,94 GB) mais folga para o resto do app. */
-/** Aparelho vendido com 3 GB informa por volta de 2,7 a 2,9: o corte fica abaixo disso para não recusar quem tem 3 GB. */
-export const MEMORIA_MINIMA = 2.6 * 1024 ** 3;
+/**
+ * Memória medida em servidor ARM (vozes-19, 30/12): 0,94 GB no modo normal; no modo econômico fala com teto de 0,4 GB,
+ * com o mesmo som, lendo o modelo direto do armazenamento (3 a 13 s para 8 s de fala, conforme o processador).
+ * Aparelho vendido com 2 GB informa cerca de 1,8; o de 4 GB, cerca de 3,6.
+ */
+export const MEMORIA_MINIMA = 1.6 * 1024 ** 3;
+export const precisaEconomia = (memoriaTotal: number | null | undefined) => Boolean(memoriaTotal) && memoriaTotal! < 3.3 * 1024 ** 3;
 export function motivoSemVoz(memoriaTotal: number | null | undefined, espacoLivre: number | null | undefined, bytes: number): string | null {
-  if (memoriaTotal && memoriaTotal < MEMORIA_MINIMA) return 'Estas vozes precisam de um aparelho com 3 GB de memória ou mais.';
+  if (memoriaTotal && memoriaTotal < MEMORIA_MINIMA) return 'Estas vozes precisam de um aparelho com 2 GB de memória ou mais.';
   if (espacoLivre !== null && espacoLivre !== undefined && espacoLivre < bytes * 1.1) return `Libere espaço no aparelho: as vozes ocupam ${(bytes / 1e9).toFixed(1).replace('.', ',')} GB.`;
   return null;
 }

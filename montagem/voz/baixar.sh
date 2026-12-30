@@ -9,5 +9,7 @@ git -C "$d" submodule update -q --init --depth 1 servers/ggml/ggml
 [ "$(git -C "$d/servers/ggml/ggml" rev-parse HEAD)" = $g ] || { echo "ggml diferente do esperado"; exit 1; }
 for p in "$d"/servers/ggml/patches/*.patch; do p=$(cd "$(dirname "$p")" && pwd)/$(basename "$p")
   git -C "$d/servers/ggml/ggml" apply --reverse --check "$p" 2>/dev/null || git -C "$d/servers/ggml/ggml" apply "$p"; done
+p=$(cd "$(dirname "$0")" && pwd)/economia.patch  # modo econômico da PMI: especialistas lidos direto do arquivo
+git -C "$d" apply --reverse --check "$p" 2>/dev/null || git -C "$d" apply "$p"
 rm -rf "$d/servers/ggml/tests" "$d/assets" "$d/studio"
 echo "motor de voz em $d/servers/ggml"
