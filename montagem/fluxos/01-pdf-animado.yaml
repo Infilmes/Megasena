@@ -49,9 +49,18 @@ name: "01 Criar meu PDF Animado"
     direction: DOWN
     timeout: 8000
     optional: true
-- tapOn:
-    text: Pré-visualizar
-    optional: true
+- repeat:
+    while:
+      notVisible: "Transformar este e-book em PDF Animado"
+    times: 3
+    commands:
+      - tapOn:
+          text: Pré-visualizar
+          optional: true
+      - extendedWaitUntil:
+          visible: "Transformar este e-book em PDF Animado"
+          timeout: 45000
+          optional: true
 - waitForAnimationToEnd:
     timeout: 3000
 - extendedWaitUntil:

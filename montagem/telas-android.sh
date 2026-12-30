@@ -64,7 +64,7 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   # Emulador caído (run 52403977656): anota e para, em vez de esperar horas.
   [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] || { echo "$n: EMULADOR CAIU antes deste roteiro" >> "$relato"; break; }
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
-  rodar() { lim=1500; case "$n" in 1[45]-*) lim=3000;; esac
+  rodar() { lim=1500; case "$n" in 1[456]-*|04-*) lim=3000;; esac
   timeout -k 20 $lim maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?; }
   rodar
   # Ferramenta de toque caiu sem reprovar passo nenhum: repete uma vez e deixa anotado.
@@ -73,7 +73,7 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
 # Narrações feitas pelo app (WAV de verdade, para conferir o som fora do emulador).
-adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; timeout 120 adb pull $dados/narracoes "$out/narracoes" >/dev/null 2>&1; timeout 60 adb pull $dados/vozes/pmi/amostras "$out/amostras" >/dev/null 2>&1; adb shell ls -la $dados/vozes/pmi >> "$relato" 2>&1; python3 - "$out/narracoes" >> "$relato" <<'PY'
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; timeout 120 adb pull $dados/narracoes "$out/narracoes" >/dev/null 2>&1; timeout 120 adb pull $dados/videos "$out/videos" >/dev/null 2>&1; timeout 60 adb pull $dados/vozes/pmi/amostras "$out/amostras" >/dev/null 2>&1; adb shell ls -la $dados/vozes/pmi >> "$relato" 2>&1; python3 - "$out/narracoes" >> "$relato" <<'PY'
 # O cabeçalho de cada narração tem de dizer o tamanho certo (run 52682653212: dizia zero).
 import sys,glob,os,struct
 for f in glob.glob(sys.argv[1]+'/*.wav'):

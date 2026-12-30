@@ -117,8 +117,18 @@ name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
       text: Pré-visualizar
     direction: DOWN
     timeout: 15000
-- tapOn:
-    text: Pré-visualizar
+- repeat:
+    while:
+      notVisible: "Transformar este e-book em PDF Animado"
+    times: 3
+    commands:
+      - tapOn:
+          text: Pré-visualizar
+          optional: true
+      - extendedWaitUntil:
+          visible: "Transformar este e-book em PDF Animado"
+          timeout: 45000
+          optional: true
 - extendedWaitUntil:
     visible:
       text: Transformar este e-book em PDF Animado

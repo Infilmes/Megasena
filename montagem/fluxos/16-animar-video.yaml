@@ -1,0 +1,49 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "16 Animar: exportar vídeo MP4 de verdade"
+---
+# O app lê o próprio MP4 de volta (quadros, tamanho, duração) antes de dizer que está pronto. A espera não é opcional.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Animar
+- waitForAnimationToEnd:
+    timeout: 6000
+- scrollUntilVisible:
+    element:
+      id: animar-camadas-mais
+    direction: DOWN
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: animar-camadas-mais
+    optional: true
+- tapOn:
+    id: animar-add-texto
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- scrollUntilVisible:
+    element:
+      id: animar-exportar
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: animar-exportar
+- extendedWaitUntil:
+    visible: "Exportar vídeo MP4"
+    timeout: 30000
+- takeScreenshot: 16-exportar-aberto
+- tapOn: "Exportar vídeo MP4"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 16-exportando
+- extendedWaitUntil:
+    visible: "Vídeo MP4 pronto.*"
+    timeout: 2400000
+- takeScreenshot: 16-video-pronto
