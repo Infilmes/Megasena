@@ -1,0 +1,34 @@
+name: vozes-19-economia
+on: { push: { branches: [vozes-ci], paths: ['vozes/pedido-economia.txt'] } }
+permissions: { contents: write }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: "ponte\nvozes/leve" }
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq ffmpeg time >/dev/null; pip install -q --break-system-packages huggingface_hub
+          bash ponte/baixar.sh /tmp/zv
+          printf 'cmake_minimum_required(VERSION 3.18)\nproject(t C CXX)\ninclude(%s/ponte/modulo/cpp/motor.cmake)\nadd_executable(falar %s/ponte/modulo/cpp/teste/falar.cpp)\ntarget_link_libraries(falar pdfanimado_voz_motor)\n' $PWD $PWD > /tmp/CMakeLists.txt
+          for a in armv8.2-a+dotprod+fp16 armv8-a; do cmake -S /tmp -B /tmp/b-$a -DZONOS_DIR=/tmp/zv/servers/ggml -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=$a >/dev/null; cmake --build /tmp/b-$a -j4 > /tmp/l 2>&1 || { grep -E "error" /tmp/l | head; exit 1; }; done
+          python3 -c "
+          from huggingface_hub import hf_hub_download as d
+          d('Zyphra/ZONOS3-Mini','gguf/backbone-ptq.gguf',revision=None,local_dir='/tmp/m'); d('shefowl/ZONOS3-Mini-zac-q8-GGUF','zac-keep2-q8.gguf',local_dir='/tmp/m')"
+      - name: Medir com memoria limitada como em celular fraco
+        run: |
+          O=vozes/economia; mkdir -p $O /tmp/w; : > $O/medidas.txt; V=$PWD/vozes/leve
+          medir(){ a=$1; t=$2; eco=$3; lim=$4; echo "== $a, $t nucleos, economia=$eco, limite=$lim" | tee -a $O/medidas.txt
+            sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
+            e=(); [ $eco = 1 ] && e=(-E ECO=1); l=(); [ $lim = 0 ] || l=(-p MemoryMax=${lim}M -p MemorySwapMax=0)
+            sudo systemd-run --quiet --scope "${l[@]}" "${e[@]}" timeout 900 /usr/bin/time -f "memoria %M KB, total %e s, leituras %F" -o /tmp/t taskset -c 0-$((t-1)) /tmp/b-$a/falar /tmp/m/gguf/backbone-ptq.gguf /tmp/m/zac-keep2-q8.gguf $t /tmp/w/$eco-$lim $V/A.codes.npy "Naquela manhã, a cidade acordou diferente." $V/F.codes.npy "Você já parou para pensar por que a gente confia em uma pessoa e desconfia de outra?" $V/L.codes.npy "O preço é vinte e cinco reais, e a entrega leva dois dias." 2>/tmp/err | tee -a $O/medidas.txt; echo "saida ${PIPESTATUS[0]}" | tee -a $O/medidas.txt; tail -1 /tmp/t | tee -a $O/medidas.txt; tail -2 /tmp/err | tee -a $O/medidas.txt; }
+          N=armv8.2-a+dotprod+fp16
+          medir $N 4 0 0; medir $N 4 1 0
+          for m in 700 500 400 300; do medir $N 4 1 $m; done
+          medir armv8-a 4 0 0; medir armv8-a 4 1 500; medir armv8-a 2 1 400
+          sudo chown -R $USER /tmp/w; for k in 0-0 1-0 1-500 1-400 1-300; do for n in 1 2 3; do f=/tmp/w/$k-$n.wav; [ -s $f ] && { echo "$(md5sum < $f | cut -c1-12) $k-$n"; } ; done; done | tee -a $O/medidas.txt
+          for n in 1 2 3; do [ -s /tmp/w/1-400-$n.wav ] && ffmpeg -v error -y -i /tmp/w/1-400-$n.wav -b:a 128k $O/$n.mp3; done; true
+      - run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com; git add --sparse vozes/economia; git commit -qm "Voz economica medida" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && exit 0; sleep 7; done; exit 1

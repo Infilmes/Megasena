@@ -1,0 +1,104 @@
+diff --git a/servers/ggml/src/zonos3.cpp b/servers/ggml/src/zonos3.cpp
+index 21a6d77..42101a8 100644
+--- a/servers/ggml/src/zonos3.cpp
++++ b/servers/ggml/src/zonos3.cpp
+@@ -10,6 +10,13 @@
+ #include <initializer_list>
+ #include <algorithm>
+ #include <set>
++#if !defined(_WIN32)
++#include <fcntl.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++#endif
++#include "ggml-cpu.h"
+ 
+ // True when CPU extra buffer type `buft` has kernels for `w` as the weight of the op the graph runs
+ // on it: MUL_MAT_ID for expert stacks, MUL_MAT otherwise. src1 is F32, as in every backbone matmul.
+@@ -246,6 +253,19 @@ bool zonos3_model_load(zonos3_model & m, const char * path, bool use_gpu) {
+     }
+     std::vector<std::pair<ggml_backend_buffer_type_t, std::vector<ggml_tensor *>>> groups;
+     groups.push_back({m.buft, {}});
++    std::set<ggml_tensor *> no_mapa;
++    ggml_backend_buffer_t buf_mapa = nullptr;
++#if !defined(_WIN32)
++    if (const char * eco = getenv("PV_ECONOMIA"); eco && *eco == '1' && !m.is_gpu) {
++        const int fd = open(path, O_RDONLY); struct stat st;
++        if (fd >= 0 && fstat(fd, &st) == 0) {
++            void * q = mmap(nullptr, (size_t) st.st_size, PROT_READ | PROT_WRITE, MAP_PRIVATE, fd, 0);
++            if (q != MAP_FAILED) { m.mapa = q; m.mapa_bytes = (size_t) st.st_size; }
++        }
++        if (fd >= 0) close(fd);
++    }
++#endif
++    if (m.mapa) { buf_mapa = ggml_backend_cpu_buffer_from_ptr(m.mapa, m.mapa_bytes); if (buf_mapa) m.bufs_w.push_back(buf_mapa); }
+     for (ggml_tensor * t = ggml_get_first_tensor(meta); t; t = ggml_get_next_tensor(meta, t)) {
+         ggml_backend_buffer_type_t buft = m.buft;
+         const std::string name = ggml_get_name(t);
+@@ -255,10 +275,16 @@ bool zonos3_model_load(zonos3_model & m, const char * path, bool use_gpu) {
+             static const char suffix[] = "_exps.weight";
+             const size_t sl = sizeof(suffix) - 1;
+             const bool expert_stack = name.size() >= sl && name.compare(name.size() - sl, sl, suffix) == 0;
+-            for (ggml_backend_buffer_type_t b : extra_bufts) {
++            if (!(buf_mapa && expert_stack)) for (ggml_backend_buffer_type_t b : extra_bufts) {
+                 if (cpu_extra_buft_supports(dev, b, t, expert_stack)) { buft = b; break; }
+             }
+         }
++        if (buf_mapa && buft == m.buft && t != q8_head) {
++            const int64_t id = gguf_find_tensor(gf, name.c_str());
++            const size_t off = id < 0 ? m.mapa_bytes : gguf_get_data_offset(gf) + gguf_get_tensor_offset(gf, id);
++            if (off % 32 == 0 && off + ggml_nbytes(t) <= m.mapa_bytes &&
++                ggml_backend_tensor_alloc(buf_mapa, t, (char *) m.mapa + off) == GGML_STATUS_SUCCESS) { no_mapa.insert(t); continue; }
++        }
+         auto g = std::find_if(groups.begin(), groups.end(), [&](const auto & p) { return p.first == buft; });
+         if (g == groups.end()) { groups.push_back({buft, {}}); g = groups.end() - 1; }
+         g->second.push_back(t);
+@@ -281,6 +307,7 @@ bool zonos3_model_load(zonos3_model & m, const char * path, bool use_gpu) {
+     std::vector<char> buffer;
+     size_t total = 0;
+     for (ggml_tensor * t = ggml_get_first_tensor(meta); t; t = ggml_get_next_tensor(meta, t)) {
++        if (no_mapa.count(t)) { m.tensors.emplace(ggml_get_name(t), t); total += ggml_nbytes(t); continue; }
+         const int64_t id = gguf_find_tensor(gf, ggml_get_name(t));
+         const size_t n = t == q8_head ? (size_t) ggml_nelements(t) * sizeof(ggml_fp16_t) : ggml_nbytes(t);
+         buffer.resize(n);
+@@ -389,9 +416,18 @@ void zonos3_model_free(zonos3_model & m) {
+     for (ggml_backend_buffer_t b : m.bufs_w) ggml_backend_buffer_free(b);
+     if (m.ctx_w) ggml_free(m.ctx_w);
+     if (m.backend) ggml_backend_free(m.backend);
++#if !defined(_WIN32)
++    if (m.mapa) munmap(m.mapa, m.mapa_bytes);
++#endif
+     m = zonos3_model();
+ }
+ 
++void zonos3_model_descansar(zonos3_model & m) {
++#if !defined(_WIN32)
++    if (m.mapa) madvise(m.mapa, m.mapa_bytes, MADV_DONTNEED);
++#endif
++}
++
+ // Runtime expert mask — the dynamic equivalent of prune-cli. For each MoE layer in `keep` we
+ // build an additive [n_expert] vector (0 for kept experts, -inf for dropped) and hang it on the
+ // layer; build_moe adds it to the router logits before softmax (so the surviving experts'
+diff --git a/servers/ggml/src/zonos3.h b/servers/ggml/src/zonos3.h
+index 6f086d9..33785c9 100644
+--- a/servers/ggml/src/zonos3.h
++++ b/servers/ggml/src/zonos3.h
+@@ -77,6 +77,8 @@ struct zonos3_model {
+     std::map<std::string, ggml_tensor *> tensors;
+     bool is_gpu = false;
+     ggml_context * ctx_mask = nullptr;
++    // PMI, modo econômico: especialistas lidos direto do arquivo; o sistema traz e devolve as páginas conforme o uso.
++    void * mapa = nullptr; size_t mapa_bytes = 0;
+     ggml_backend_buffer_t buf_mask = nullptr;
+     // Skipping a layer omits its two sources from the Full AttnRes bank.
+     std::vector<char> layer_skip;
+@@ -95,6 +97,7 @@ inline constexpr bool ZONOS3_DEFAULT_USE_GPU = false;
+ 
+ bool zonos3_model_load(zonos3_model & model, const char * path, bool use_gpu);
+ void zonos3_model_free(zonos3_model & model);
++void zonos3_model_descansar(zonos3_model & m);  // devolve ao sistema as páginas do mapa
+ bool zonos3_set_expert_mask(zonos3_model & model, const std::map<int, std::vector<int>> & keep);
+ 
+ // Rows whose summed input embedding is REPLACED before emb_norm. Rows are absolute prompt rows.

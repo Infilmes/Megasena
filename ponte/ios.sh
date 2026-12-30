@@ -12,6 +12,7 @@ for a in $6; do b="$RUNNER_TEMP/$2-$s-$a"; mkdir -p "$b/p"
   alvo="$a-apple-ios16.4"; [ "$s" = iphonesimulator ] && alvo="$alvo-simulator"
   xcrun --sdk "$s" clang -target "$alvo" -r -nostdlib -Wl,-force_load,"$b/tudo.a" -Wl,-exported_symbol,"_${pre}_*" -o "$b/junto.o"
   echo "$a: $(nm -gU "$b/junto.o" | grep -c ' T ') funções visíveis, ggml visível: $(nm -gU "$b/junto.o" | grep -c '_ggml_' || true)"
+  nm -gU "$b/junto.o" | grep '_ggml_' | c++filt | head -8 || true
   libtool -static -o "$b/pronto.a" "$b/junto.o"; partes+=("$b/pronto.a")
 done
 lipo -create "${partes[@]}" -output "$m/ios/lib/lib$nome.a"

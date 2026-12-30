@@ -8,6 +8,7 @@ int main(int c, char** v) {
   if (c < 7) return 2;
   using R = std::chrono::steady_clock; char e[512] = {0}; auto t = R::now(); auto s = [&] { double d = std::chrono::duration<double>(R::now() - t).count(); t = R::now(); return d; };
   if (pv_falar("oi", v[5], 1, 0, "/dev/null", nullptr, e, 512) != 1) { puts("ERRO: falou sem abrir"); return 1; }
+  pv_economia(getenv("ECO") != nullptr);
   if (pv_abrir(v[1], v[2], atoi(v[3]), e, 512)) { printf("ERRO %s\n", e); return 1; }
   printf("abrir %.2f s\n", s());
   for (int i = 5, k = 1; i + 1 < c; i += 2, k++) {
