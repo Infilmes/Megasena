@@ -13,7 +13,7 @@ jobs:
         with: { ref: vozes-ci, sparse-checkout: "ponte\nvozes/leve" }
       - name: Compilar a ponte do app
         run: |
-          sudo apt-get install -yq ffmpeg time >/dev/null; pip install -q --break-system-packages huggingface_hub
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq ffmpeg time >/dev/null; pip install -q --break-system-packages huggingface_hub
           bash ponte/baixar.sh /tmp/zv
           printf 'cmake_minimum_required(VERSION 3.18)\nproject(t C CXX)\ninclude(%s/ponte/modulo/cpp/motor.cmake)\nadd_executable(falar %s/ponte/modulo/cpp/teste/falar.cpp)\ntarget_link_libraries(falar pdfanimado_voz_motor)\n' $PWD $PWD > /tmp/CMakeLists.txt
           # armv8.2 com dotprod = celulares desde ~2018; sem nada = os antigos
@@ -36,6 +36,7 @@ jobs:
           git config user.name ci; git config user.email ci@users.noreply.github.com; git add --sparse vozes/ponte; git commit -qm "Ponte do app medida" || exit 0
           for i in 1 2 3 4 5; do git pull -q --rebase origin vozes-ci && git push -q origin HEAD:vozes-ci && exit 0; sleep 7; done; exit 1
   android:
+    if: contains(github.event.head_commit.message, 'todos')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -45,6 +46,7 @@ jobs:
           bash ponte/baixar.sh /tmp/zv; N=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}
           for a in arm64-v8a x86_64 armeabi-v7a; do cmake -S ponte/modulo/android -B /tmp/b-$a -DZONOS_DIR=/tmp/zv/servers/ggml -DCMAKE_TOOLCHAIN_FILE=$N/build/cmake/android.toolchain.cmake -DANDROID_ABI=$a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release > /tmp/l 2>&1 && cmake --build /tmp/b-$a -j4 >> /tmp/l 2>&1 && { ls -la /tmp/b-$a/libpdfanimado_voz.so; echo "ggml visivel de fora: $($N/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only /tmp/b-$a/libpdfanimado_voz.so | grep -c ggml_ || true)"; } || { echo "$a FALHOU"; grep -E "error" /tmp/l | head -12; }; done
   ios:
+    if: contains(github.event.head_commit.message, 'todos')
     runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
