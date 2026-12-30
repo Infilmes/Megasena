@@ -1,0 +1,37 @@
+name: vozes-15-compila
+on:
+  push:
+    branches: [vozes-ci]
+    paths: ['vozes/pedido-compila.txt']
+permissions: { contents: read }
+jobs:
+  compila:
+    strategy: { fail-fast: false, matrix: { alvo: [android, ios] } }
+    runs-on: ${{ matrix.alvo == 'ios' && 'macos-15' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - name: Codigo (MIT) e alvo do Rust
+        run: |
+          git clone -q --depth 1 https://github.com/Zyphra/ZONOS3-Mini z; cd z; git submodule update -q --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
+          rustup update stable >/dev/null 2>&1 || true
+          python3 - <<'P'
+          p='servers/ggml/CMakeLists.txt'; s=open(p).read()
+          s=s.replace('${TEXTNORM_TARGET_DIR}/release/libzyphra','${TEXTNORM_TARGET_DIR}/$ENV{ALVO_RUST}/release/libzyphra')
+          s=s.replace('COMMAND ${CARGO} rustc --release','COMMAND ${CARGO} rustc --target $ENV{ALVO_RUST} --release')
+          open(p,'w').write(s)
+          P
+      - name: Android arm64
+        if: matrix.alvo == 'android'
+        run: |
+          export ALVO_RUST=aarch64-linux-android; rustup target add $ALVO_RUST; N=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$N/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android28-clang
+          cd z/servers/ggml; cmake -B b -DCMAKE_TOOLCHAIN_FILE=$N/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DCMAKE_BUILD_TYPE=Release -DGGML_OPENMP=OFF -DGGML_NATIVE=OFF -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER | tail -5
+          cmake --build b -j4 --target zonos3-cli > /tmp/l 2>&1 || { grep -E "error|Error|undefined" /tmp/l | head -40; exit 1; }
+          $N/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip -o /tmp/s b/zonos3-cli; ls -la /tmp/s; file /tmp/s
+      - name: iPhone arm64
+        if: matrix.alvo == 'ios'
+        run: |
+          export ALVO_RUST=aarch64-apple-ios IPHONEOS_DEPLOYMENT_TARGET=16.4; rustup target add $ALVO_RUST
+          cd z/servers/ggml; cmake -B b -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.4 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON -DGGML_OPENMP=OFF -DCMAKE_MACOSX_BUNDLE=OFF -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER | tail -5
+          cmake --build b -j4 --target zonos3 zonos3-audio zyphra-textnorm-build > /tmp/l 2>&1 || { grep -E "error|Error|undefined" /tmp/l | head -40; exit 1; }
+          find b -name "*.a" | xargs ls -la
