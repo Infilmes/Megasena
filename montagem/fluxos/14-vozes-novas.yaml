@@ -16,7 +16,12 @@ name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: 14-antes
-- tapOn: "Instalar vozes"
+# O 11 pode ter instalado antes (run 52685522280).
+- runFlow:
+    when:
+      visible: "Instalar vozes"
+    commands:
+      - tapOn: "Instalar vozes"
 - extendedWaitUntil:
     visible: "Vozes instaladas neste aparelho.*"
     timeout: 1200000
