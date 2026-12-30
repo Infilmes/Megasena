@@ -51,9 +51,9 @@ test('Animar: a gravação vira faixa de narração válida na linha do tempo',(
 });
 
 test('PDF Animado: a própria voz vira a narração da página e substitui a narração anterior daquela página',()=>{
- const tts=attachNarration([],1,7,wav(800,24000));assert.equal(isGeneratedNarration(tts[0]),true);
+ const tts=attachNarration([],1,107,wav(800,24000));assert.equal(isGeneratedNarration(tts[0]),true);
  const minha=attachNarration(tts,1,MINHA_VOZ,wav(1500));assert.equal(minha.length,1);assert.equal(minha[0].title,ownVoiceTitle(1));assert.equal(isGeneratedNarration(minha[0]),false);assert.equal(isPageNarration(minha[0]),true);
  const android=attachNarration(minha,1,MINHA_VOZ,adts(100));assert.equal(android.length,1);assert.equal(android[0].bytes.length,2000);
- const volta=attachNarration(android,1,3,wav(800,24000));assert.equal(volta.length,1);assert.equal(volta[0].title,'Narração · Voz 3 · página 2');
- assert.throws(()=>attachNarration([],0,MINHA_VOZ,new Uint8Array(200).fill(1)));assert.throws(()=>attachNarration([],0,7,adts(50)));
+ const volta=attachNarration(android,1,103,wav(800,24000));assert.equal(volta.length,1);assert.equal(volta[0].title,'Narração · Voz Homem, conversa 2 · página 2');
+ assert.throws(()=>attachNarration([],0,MINHA_VOZ,new Uint8Array(200).fill(1)));assert.throws(()=>attachNarration([],0,107,adts(50)));
 });

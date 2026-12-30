@@ -29,3 +29,6 @@ test('aparelho sem memória ou espaço recebe explicação', () => {
   assert.equal(motivoSemVoz(6 * 1024 ** 3, 9e9, 8.6e8), null);
   assert.equal(motivoSemVoz(null, null, 8.6e8), null);
 });
+test('as 11 vozes aprovadas pela dona em 30/12 aparecem no app sem variável de teste', () => {
+  assert.deepEqual([...APROVADAS_NO_CELULAR].sort().join(''), 'ACEFHIJKLMN');
+});

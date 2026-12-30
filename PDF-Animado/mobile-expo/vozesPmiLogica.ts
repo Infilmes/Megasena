@@ -16,7 +16,7 @@ export const VOZES_PMI: readonly FichaPmi[] = [
 ];
 
 /** Só entram no app as que a dona aprovar NESTA versão leve (áudios "Leve"). Vazio = nada aparece para a pessoa. */
-const APROVADAS: readonly LetraVoz[] = [];
+const APROVADAS: readonly LetraVoz[] = ['A', 'C', 'E', 'F', 'H', 'I', 'J', 'K', 'L', 'M', 'N'];
 // Só a montagem de teste (emulador) define esta variável; o app da pessoa nunca a leva.
 const EM_TESTE = (process.env.EXPO_PUBLIC_VOZES_PMI_TESTE ?? '').split('').filter((c: string): c is LetraVoz => VOZES_PMI.some(v => v.id === c));
 export const APROVADAS_NO_CELULAR: readonly LetraVoz[] = APROVADAS.length ? APROVADAS : EM_TESTE;

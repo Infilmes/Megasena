@@ -5,7 +5,6 @@ cd PDF-Animado/mobile-expo
 # Vozes novas: código do motor em versão fixa. A variável libera as 11 vozes SÓ nesta montagem de teste (ainda sem aprovação da dona).
 bash "../../montagem/voz/baixar.sh" modules/pdfanimado-voz/third_party/zonos
 bash "../../montagem/voz/baixar-legenda.sh" modules/pdfanimado-legenda/third_party/whisper
-export EXPO_PUBLIC_VOZES_PMI_TESTE=ACEFHIJKLMN
 npm install --no-audit --no-fund
 npx tsc --noEmit -p . > "$SAIDA/typecheck.log" 2>&1 || echo "tsc com erros (ver typecheck.log)"
 npx expo prebuild --platform android --no-install
