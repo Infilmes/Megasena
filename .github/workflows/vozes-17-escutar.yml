@@ -1,0 +1,16 @@
+name: vozes-17-escutar
+on: { push: { branches: [vozes-ci], paths: ['vozes/noapp/**'] } }
+jobs:
+  ouvir:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: "vozes/noapp\nvozes/aprovadas" }
+      - run: |
+          pip install -q faster-whisper "av<17" librosa
+          python3 - <<'P'
+          import glob,librosa
+          from faster_whisper import WhisperModel
+          m=WhisperModel('small',device='cpu',compute_type='int8')
+          for f in sorted(glob.glob('vozes/noapp/*.wav')): print('OUVI',f,' '.join(x.text.strip() for x in m.transcribe(librosa.load(f,sr=16000)[0],language='pt')[0]))
+          P
