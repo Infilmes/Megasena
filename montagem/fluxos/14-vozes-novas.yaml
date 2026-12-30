@@ -12,7 +12,19 @@ name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
     file: comum/abrir-tela.yaml
     env:
       TELA: Leitor
-- tapOn: "Vozes"
+# Simulador lento perde toque (run 52779927965): insiste até a tela Vozes abrir de verdade.
+- repeat:
+    while:
+      notVisible: "Vozes do aparelho.*"
+    times: 6
+    commands:
+      - tapOn:
+          text: "Vozes"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Vozes do aparelho.*"
+          timeout: 60000
+          optional: true
 - waitForAnimationToEnd:
     timeout: 4000
 - takeScreenshot: 14-antes

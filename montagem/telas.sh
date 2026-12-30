@@ -12,6 +12,11 @@ familia="${4:-$(printf '%s' "${nome:-simulador}" | tr -c 'A-Za-z0-9._-' '_' | se
 marca="$out/.inicio"; : > "$marca"; relato="$out/relato.txt"
 { echo "aparelho: ${nome:-?} ($udid)"; echo "bundle: $bundle"; echo "início: $(date -u)"; } > "$relato"
 
+# Depois de ligar, o iPhone simulado passa minutos se arrumando (carga 200+ em 4 núcleos) e os toques se perdem: espera acalmar.
+sudo mdutil -a -i off >/dev/null 2>&1 || true
+for i in $(seq 1 40); do c=$(sysctl -n vm.loadavg | awk '{print int($2)}'); [ "$c" -lt 15 ] && break; sleep 30; done
+{ echo "carga antes de testar: $(sysctl -n vm.loadavg) (esperou $((i*30)) s)"; ps -Aro pcpu,comm | head -12; } >> "$relato"
+
 # Microfone e reconhecimento de fala liberados de antemão (os fluxos ainda tocam "Allow"/"Permitir" se o diálogo aparecer).
 # "speech-recognition" é um dos serviços aceitos por "xcrun simctl privacy" (lista em "xcrun simctl help privacy").
 xcrun simctl privacy "$udid" grant microphone "$bundle" >/dev/null 2>&1 || echo "aviso: não consegui liberar o microfone pelo simctl" >> "$relato"

@@ -8,10 +8,22 @@ name: "04 Reprodutor de áudio e vídeo"
     stopApp: true
 - waitForAnimationToEnd:
     timeout: 10000
-- runFlow:
-    file: comum/abrir-tela.yaml
-    env:
-      TELA: Reprodutor de áudio e vídeo
+- repeat:
+    while:
+      notVisible:
+        id: reprodutor-repetir
+    times: 4
+    commands:
+      - runFlow:
+          file: comum/abrir-tela.yaml
+          env:
+            TELA: Reprodutor de áudio e vídeo
+      - scrollUntilVisible:
+          element:
+            id: reprodutor-repetir
+          direction: DOWN
+          timeout: 60000
+          optional: true
 - takeScreenshot: 04-reprodutor-aberto
 # Primeiro "Repetir: esta": num emulador lento o vídeo acabava e a lista passava para o próximo (runs 52502462400 e 52502462436).
 - repeat:
