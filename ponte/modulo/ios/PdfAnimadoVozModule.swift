@@ -5,9 +5,10 @@ public class PdfAnimadoVozModule: Module {
   private let fila = DispatchQueue(label: "pdfanimado.voz", qos: .userInitiated)
   public func definition() -> ModuleDefinition {
     Name("PdfAnimadoVoz")
-    AsyncFunction("abrir") { (motor: String, decodificador: String, threads: Int, promise: Promise) in
+    AsyncFunction("abrir") { (motor: String, decodificador: String, threads: Int, economia: Bool, promise: Promise) in
       self.fila.async {
         var erro = [CChar](repeating: 0, count: 512)
+        pv_economia(economia ? 1 : 0)
         if pv_abrir(motor, decodificador, Int32(threads), &erro, 512) == 0 { promise.resolve(nil) }
         else { promise.reject("ERR_PDFANIMADO_VOZ", String(cString: erro)) }
       }

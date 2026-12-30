@@ -5,7 +5,8 @@
 static std::string txt(JNIEnv* e, jbyteArray a) { jsize n = e->GetArrayLength(a); std::string s((size_t)n, '\0'); e->GetByteArrayRegion(a, 0, n, reinterpret_cast<jbyte*>(&s[0])); return s; }
 static jbyteArray bytes(JNIEnv* e, const std::string& s) { auto a = e->NewByteArray((jsize)s.size()); e->SetByteArrayRegion(a, 0, (jsize)s.size(), reinterpret_cast<const jbyte*>(s.data())); return a; }
 #define F(tipo, nome) extern "C" JNIEXPORT tipo JNICALL Java_expo_modules_pdfanimadovoz_VozNativa_##nome
-F(jbyteArray, abrir)(JNIEnv* e, jobject, jbyteArray a, jbyteArray b, jint t) {
+F(jbyteArray, abrir)(JNIEnv* e, jobject, jbyteArray a, jbyteArray b, jint t, jboolean economia) {
+  pv_economia(economia ? 1 : 0);
   char erro[512] = {0};
   return pv_abrir(txt(e, a).c_str(), txt(e, b).c_str(), t, erro, sizeof erro) ? bytes(e, erro) : nullptr;
 }

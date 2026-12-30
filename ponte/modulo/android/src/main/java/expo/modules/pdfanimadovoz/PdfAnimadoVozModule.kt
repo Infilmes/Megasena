@@ -19,7 +19,7 @@ object VozNativa {
     val rapida = novo() && try { System.loadLibrary("pdfanimado_voz_rapida"); true } catch (e: UnsatisfiedLinkError) { false }
     if (!rapida) System.loadLibrary("pdfanimado_voz")
   }
-  external fun abrir(motor: ByteArray, decodificador: ByteArray, threads: Int): ByteArray?
+  external fun abrir(motor: ByteArray, decodificador: ByteArray, threads: Int, economia: Boolean): ByteArray?
   external fun falar(texto: ByteArray, voz: ByteArray, semente: Int, ritmo: Double, saida: ByteArray, segundos: DoubleArray): ByteArray?
   external fun cancelar()
   external fun fechar()
@@ -35,8 +35,8 @@ class PdfAnimadoVozModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("PdfAnimadoVoz")
-    AsyncFunction("abrir") { motor: String, decodificador: String, threads: Int, promise: Promise ->
-      correr(promise) { ok(VozNativa.abrir(motor.toByteArray(), decodificador.toByteArray(), threads)); null }
+    AsyncFunction("abrir") { motor: String, decodificador: String, threads: Int, economia: Boolean, promise: Promise ->
+      correr(promise) { ok(VozNativa.abrir(motor.toByteArray(), decodificador.toByteArray(), threads, economia)); null }
     }
     AsyncFunction("falar") { texto: String, voz: String, semente: Int, ritmo: Double, saida: String, promise: Promise ->
       correr(promise) {
