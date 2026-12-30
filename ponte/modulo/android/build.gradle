@@ -1,0 +1,31 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.pdfanimadovoz'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.pdfanimadovoz"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+    // Só as arquiteturas que a montagem pede (no emulador, x86_64).
+    ndk { abiFilters(*((project.findProperty('reactNativeArchitectures') ?: 'arm64-v8a,x86_64').toString().split(','))) }
+    externalNativeBuild {
+      cmake {
+        arguments "-DANDROID_STL=c++_shared"
+        cppFlags "-O3"
+      }
+    }
+  }
+  externalNativeBuild {
+    cmake { path "CMakeLists.txt"; version "3.22.1" }
+  }
+  packagingOptions { jniLibs { useLegacyPackaging = false } }
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}
