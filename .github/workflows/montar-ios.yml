@@ -48,7 +48,7 @@ jobs:
       max-parallel: 3
       matrix:
         # [so-c] no recado roda só o Reprodutor.
-        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-voz]') && '[{"nome":"f","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"},{"nome":"f","filtro":"^(00|14|15)"}]') }}
+        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-16]') && '[{"nome":"a","filtro":"^(00|01)"},{"nome":"g","filtro":"^(00|16)"}]' || contains(github.event.head_commit.message, '[so-voz]') && '[{"nome":"f","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"},{"nome":"f","filtro":"^(00|14|15)"},{"nome":"g","filtro":"^(00|16)"}]') }}
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 210
     env:
