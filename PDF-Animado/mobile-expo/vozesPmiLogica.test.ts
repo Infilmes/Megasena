@@ -32,3 +32,6 @@ test('aparelho sem memória ou espaço recebe explicação', () => {
 test('as 11 vozes aprovadas pela dona em 30/12 aparecem no app sem variável de teste', () => {
   assert.deepEqual([...APROVADAS_NO_CELULAR].sort().join(''), 'ACEFHIJKLMN');
 });
+test('celular vendido como 3 GB (informa 2,7) é aceito; de 2 GB, não', () => {
+  assert.equal(motivoSemVoz(2.7 * 1024 ** 3, 5e9, 1e9), null); assert.match(motivoSemVoz(1.9 * 1024 ** 3, 5e9, 1e9) ?? '', /3 GB/);
+});

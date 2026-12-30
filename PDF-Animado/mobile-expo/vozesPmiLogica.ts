@@ -53,7 +53,8 @@ export function frasesParaFalar(texto: string): string[] {
 }
 
 /** Memória que o motor usa (medida: 0,94 GB) mais folga para o resto do app. */
-export const MEMORIA_MINIMA = 3 * 1024 ** 3;
+/** Aparelho vendido com 3 GB informa por volta de 2,7 a 2,9: o corte fica abaixo disso para não recusar quem tem 3 GB. */
+export const MEMORIA_MINIMA = 2.6 * 1024 ** 3;
 export function motivoSemVoz(memoriaTotal: number | null | undefined, espacoLivre: number | null | undefined, bytes: number): string | null {
   if (memoriaTotal && memoriaTotal < MEMORIA_MINIMA) return 'Estas vozes precisam de um aparelho com 3 GB de memória ou mais.';
   if (espacoLivre !== null && espacoLivre !== undefined && espacoLivre < bytes * 1.1) return `Libere espaço no aparelho: as vozes ocupam ${(bytes / 1e9).toFixed(1).replace('.', ',')} GB.`;
