@@ -16,7 +16,7 @@ function Faixa({row,timeline,time,selected,locked,p,cor,alto}:{row:ReturnType<ty
  const ref=useRef<React.ComponentRef<typeof View>>(null),box=useRef({x:0,w:0}),alvo=useRef<Alvo|null>(null),[fantasma,setFantasma]=useState<{alvo:Alvo;dx:number}|null>(null);
  const ms=(dx:number)=>box.current.w>0?Math.round(dx/box.current.w*cur.current.timeline.duration):0;
  const tempoEm=(pageX:number)=>Math.round(Math.max(0,Math.min(1,(pageX-box.current.x)/Math.max(1,box.current.w)))*cur.current.timeline.duration);
- const fim=(g:PanResponderGestureState)=>{const {row,timeline,locked,p}=cur.current;const a=alvo.current;alvo.current=null;setFantasma(null);if(!a)return;
+ const fim=(g:PanResponderGestureState)=>{const {row,timeline,locked,p}=cur.current;const a=alvo.current;alvo.current=null;setFantasma(null);if(!a||(Math.abs(g.dy)>8&&Math.abs(g.dy)>Math.abs(g.dx)))return; // rolagem da tela não edita a faixa
   if(Math.abs(g.dx)<5){p.onSelect(row.id);p.onSeek(a.tipo==='chave'?a.tempo:tempoEm(g.x0));return}
   if(a.tipo==='cursor')return;if(locked){p.onSelect(row.id);return}const d=ms(g.dx);
   if(a.tipo==='chave')p.onMoveKey?.(row.id,a.tempo,Math.max(0,Math.min(timeline.duration,a.tempo+d)));

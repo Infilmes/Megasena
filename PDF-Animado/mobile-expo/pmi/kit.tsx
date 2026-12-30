@@ -1,6 +1,7 @@
 // PMI — peças comuns em Liquid Glass. Tudo é componente nativo: nada de fotografia de interface.
 import {sombrear} from './sombra';
 import React,{createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {decidirGesto,type Gesto} from './gestoBarra';
 import {Image,Modal,PanResponder,Pressable,ScrollView,StyleSheet,Text,TextInput,View,useWindowDimensions,type ScrollViewProps,type StyleProp,type TextStyle,type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import Svg,{Rect} from 'react-native-svg';
@@ -79,7 +80,10 @@ export function Seletor<K extends string|number>({rotulo,valor,opcoes,onMudar,de
 /** Controle deslizante de 0 a 1 (dedo, caneta ou mouse). */
 export function Deslizante({valor,onMudar,onSoltar,rotulo,style,testID,desligado=false}:{valor:number;onMudar:(v:number)=>void;onSoltar?:(v:number)=>void;rotulo:string;style?:StyleProp<ViewStyle>;testID?:string;desligado?:boolean}){
  const m=usePmi(),larg=useRef(1),ini=useRef(0),v=Math.min(1,Math.max(0,valor||0)),ref=useRef({onMudar,onSoltar,desligado});ref.current={onMudar,onSoltar,desligado};
- const pr=useRef((()=>{const val=(x:number)=>Math.min(1,Math.max(0,x/larg.current));let ult=0;return PanResponder.create({onStartShouldSetPanResponder:()=>!ref.current.desligado,onMoveShouldSetPanResponder:(_e,g)=>!ref.current.desligado&&Math.abs(g.dx)>Math.abs(g.dy),onPanResponderTerminationRequest:()=>false,onPanResponderGrant:e=>{ini.current=e.nativeEvent.locationX;ult=val(ini.current);ref.current.onMudar(ult)},onPanResponderMove:(_e,g)=>{ult=val(ini.current+g.dx);ref.current.onMudar(ult)},onPanResponderRelease:()=>ref.current.onSoltar?.(ult),onPanResponderTerminate:()=>ref.current.onSoltar?.(ult)})})()).current;
+ const pr=useRef((()=>{const val=(x:number)=>Math.min(1,Math.max(0,x/larg.current));let ult=0,g:Gesto='espera';const mudar=(x:number)=>{ult=val(x);ref.current.onMudar(ult)};
+  return PanResponder.create({onStartShouldSetPanResponder:()=>!ref.current.desligado,onMoveShouldSetPanResponder:(_e,k)=>!ref.current.desligado&&Math.abs(k.dx)>Math.abs(k.dy),onShouldBlockNativeResponder:()=>false,onPanResponderTerminationRequest:()=>g!=='arrasta',
+   onPanResponderGrant:e=>{g='espera';ini.current=e.nativeEvent.locationX},onPanResponderMove:(_e,k)=>{g=decidirGesto(g,k.dx,k.dy);if(g==='arrasta')mudar(ini.current+k.dx)},
+   onPanResponderRelease:()=>{if(g==='rola')return;if(g==='espera')mudar(ini.current);ref.current.onSoltar?.(ult)},onPanResponderTerminate:()=>{if(g==='arrasta')ref.current.onSoltar?.(ult)}})})()).current;
  const h=m.d(6),b=m.d(15);
  return <View testID={testID} accessible accessibilityRole="adjustable" accessibilityLabel={rotulo} accessibilityValue={{min:0,max:100,now:Math.round(v*100)}} accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>{const n=Math.min(1,Math.max(0,v+(e.nativeEvent.actionName==='increment'?.05:-.05)));onMudar(n);onSoltar?.(n)}} onLayout={e=>{larg.current=Math.max(1,e.nativeEvent.layout.width)}} {...pr.panHandlers} style={[{flex:1,minHeight:m.d(30),justifyContent:'center'},desligado&&s.off,style]}>
   <View pointerEvents="none" style={{height:h,borderRadius:h/2,backgroundColor:'#bcd9e1',overflow:'hidden'}}><View style={{width:`${v*100}%`,height:h,backgroundColor:'#0ab3b9',backgroundImage:'linear-gradient(90deg, #0597a2, #3fe0dc)'} as ViewStyle}/></View>
