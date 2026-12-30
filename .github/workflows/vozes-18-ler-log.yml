@@ -1,0 +1,13 @@
+name: vozes-18-ler-log
+on: { push: { branches: [vozes-ci], paths: ['vozes/pedido-log.txt'] } }
+permissions: { contents: read, actions: read }
+jobs:
+  ler:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: vozes/pedido-log.txt, sparse-checkout-cone-mode: false }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh run download "$(tr -dc 0-9 < vozes/pedido-log.txt)" -R "$GITHUB_REPOSITORY" -n logs-compilar -D l
+          for f in l/build-simulador*.log; do echo "ERRO== $f"; grep -nE "^ld:|Undefined symbols|referenced from|\", |duplicate symbol|error:|symbol\(s\)|building for" "$f" | cut -c1-260 | sort -u -t: -k2 | head -60 | sed 's/^/ERRO /'; done
