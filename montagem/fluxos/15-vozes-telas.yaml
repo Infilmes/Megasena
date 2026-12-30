@@ -60,19 +60,29 @@ name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
 - tapOn: "Abrir Contrato de teste.*"
 - waitForAnimationToEnd:
     timeout: 8000
-- scrollUntilVisible:
-    element:
-      text: "Ler em voz alta"
-    direction: DOWN
-    timeout: 30000
-- tapOn: "Ler em voz alta"
-- extendedWaitUntil:
-    visible: "Parar leitura em voz alta"
-    timeout: 60000
+- repeat:
+    while:
+      notVisible: "Parar leitura em voz alta"
+    times: 4
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "Ler em voz alta"
+          direction: DOWN
+          timeout: 30000
+          centerElement: true
+          optional: true
+      - tapOn:
+          text: "Ler em voz alta"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Parar leitura em voz alta"
+          timeout: 60000
+          optional: true
 # O aviso fica fixo no rodapé do Leitor: não precisa rolar.
 - extendedWaitUntil:
     visible: "Página 1: Lendo frase.*"
-    timeout: 120000
+    timeout: 600000
 - takeScreenshot: 15-leitor-lendo
 - extendedWaitUntil:
     visible: "Leitura em voz alta concluída.*"

@@ -29,7 +29,7 @@ export function corHex(c:string):[number,number,number]{if(!/^#[0-9a-fA-F]{6}$/.
  */
 export function partesSoNoAparelho(t:Timeline):string[]{
  const out=new Set<string>();
- for(const l of t.layers){const k=layerKind(l);if(k==='book3d')out.add('Livro 3D');else if(k==='depth3d')out.add('3D a olho nu');else if(k==='telao3d')out.add('Telão 3D')}
+ for(const l of t.layers){const k=layerKind(l);if(k==='book3d')out.add('Livro 3D');else if(k==='depth3d')out.add('3D a olho nu');else if(k==='telao3d')out.add('Telão 3D');else if(!l.image&&k!=='effect'&&textoForaDaFonte(l.text))out.add('texto com emoji ou outro alfabeto')}
  if((t.media??[]).some(m=>m.kind==='VIDEO'))out.add('vídeo importado');
  return [...out];
 }
@@ -59,6 +59,14 @@ const larguraTexto=(s:string)=>Array.from(s).reduce((n,c)=>n+avanco(c),0)/UNIDAD
 export function quebrarLinhas(texto:string,max:number):string[]{
  const out:string[]=[];for(const par of texto.split('\n')){let linha='';for(const w of par.split(/\s+/).filter(Boolean)){const prova=linha?linha+' '+w:w;if(linha&&larguraTexto(prova)>max){out.push(linha);linha=w}else linha=prova}out.push(linha)}
  return out;
+}
+/** Letras que a fonte do vídeo não tem (emoji, outros alfabetos): essas o próprio aparelho desenha. */
+export const textoForaDaFonte=(t:string)=>Array.from(t).some(c=>!/\s/.test(c)&&!glifos[c]&&!glifos[c.normalize('NFD')[0]]);
+/** O mesmo desenho do vídeo como caminho SVG, para a prévia mostrar exatamente a letra e a quebra de linha que serão exportadas. */
+export function caminhoDoTexto(texto:string,letra:number,caixaL:number):{d:string;largura:number;altura:number}{
+ const e=arestasTexto(texto,letra,caixaL),n=(v:number)=>String(Math.round(v*100)/100);let d='',ux=NaN,uy=NaN,mx=caixaL/2,my=letra;
+ for(let i=0;i<e.length;i+=4){if(e[i]!==ux||e[i+1]!==uy)d+='M'+n(e[i])+' '+n(e[i+1]);d+='L'+n(e[i+2])+' '+n(e[i+3]);ux=e[i+2];uy=e[i+3];mx=Math.max(mx,Math.abs(ux));my=Math.max(my,Math.abs(uy))}
+ return {d,largura:Math.ceil(mx*2)+2,altura:Math.ceil(my*2)+2};
 }
 /** Arestas (x0,y0,x1,y1) do texto em coordenadas locais da camada (origem no centro, y para baixo). */
 function arestasTexto(texto:string,letra:number,caixaL:number):number[]{

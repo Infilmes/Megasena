@@ -92,3 +92,11 @@ test('exporta MP4 de verdade (camadas, linha do tempo e áudio) e confere o arqu
   const rms=somDoMP4(mp4);assert.ok(rms(100,900)<50,'silêncio '+rms(100,900));assert.ok(rms(1100,1900)>3000,'tom '+rms(1100,1900));
  }finally{if(!process.env.PROVA_MP4_SAIDA)rmSync(pasta,{recursive:true,force:true})}
 });
+
+test('prévia usa o mesmo contorno e a mesma quebra de linha do vídeo', async () => {
+  const {caminhoDoTexto, textoForaDaFonte} = await import('./quadroAnimar.ts');
+  const c = caminhoDoTexto('Novo texto', 105, 576);
+  assert.match(c.d, /^M-?[\d.]+ -?[\d.]+L/); assert.ok(!c.d.includes('NaN'));
+  assert.equal(c.largura, 578);
+  assert.equal(textoForaDaFonte('Olá, coração! 100% ção'), false); assert.equal(textoForaDaFonte('Oi 😀'), true);
+});

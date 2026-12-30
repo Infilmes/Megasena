@@ -95,10 +95,10 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
       {trabalhando
         ? botao('Cancelar exportação', () => { cancelar.current = true; cancelarMP4(); })
         : botao('Exportar vídeo MP4', () => void exportarMP4(), false, true)}
+      {!!status && <Text testID="animar-exportar-status" accessibilityLiveRegion="polite" style={s.texto}>{status}</Text>}
       {pronto && <View style={s.linha}>{acoesPara(pronto.nome).map(a => <React.Fragment key={a}>{botao(rotuloDaAcao[a], () => void sair(a), trabalhando)}</React.Fragment>)}</View>}
       <Text style={s.titulo}>Criar meu PDF Animado</Text>
       {botao('Enviar ao Criar meu PDF Animado', () => { onClose(); onEnviarPDF(); }, trabalhando)}
-      <Text testID="animar-exportar-status" accessibilityLiveRegion="polite" style={s.texto}>{status}</Text>
     </ScrollView></SafeAreaView>
   </Modal>;
 }
