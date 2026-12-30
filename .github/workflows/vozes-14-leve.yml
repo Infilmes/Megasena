@@ -10,7 +10,7 @@ jobs:
     timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
-        with: { ref: vozes-ci, sparse-checkout: 'vozes/aprovadas', fetch-depth: 1 }
+        with: { ref: vozes-ci, sparse-checkout: "vozes/aprovadas\nvozes/leve", fetch-depth: 1 }
       - name: Ferramentas
         run: |
           sudo apt-get update -q; sudo apt-get install -yq cmake ninja-build ffmpeg time libssl-dev
@@ -37,6 +37,7 @@ jobs:
           t1="Naquela manhã, a cidade acordou diferente. As ruas estavam vazias, e eu tive a certeza de que alguma coisa importante ia acontecer."
           t2="Você já parou para pensar por que a gente confia em uma pessoa e desconfia de outra? Às vezes, a resposta está nos pequenos gestos."
           for v in A C E F H I J K L M N; do
+            [ -s $O/$v.codes.npy ] && continue
             ffmpeg -v error -y -i vozes/aprovadas/$v.mp3 -ar 48000 -ac 1 /tmp/w/$v.wav
             $Z $B --cpu --tts "Bom dia." /tmp/w/x.wav --zac $D --clone /tmp/w/$v.wav --speaker-mode reference --zac-encoder /tmp/m/gguf/zac-encoder.gguf --ssl-teacher /tmp/m/gguf/ssl-teacher.gguf --save-reference $O/$v.codes.npy --seed 7 > /tmp/w/$v-ref.log 2>&1 || { echo "$v guardar voz FALHOU"; head -4 /tmp/w/$v-ref.log; tail -8 /tmp/w/$v-ref.log; exit 1; }
             for n in 1 2; do t=t$n; q=0-3; [ $n = 2 ] && q=0-1
@@ -45,7 +46,7 @@ jobs:
               echo "$v-$n nucleos $q | $(tail -1 /tmp/tempo) | audio $(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/w/$v-$n.wav) s" | tee -a $O/medidas.txt
             done
           done
-          cp /tmp/w/A-1.log $O/log-A-1.txt; python3 - <<'P' | tee vozes/leve/ouvido.txt
+          cp /tmp/w/L-1.log $O/log-L-1.txt; python3 - <<'P' | tee vozes/leve/ouvido.txt
           import glob,librosa,torch,numpy as np
           from faster_whisper import WhisperModel
           from speechbrain.inference.speaker import EncoderClassifier
