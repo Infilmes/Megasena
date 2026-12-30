@@ -4,6 +4,7 @@
 // em pedaços (narrarLogica.gravadorWav), sem guardar a narração inteira na memória.
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { tocarAteOFim } from './tocarSom.ts';
 import { PDFText } from 'react-native-pdf-jsi';
 import { abrirVozes } from './vozesApp';
 import { falanteDaVoz } from './vozesAppLogica';
@@ -32,16 +33,6 @@ export async function textoDoPdf(uri: string, indices: readonly number[], deMani
   const r = textoDasPaginas(porPagina, indices);
   if (!r.texto) throw Error('Estas páginas não têm texto que dê para ler (podem ser só imagem). Cole o texto na caixa.');
   return r;
-}
-
-function tocarAteOFim(player: AudioPlayer, uri: string, ativo: () => boolean): Promise<void> {
-  return new Promise(resolve => {
-    let fim = false;
-    const acabar = () => { if (fim) return; fim = true; clearInterval(vigia); sub.remove(); resolve(); };
-    const sub = player.addListener('playbackStatusUpdate', s => { if (s.didJustFinish) acabar(); });
-    const vigia = setInterval(() => { if (!ativo()) { player.pause(); acabar(); } }, 150);
-    player.replace({ uri }); player.play();
-  });
 }
 
 export type ResultadoNarracao = { uri: string; nome: string; bytes: number; duracaoMs: number; completa: boolean; frases: number };

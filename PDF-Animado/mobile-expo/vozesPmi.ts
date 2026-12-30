@@ -3,9 +3,11 @@ import { requireOptionalNativeModule } from 'expo';
 import * as Device from 'expo-device';
 import { Directory, File, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { tocarAteOFim } from './tocarSom.ts';
 import { CODIGOS_VOZES } from './vozesPmiCodigos.ts';
 import { ARQUIVOS_MOTOR, bytesDoMotor, frasesParaFalar, motivoSemVoz, ritmoDaVelocidade, type LetraVoz } from './vozesPmiLogica.ts';
-import { mesmaSoma, tocarEnquantoGera } from './vozesRapidoLogica.ts';
+import { arquivoPronto, baixarArquivos, caminhoNativo } from './baixarMotor.ts';
+import { tocarEnquantoGera } from './vozesRapidoLogica.ts';
 
 type Nativo = {
   abrir(motor: string, som: string, threads: number): Promise<void>;
@@ -14,12 +16,9 @@ type Nativo = {
 };
 const nativo = requireOptionalNativeModule<Nativo>('PdfAnimadoVoz');
 const pasta = () => new Directory(Paths.document, 'vozes', 'pmi');
-export const caminho = (f: File) => decodeURIComponent(f.uri.replace(/^file:\/\//, ''));
-const marca = (nome: string) => new File(pasta(), nome + '.ok');
+export const caminho = caminhoNativo;
 
-const pronto = (a: (typeof ARQUIVOS_MOTOR)[number]) => {
-  try { const f = new File(pasta(), a.nome), m = marca(a.nome); return f.exists && f.size === a.bytes && m.exists && mesmaSoma(m.textSync(), a.sha256); } catch { return false; }
-};
+const pronto = (a: (typeof ARQUIVOS_MOTOR)[number]) => arquivoPronto(pasta(), a);
 export const vozesPmiInstaladas = () => Boolean(nativo) && ARQUIVOS_MOTOR.every(pronto);
 
 /** Baixa o que faltar e confere cada arquivo. O que já está certo não é baixado de novo. */
@@ -28,19 +27,7 @@ export async function instalarVozesPmi(aoProgresso?: (texto: string, fracao: num
   const faltam = ARQUIVOS_MOTOR.filter(a => !pronto(a));
   const motivo = motivoSemVoz(Device.totalMemory, Paths.availableDiskSpace, bytesDoMotor(faltam));
   if (motivo) throw Error(motivo);
-  const dir = pasta(); if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-  const total = bytesDoMotor(); let feitos = total - bytesDoMotor(faltam);
-  for (const a of faltam) {
-    aoProgresso?.('Baixando as vozes…', feitos / total);
-    const final = new File(dir, a.nome), temp = new File(dir, a.nome + '.baixando');
-    if (temp.exists) temp.delete();
-    const vigia = setInterval(() => { try { if (temp.exists) aoProgresso?.('Baixando as vozes…', (feitos + (temp.size ?? 0)) / total); } catch { /* ainda sendo criado */ } }, 1000);
-    try { await File.downloadFileAsync(a.url, temp, { idempotent: true }); } finally { clearInterval(vigia); }
-    aoProgresso?.('Conferindo as vozes…', (feitos + a.bytes) / total);
-    if (temp.size !== a.bytes || !mesmaSoma(await temp.digest('SHA-256'), a.sha256)) { temp.delete(); throw Error('O arquivo das vozes chegou incompleto. Tente instalar de novo.'); }
-    if (final.exists) final.delete();
-    temp.moveSync(final); marca(a.nome).writeSync(a.sha256); feitos += a.bytes;
-  }
+  await baixarArquivos(pasta(), ARQUIVOS_MOTOR, { baixando: 'Baixando as vozes…', conferindo: 'Conferindo as vozes…', falhou: 'O arquivo das vozes chegou incompleto. Tente instalar de novo.' }, aoProgresso);
   aoProgresso?.('Vozes instaladas.', 1);
 }
 
@@ -56,16 +43,6 @@ export async function abrirPmi() {
 }
 /** Devolve a memória (quase 1 GB) ao aparelho: chamar ao sair da tela de vozes. */
 export const fecharVozesPmi = () => nativo?.fechar() ?? Promise.resolve();
-
-export function tocarAteOFim(player: AudioPlayer, uri: string, ativo: () => boolean): Promise<void> {
-  return new Promise(resolve => {
-    let fim = false;
-    const acabar = () => { if (fim) return; fim = true; clearInterval(vigia); sub.remove(); resolve(); };
-    const sub = player.addListener('playbackStatusUpdate', s => { if (s.didJustFinish) acabar(); });
-    const vigia = setInterval(() => { if (!ativo()) { player.pause(); acabar(); } }, 150);
-    player.replace({ uri }); player.play();
-  });
-}
 
 export type LeituraPmi = { parar: () => void; fim: Promise<number> };
 /** Lê em voz alta: toca uma frase enquanto gera a seguinte. */

@@ -66,7 +66,7 @@ test('licenças de terceiros geradas do package.json/node_modules com NOTICE do 
   for (const d of deps) assert.ok(l.pacotes.some(p => p.nome === d), 'falta ' + d);
   assert.ok(l.pacotes.length > 100);
   const grupos = gruposDeLicencas(l);
-  assert.deepEqual(grupos.map(g => g.titulo), ['Modelos de IA', 'Fontes', 'Bibliotecas de código aberto']);
+  assert.deepEqual(grupos.map(g => g.titulo), ['Modelos de IA', 'Motores', 'Fontes', 'Bibliotecas de código aberto']);
   const rapido = l.outros.find(o => o.nome.startsWith('Rápido TTS'))!;
   assert.match(textoDaLicenca(l, rapido), /Apache License[\s\S]*Version 2\.0/);
   assert.match(textoDaLicenca(l, rapido), /42 vozes/);

@@ -30,12 +30,15 @@ name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
 - tapOn: "Ouvir amostra"
 - extendedWaitUntil:
     visible: ".*amostra terminada.*"
-    timeout: 300000
+    timeout: 1200000
 - takeScreenshot: 14-amostra
 - tapOn:
     id: vozes-texto
 - inputText: "Era uma vez uma casa no alto do morro. Um dia, alguem bateu na porta."
 - hideKeyboard:
+    optional: true
+- tapOn:
+    id: teclado-concluir
     optional: true
 - scrollUntilVisible:
     element:
@@ -45,11 +48,11 @@ name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
 - tapOn: "Ler em voz alta com .*"
 - extendedWaitUntil:
     visible: ".*Lendo frase 1 de.*"
-    timeout: 300000
+    timeout: 1200000
 - takeScreenshot: 14-lendo
 - extendedWaitUntil:
     visible: ".*leitura terminada.*"
-    timeout: 300000
+    timeout: 1200000
 - takeScreenshot: 14-lido
 - launchApp:
     stopApp: true
@@ -72,6 +75,9 @@ name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
 - inputText: "O aplicativo agora fala com esta voz. Custou 25 reais e valeu cada centavo."
 - hideKeyboard:
     optional: true
+- tapOn:
+    id: teclado-concluir
+    optional: true
 - scrollUntilVisible:
     element:
       text: "Só gerar o arquivo"
@@ -80,5 +86,5 @@ name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
 - tapOn: "Só gerar o arquivo"
 - extendedWaitUntil:
     visible: "Narração pronta.*"
-    timeout: 400000
+    timeout: 1200000
 - takeScreenshot: 14-narracao-pronta

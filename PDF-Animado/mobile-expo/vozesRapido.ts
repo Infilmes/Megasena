@@ -6,6 +6,7 @@
 import { InferenceSession, Tensor } from 'onnxruntime-react-native';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { tocarAteOFim } from './tocarSom.ts';
 import { criarMotor, type Config, type Ort, type Partes } from './rapidoMotor.ts';
 import { frases } from './rapidoTexto.ts';
 import { wav16 } from './vozTexto.ts';
@@ -111,16 +112,6 @@ export function guardarVozEscolhida(voz: number) {
   falanteDaVoz(voz);
   const dir = pasta(); if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
   new File(dir, 'escolha.json').writeSync(JSON.stringify({ voz }));
-}
-
-function tocarAteOFim(player: AudioPlayer, uri: string, ativo: () => boolean): Promise<void> {
-  return new Promise(resolve => {
-    let fim = false;
-    const acabar = () => { if (fim) return; fim = true; clearInterval(vigia); sub.remove(); resolve(); };
-    const sub = player.addListener('playbackStatusUpdate', s => { if (s.didJustFinish) acabar(); });
-    const vigia = setInterval(() => { if (!ativo()) { player.pause(); acabar(); } }, 150);
-    player.replace({ uri }); player.play();
-  });
 }
 
 export type Leitura = { parar: () => void; fim: Promise<number> };

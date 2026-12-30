@@ -2,7 +2,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import * as antigo from './vozesRapido';
-import { abrirPmi, arquivoDaVoz, caminho, fecharVozesPmi, instalarVozesPmi, lerComVozPmi, tocarAteOFim, vozesPmiInstaladas } from './vozesPmi';
+import { abrirPmi, arquivoDaVoz, caminho, fecharVozesPmi, instalarVozesPmi, lerComVozPmi, vozesPmiInstaladas } from './vozesPmi';
+import { tocarAteOFim } from './tocarSom.ts';
 import { ritmoDaVelocidade } from './vozesPmiLogica';
 import { falado } from './rapidoTexto';
 import { FRASE_AMOSTRA } from './vozesRapidoLogica';

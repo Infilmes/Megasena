@@ -1,7 +1,8 @@
 // Ponte do Reprodutor para gerar legenda pela fala, tudo no aparelho:
 // 1) o módulo local modules/pdfanimado-audio extrai o som do vídeo para WAV PCM 16 kHz mono
 //    (AVAssetReader no iOS, MediaExtractor + MediaCodec no Android);
-// 2) o reconhecimento de fala do sistema (expo-speech-recognition 58.2.0) lê esse WAV, sem microfone,
+// 2) o reconhecedor da própria PMI (legendaPropria.ts) lê esse WAV sem internet, em qualquer versão do sistema;
+//    só em aparelho com pouca memória fica o caminho antigo: o reconhecimento de fala do sistema (expo-speech-recognition 58.2.0) lê esse WAV, sem microfone,
 //    no próprio aparelho quando disponível; senão pela internet, com aviso.
 // A montagem da legenda fica em mediaSubtitleGen.ts (lógica pura).
 import {avisarFalaBloqueada} from './permissaoFala';
@@ -11,6 +12,7 @@ import {requireOptionalNativeModule} from 'expo';
 import {File,Paths} from 'expo-file-system';
 import * as Crypto from 'expo-crypto';
 import {mensagemDitado} from './dictation';
+import {cancelarFala,falaInstalada,instalarFala,legendaPropriaServe,perguntarDownload,reconhecerWav} from './legendaPropria';
 import {bloqueioLegendaGerada,modoReconhecimento,type SpeechSegment} from './mediaSubtitleGen';
 type Modulo=typeof import('expo-speech-recognition');
 let carregado:Modulo|null|undefined;
@@ -21,8 +23,31 @@ export type Transcricao={segments:SpeechSegment[];text:string};
 export type TrabalhoLegenda={resultado:Promise<Transcricao>;cancelar:()=>void};
 const GOOGLE='com.google.android.as';
 
+const CANCELADA='Geração da legenda cancelada.';
+async function transcreverNaPmi(nativo:AudioNativo,uri:string,aoEstado:(msg:string)=>void):Promise<TrabalhoLegenda>{
+ if(!falaInstalada()&&!await perguntarDownload())throw Error(CANCELADA);
+ let cancelado=false;
+ const wav=new File(Paths.cache,'pdfanimado-legenda-'+Crypto.randomUUID()+'.wav');
+ const parar=()=>{if(cancelado)throw Error(CANCELADA)};
+ const cancelar=()=>{cancelado=true;try{nativo.cancel()}catch{/* já terminou */}cancelarFala()};
+ const resultado=(async():Promise<Transcricao>=>{
+  try{
+   if(!falaInstalada())await instalarFala(aoEstado,()=>cancelado);
+   parar();aoEstado('Separando o som do vídeo…');
+   await nativo.extractSpeechWav(uri,wav.uri);
+   parar();aoEstado('Reconhecendo a fala no próprio aparelho…');
+   const r=await reconhecerWav(wav,aoEstado);
+   parar();if(!r.text)throw Error('Nenhuma fala reconhecida no som deste arquivo.');
+   return r;
+  }catch(e){throw cancelado?Error(CANCELADA):e}
+  finally{try{if(wav.exists)wav.delete()}catch{/* o sistema limpa o cache depois */}}
+ })();
+ return {resultado,cancelar};
+}
+
 /** Começa a gerar. `aoEstado` recebe avisos em português (internet, etapa atual). */
 export async function transcreverArquivo(uri:string,aoEstado:(msg:string)=>void):Promise<TrabalhoLegenda>{
+ if(audioNativo&&legendaPropriaServe())return transcreverNaPmi(audioNativo,uri,aoEstado);
  const bloqueio=bloqueioLegendaGerada(Platform.OS,Platform.Version);
  if(bloqueio)throw Error(bloqueio);
  const m=modulo()?.ExpoSpeechRecognitionModule;
