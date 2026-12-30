@@ -139,7 +139,11 @@ for f in "$fluxos"/[0-9]*.yaml; do
     --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?; }
   rodar
   # Ferramenta caiu sem nenhum passo do app reprovado (nada marcado FAILED): repete uma vez e deixa registrado.
-  if [ $rc -ne 0 ] && ! grep -q 'FAILED' "$out/log-$n.txt"; then echo "$n tentativa 1 rc=$rc (queda da ferramenta, sem passo reprovado)" >> "$relato"; cp "$out/log-$n.txt" "$out/queda-$n.txt"; rodar; fi
+  if [ $rc -ne 0 ] && ! grep -q 'FAILED' "$out/log-$n.txt"; then echo "$n tentativa 1 rc=$rc (queda da ferramenta, sem passo reprovado)" >> "$relato"; cp "$out/log-$n.txt" "$out/queda-$n.txt"
+    # A ferramenta não conseguiu ligar (run 52725097570, grupo f): reinicia o simulador e tenta de novo.
+    for v in 2 3; do xcrun simctl shutdown "$udid" >/dev/null 2>&1; sleep 5; xcrun simctl boot "$udid" >/dev/null 2>&1; perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl bootstatus "$udid" >/dev/null 2>&1; sleep 20; rodar
+      { [ $rc -eq 0 ] || grep -q 'FAILED' "$out/log-$n.txt"; } && break; echo "$n tentativa $v rc=$rc (queda da ferramenta)" >> "$relato"; done; fi
+  case "$n" in 16-*) mkdir -p "$out/videos"; cp "$(xcrun simctl get_app_container "$udid" "$bundle" data 2>/dev/null)"/Documents/videos/*.mp4 "$out/videos/" 2>/dev/null; ls -la "$out/videos" >> "$relato";; esac
   echo "$n rc=$rc" >> "$relato"
   sqlite3 "$HOME/Library/Developer/CoreSimulator/Devices/$udid/data/Library/TCC/TCC.db" "SELECT service,auth_value FROM access WHERE client='$bundle';" 2>/dev/null | tr '\n' ' ' >> "$out/permissoes.txt"; echo "<- depois de $n" >> "$out/permissoes.txt"
   [ $rc -ne 0 ] && grep -E 'FAILED|Failed|Error|❌' "$out/log-$n.txt" | tail -3 | sed 's/^/    /' >> "$relato"
