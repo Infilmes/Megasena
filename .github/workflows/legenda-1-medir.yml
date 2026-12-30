@@ -1,0 +1,32 @@
+name: legenda-1-medir
+on: { push: { branches: [vozes-ci], paths: ['legenda/pedido.txt'] } }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: legenda }
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq ffmpeg time >/dev/null; pip install -q --break-system-packages huggingface_hub
+          git clone -q --depth 1 https://github.com/ggml-org/whisper.cpp /tmp/w; cd /tmp/w; git log -1 --format='VERSAO %H %cd'; cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF >/dev/null; cmake --build build -j4 > /tmp/l 2>&1 || { grep error /tmp/l | head; exit 1; }; ls build/bin | tr '\n' ' '
+      - run: |
+          python3 - <<'P'
+          from huggingface_hub import HfApi,hf_hub_download as d
+          import csv,glob,json,os,subprocess,tarfile
+          a=HfApi(); r='JoaoZaokk/parakeet-tdt-0.6b-v3-ggml'
+          for s in a.model_info(r,files_metadata=True).siblings:
+              if s.rfilename.endswith('.bin'): print('ARQ',s.rfilename,s.size); 
+              if any(q in s.rfilename for q in ('q4_0','q5_0')) and s.rfilename.endswith('.bin'): d(r,s.rfilename,local_dir='/tmp/m')
+          for f in ('ggml-small-q5_1.bin','ggml-large-v3-turbo-q5_0.bin'): d('ggerganov/whisper.cpp',f,local_dir='/tmp/m')
+          t=d('google/fleurs','data/pt_br/audio/test.tar.gz',repo_type='dataset',local_dir='/tmp/f'); l=d('google/fleurs','data/pt_br/test.tsv',repo_type='dataset',local_dir='/tmp/f')
+          tarfile.open(t).extractall('/tmp/f/a',filter='data'); refs={}; vistos=set()
+          for x in csv.reader(open(l),delimiter='\t',quoting=csv.QUOTE_NONE):
+              g=glob.glob('/tmp/f/a/**/'+x[1],recursive=True)
+              if g and x[0] not in vistos and len(refs)<40:
+                  vistos.add(x[0]); o='/tmp/f/'+x[1]+'.16k.wav'; subprocess.run(['ffmpeg','-v','error','-y','-i',g[0],'-ar','16000','-ac','1','-c:a','pcm_s16le',o],check=True); refs[o]=x[2]
+          json.dump(refs,open('/tmp/f/refs.json','w')); print('AUDIOS',len(refs))
+          P
+          ffmpeg -v error -y -i legenda/fala-pt.mp4 -ar 16000 -ac 1 /tmp/f/app.wav; /tmp/w/build/bin/parakeet-cli --help 2>&1 | head -40
+          for m in /tmp/m/*parakeet*; do echo "APP $m"; /tmp/w/build/bin/parakeet-cli -m $m -f /tmp/f/app.wav 2>/dev/null | head -20; done
+          python3 legenda/medir.py
