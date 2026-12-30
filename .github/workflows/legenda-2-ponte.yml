@@ -1,0 +1,47 @@
+name: legenda-2-ponte
+on: { push: { branches: [vozes-ci], paths: ['legenda/pedido-ponte.txt'] } }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: "ponte\nlegenda\nvozes/aprovadas" }
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq ffmpeg time >/dev/null; pip install -q --break-system-packages huggingface_hub
+          bash ponte/baixar-legenda.sh /tmp/zl
+          mkdir /tmp/c; printf 'cmake_minimum_required(VERSION 3.18)\nproject(t C CXX)\ninclude(%s/cpp/motor.cmake)\nadd_executable(ouvir %s/cpp/teste/ouvir.cpp)\ntarget_link_libraries(ouvir pdfanimado_legenda_motor)\n' $PWD/ponte/legenda $PWD/ponte/legenda > /tmp/c/CMakeLists.txt
+          for a in armv8.2-a+dotprod+fp16 armv8-a; do cmake -S /tmp/c -B /tmp/b-$a -DFALA_DIR=/tmp/zl -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=$a >/dev/null; cmake --build /tmp/b-$a -j4 > /tmp/l 2>&1 || { grep error /tmp/l | head; exit 1; }; done
+          python3 - <<'P'
+          from huggingface_hub import hf_hub_download as d, HfApi
+          r='JoaoZaokk/parakeet-tdt-0.6b-v3-ggml'; f='ggml-parakeet-tdt-0.6b-v3-q4_0.bin'; d(r,f,local_dir='/tmp/m'); i=HfApi().model_info(r,files_metadata=True)
+          print('ARQUIVO',i.sha,[(s.size,s.lfs.sha256) for s in i.siblings if s.rfilename==f])
+          P
+          ffmpeg -v error -y -i legenda/fala-pt.mp4 -ar 16000 -ac 1 -c:a pcm_s16le /tmp/app.wav
+          ls vozes/aprovadas/*.mp3 | sed "s#^#file '$PWD/#; s#\$#'#" > /tmp/lista.txt; for k in 1 2 3; do cat /tmp/lista.txt; done > /tmp/l3.txt; ffmpeg -v error -y -f concat -safe 0 -i /tmp/l3.txt -ar 16000 -ac 1 -c:a pcm_s16le /tmp/longo.wav
+          echo "LONGO $(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/longo.wav) s"
+          for a in armv8.2-a+dotprod+fp16 armv8-a; do for t in 4 2; do for w in app longo; do /usr/bin/time -f "MEDIDA $a nucleos=$t $w %e s %M KB" -o /tmp/t taskset -c 0-$((t-1)) /tmp/b-$a/ouvir /tmp/m/ggml-parakeet-tdt-0.6b-v3-q4_0.bin /tmp/$w.wav $t > /tmp/o-$w.txt 2>/dev/null; echo "saida=$?"; tail -1 /tmp/t; done; done; done
+          sed 's/^/PALAVRA /' /tmp/o-app.txt | head -40; echo "TEXTO $(cut -f3 /tmp/o-longo.txt | tr '\n' ' ' | head -c 2500)"
+          python3 -c "
+          l=[x.rstrip('\n').split('\t') for x in open('/tmp/o-longo.txt')]; t=[(int(a),int(b)) for a,b,_ in l]; print('ORDEM', all(t[i][0]<=t[i+1][0] for i in range(len(t)-1)), len(t), t[0], t[-1])"
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: ponte }
+      - run: |
+          bash ponte/baixar-legenda.sh /tmp/zl; N=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}
+          for a in arm64-v8a x86_64 armeabi-v7a; do cmake -S ponte/legenda/android -B /tmp/b-$a -DFALA_DIR=/tmp/zl -DLEG_NOME=pdfanimado_legenda_t -DCMAKE_TOOLCHAIN_FILE=$N/build/cmake/android.toolchain.cmake -DANDROID_ABI=$a -DANDROID_PLATFORM=android-24 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release > /tmp/l 2>&1 && cmake --build /tmp/b-$a -j4 >> /tmp/l 2>&1 && ls -la /tmp/b-$a/*.so || { echo "$a FALHOU"; grep -E "error" /tmp/l | head -12; }; done
+  ios:
+    runs-on: macos-15-intel
+    env: { SAIDA: /tmp }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: vozes-ci, sparse-checkout: ponte }
+      - run: |
+          bash ponte/baixar.sh /tmp/zv; bash ponte/baixar-legenda.sh /tmp/zl
+          bash ponte/ios.sh ponte/modulo voz pv -DZONOS_DIR=/tmp/zv/servers/ggml iphonesimulator "x86_64 arm64"
+          bash ponte/ios.sh ponte/legenda legenda pl -DFALA_DIR=/tmp/zl iphonesimulator "x86_64 arm64"
+          printf 'extern int pv_aberto(void);extern void pl_cancelar(void);extern char*pl_transcrever();extern int pv_falar();int main(void){pl_cancelar();void*volatile a=(void*)pl_transcrever;void*volatile b=(void*)pv_falar;return pv_aberto()+!a+!b;}\n' > /tmp/m.c
+          for a in x86_64 arm64; do xcrun --sdk iphonesimulator clang -target $a-apple-ios16.4-simulator /tmp/m.c ponte/modulo/ios/lib/libpdfanimado_voz.a ponte/legenda/ios/lib/libpdfanimado_legenda.a -lc++ -framework Accelerate -framework Foundation -o /tmp/junto-$a && echo "JUNTOS $a ok"; done
+          bash ponte/ios.sh ponte/legenda legenda pl -DFALA_DIR=/tmp/zl iphoneos arm64

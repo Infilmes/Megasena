@@ -9,9 +9,9 @@ F(jbyteArray, abrir)(JNIEnv* e, jobject, jbyteArray a, jbyteArray b, jint t) {
   char erro[512] = {0};
   return pv_abrir(txt(e, a).c_str(), txt(e, b).c_str(), t, erro, sizeof erro) ? bytes(e, erro) : nullptr;
 }
-F(jbyteArray, falar)(JNIEnv* e, jobject, jbyteArray texto, jbyteArray voz, jint semente, jbyteArray saida, jdoubleArray segundos) {
+F(jbyteArray, falar)(JNIEnv* e, jobject, jbyteArray texto, jbyteArray voz, jint semente, jdouble ritmo, jbyteArray saida, jdoubleArray segundos) {
   char erro[512] = {0}; double s = 0;
-  const int c = pv_falar(txt(e, texto).c_str(), txt(e, voz).c_str(), (uint32_t)semente, txt(e, saida).c_str(), &s, erro, sizeof erro);
+  const int c = pv_falar(txt(e, texto).c_str(), txt(e, voz).c_str(), (uint32_t)semente, ritmo, txt(e, saida).c_str(), &s, erro, sizeof erro);
   if (c) return bytes(e, (c == 2 ? "CANCELADO: " : "") + std::string(erro));
   e->SetDoubleArrayRegion(segundos, 0, 1, &s);
   return nullptr;

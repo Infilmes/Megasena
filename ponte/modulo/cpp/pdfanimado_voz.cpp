@@ -40,7 +40,7 @@ extern "C" int pv_abrir(const char* a, const char* b, int threads, char* erro, i
   return 0;
 }
 
-extern "C" int pv_falar(const char* texto, const char* voz, uint32_t semente, const char* saida, double* segundos, char* erro, int n) {
+extern "C" int pv_falar(const char* texto, const char* voz, uint32_t semente, double ritmo, const char* saida, double* segundos, char* erro, int n) {
   std::lock_guard<std::mutex> l(trava);
   cancelar = false;
   if (!motor) return falhar(erro, n, "O motor de voz não está aberto.");
@@ -53,6 +53,8 @@ extern "C" int pv_falar(const char* texto, const char* voz, uint32_t semente, co
     o.condition_buckets.assign(motor->lm.hp.cond_bucket_counts.begin(), motor->lm.hp.cond_bucket_counts.end());
     const int k = zonos3_condition_index(motor->lm, "loudness");
     if (k >= 0) { const int f = zonos3_condition_bucket(motor->lm, k, -18.0); if (f >= 0) o.condition_buckets[k] = f; }
+    const int r = ritmo > 0 ? zonos3_condition_index(motor->lm, "speaking_rate") : -1;
+    if (r >= 0) { const int f = zonos3_condition_bucket(motor->lm, r, ritmo); if (f >= 0) o.condition_buckets[r] = f; }
     zonos3_prompt p;
     if (!zonos3_build_prompt(motor->lm, texto, o, p, &msg)) return falhar(erro, n, "Texto não aceito: " + msg);
     const int max = std::min(lim.max_frames, (int)motor->lm.hp.n_ctx_train - p.n_rows);

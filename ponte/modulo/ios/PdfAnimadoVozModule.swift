@@ -12,10 +12,10 @@ public class PdfAnimadoVozModule: Module {
         else { promise.reject("ERR_PDFANIMADO_VOZ", String(cString: erro)) }
       }
     }
-    AsyncFunction("falar") { (texto: String, voz: String, semente: Int, saida: String, promise: Promise) in
+    AsyncFunction("falar") { (texto: String, voz: String, semente: Int, ritmo: Double, saida: String, promise: Promise) in
       self.fila.async {
         var erro = [CChar](repeating: 0, count: 512); var s = 0.0; let t0 = Date()
-        let c = pv_falar(texto, voz, UInt32(truncatingIfNeeded: semente), saida, &s, &erro, 512)
+        let c = pv_falar(texto, voz, UInt32(truncatingIfNeeded: semente), ritmo, saida, &s, &erro, 512)
         if c == 0 { promise.resolve(["segundosDeFala": s, "segundosGerando": Date().timeIntervalSince(t0)]) }
         else { promise.reject("ERR_PDFANIMADO_VOZ", (c == 2 ? "CANCELADO: " : "") + String(cString: erro)) }
       }
