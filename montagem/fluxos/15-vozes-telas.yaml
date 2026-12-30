@@ -1,0 +1,157 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
+---
+# Roda depois do 14, que instala as vozes. O que prova a fala não é opcional.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      text: Assinar documentos
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: Assinar documentos
+- waitForAnimationToEnd:
+    timeout: 5000
+- scrollUntilVisible:
+    element:
+      id: estacao-texto
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: estacao-texto
+- inputText: "A estação digital também fala com a voz nova."
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: estacao-narrar
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: estacao-narrar
+- scrollUntilVisible:
+    element:
+      id: estacao-aviso
+    direction: UP
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Narração pronta.*"
+    timeout: 300000
+- takeScreenshot: 15-estacao-narrada
+# Leitor: o contrato fictício da biblioteca.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Leitor
+- tapOn: "Abrir Contrato de teste.*"
+- waitForAnimationToEnd:
+    timeout: 8000
+- scrollUntilVisible:
+    element:
+      text: "Ler em voz alta"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Ler em voz alta"
+- extendedWaitUntil:
+    visible: "Parar leitura em voz alta"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "Página 1: Lendo frase.*"
+    direction: DOWN
+    timeout: 120000
+- takeScreenshot: 15-leitor-lendo
+- extendedWaitUntil:
+    visible: "Leitura em voz alta concluída.*"
+    timeout: 900000
+- takeScreenshot: 15-leitor-concluido
+# PDF Animado: o próprio app cria o PDF a partir de um e-book; a narração vira o áudio da página 1.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Criar meu e-book
+- scrollUntilVisible:
+    element:
+      id: "campo-Título do livro"
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
+- tapOn:
+    id: "campo-Título do livro"
+- inputText: Livro falado
+- pressKey: Enter
+- waitForAnimationToEnd:
+    timeout: 2000
+- scrollUntilVisible:
+    element:
+      id: campo-texto-paragrafo
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: campo-texto-paragrafo
+- inputText: Era uma vez uma casa no alto do morro.
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: Pré-visualizar
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    text: Pré-visualizar
+- extendedWaitUntil:
+    visible:
+      text: Transformar este e-book em PDF Animado
+    timeout: 60000
+- tapOn:
+    text: Transformar este e-book em PDF Animado
+- waitForAnimationToEnd:
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: pdf-narracao
+    direction: DOWN
+    timeout: 30000
+- tapOn:
+    id: pdf-narracao
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 15-pdf-voz-aberta
+- scrollUntilVisible:
+    element:
+      text: "Texto da página para narrar"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Texto da página para narrar"
+- inputText: "Era uma vez uma casa no alto do morro."
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Gerar narração com .*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Gerar narração com .*"
+- extendedWaitUntil:
+    visible: "Anexar à página 1"
+    timeout: 300000
+- takeScreenshot: 15-pdf-narracao-pronta
+- tapOn: "Anexar à página 1"
+- extendedWaitUntil:
+    visible: "Narração anexada.*"
+    timeout: 60000
+- takeScreenshot: 15-pdf-narracao-anexada

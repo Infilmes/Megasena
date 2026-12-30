@@ -133,7 +133,7 @@ for f in "$fluxos"/[0-9]*.yaml; do
   n=$(basename "$f" .yaml)
   if [ -s "$aqui/fluxos-filtro" ] && ! echo "$n" | grep -Eq "$(cat "$aqui/fluxos-filtro")"; then continue; fi
   # 08-telao cria 3 cenas (ilustra no aparelho) e 04 espera a legenda pela fala: limite maior.
-  lim=3300; case "$n" in 08-*) lim=4200;; 04-*) lim=3600;; 14-*) lim=5400;; esac
+  lim=3300; case "$n" in 08-*) lim=4200;; 04-*) lim=3600;; 1[45]-*) lim=5400;; esac
   rodar() {
   MAESTRO_DRIVER_STARTUP_TIMEOUT=300000 perl -e 'alarm shift; exec @ARGV' "$lim" maestro --device "$udid" test -e APP_ID="$bundle" \
     --test-output-dir "$out/maestro/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?; }

@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           ws="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"; scheme="$(basename "$ws" .xcworkspace)"
-          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { if grep -q "Scanning for @ExpoModule classes didn't complete" "$SAIDA/build-simulador.log"; then echo "scanner do Expo falhou (rodada 51212937192); diagnóstico e nova compilação"; s="$(node -p 'require.resolve("expo-modules-macros/package.json")' | xargs dirname)/apple/ExpoModulesMacros"; file "$s"; "$s" --help 2>&1 | head -5; mv "$SAIDA/build-simulador.log" "$SAIDA/build-simulador-1.log"; xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1; else false; fi; } || { grep -E "error:|\*\* BUILD" "$SAIDA/build-simulador.log" | head -80; exit 1; }
+          xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1 || { if grep -q "Scanning for @ExpoModule classes didn't complete" "$SAIDA/build-simulador.log"; then echo "scanner do Expo falhou (rodada 51212937192); diagnóstico e nova compilação"; s="$(node -p 'require.resolve("expo-modules-macros/package.json")' | xargs dirname)/apple/ExpoModulesMacros"; file "$s"; "$s" --help 2>&1 | head -5; mv "$SAIDA/build-simulador.log" "$SAIDA/build-simulador-1.log"; xcodebuild -workspace "$ws" -scheme "$scheme" -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DD" CODE_SIGNING_ALLOWED=NO build > "$SAIDA/build-simulador.log" 2>&1; else false; fi; } || { grep -E "error:|\*\* BUILD|Undefined symbols|referenced from|required architecture" "$SAIDA/build-simulador.log" | cut -c1-300 | head -80; exit 1; }
           tail -3 "$SAIDA/build-simulador.log"
       - name: Guardar o app compilado
         run: |
@@ -48,7 +48,7 @@ jobs:
       max-parallel: 3
       matrix:
         # [so-c] no recado roda só o Reprodutor.
-        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-voz]') && '[{"nome":"f","filtro":"^(00|14)"}]' || contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"}]') }}
+        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-voz]') && '[{"nome":"f","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"}]') }}
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 210
     env:

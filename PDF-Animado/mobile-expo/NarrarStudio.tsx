@@ -80,7 +80,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
 
   <Text style={s.secao}>1. Voz</Text>
   <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={s.linha} accessibilityLabel="Escolher voz"><Pressable accessibilityRole="button" accessibilityLabel={'Escolher '+ROTULO_MINHA_VOZ+' (gravar a própria voz)'} accessibilityState={{selected:minhaVoz}} disabled={gerando} onPress={escolherMinhaVoz} style={[s.chip,minhaVoz&&s.chipOn]}><Text style={[s.txt,minhaVoz&&{color:'#fff',fontWeight:'800'}]}>🎙 {ROTULO_MINHA_VOZ}</Text></Pressable>{listaVozes().map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Escolher '+rotuloVoz(n)} accessibilityState={{selected:!minhaVoz&&voz===n}} disabled={gerando} onPress={()=>escolher(n)} style={[s.chip,!minhaVoz&&voz===n&&s.chipOn]}><Text style={[s.txt,!minhaVoz&&voz===n&&{color:'#fff',fontWeight:'800'}]}>{nomeVoz(n)}</Text></Pressable>)}</ScrollView>
-  {!minhaVoz&&<View style={s.linha}>{botao(amostra?'Parar amostra':'Ouvir amostra da '+rotuloVoz(voz),ouvirVoz,!instalada||gerando)}</View>}
+  {!minhaVoz&&<View style={s.linha}>{botao(amostra?'Parar amostra':'Ouvir amostra: '+rotuloVoz(voz),ouvirVoz,!instalada||gerando)}</View>}
 
   <Text style={s.secao}>{minhaVoz?'2. Roteiro (opcional, para ler enquanto grava)':'2. Texto'}</Text>
   <TextInput testID="narrar-texto" accessibilityLabel="Texto para narrar" multiline value={texto} onChangeText={t=>setTexto(t)} maxLength={MAX_TEXTO_NARRAR} placeholder="Cole, escreva ou dite o texto…" placeholderTextColor="#5b7181" style={s.caixa}/>
