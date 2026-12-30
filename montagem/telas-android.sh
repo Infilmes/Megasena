@@ -73,6 +73,12 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
 # Narrações feitas pelo app (WAV de verdade, para conferir o som fora do emulador).
-adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; timeout 120 adb pull $dados/narracoes "$out/narracoes" >/dev/null 2>&1; timeout 60 adb pull $dados/vozes/pmi/amostras "$out/amostras" >/dev/null 2>&1; adb shell ls -la $dados/vozes/pmi >> "$relato" 2>&1; adb shell dumpsys meminfo $pkg 2>/dev/null | grep -m1 TOTAL >> "$relato"
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; timeout 120 adb pull $dados/narracoes "$out/narracoes" >/dev/null 2>&1; timeout 60 adb pull $dados/vozes/pmi/amostras "$out/amostras" >/dev/null 2>&1; adb shell ls -la $dados/vozes/pmi >> "$relato" 2>&1; python3 - "$out/narracoes" >> "$relato" <<'PY'
+# O cabeçalho de cada narração tem de dizer o tamanho certo (run 52682653212: dizia zero).
+import sys,glob,os,struct
+for f in glob.glob(sys.argv[1]+'/*.wav'):
+    d=open(f,'rb').read(); n=struct.unpack('<I',d[40:44])[0]; print('WAV','ok' if n==len(d)-44 and n>0 else 'QUEBRADO',round(n/88200,2),'s',os.path.basename(f))
+PY
+ adb shell dumpsys meminfo $pkg 2>/dev/null | grep -m1 TOTAL >> "$relato"
 kill $logpid 2>/dev/null; timeout 60 adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
 echo "fim: $(date -u)" >> "$relato"; cat "$relato"

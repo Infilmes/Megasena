@@ -18,3 +18,13 @@ if(existsSync(pdf)){
   if(s.includes(after)&&!s.includes(before)) console.log('pdf-jsi já corrigido');
   else { if(s.split(before).length!==2) throw Error('pdf-jsi inesperado; correção recusada'); writeFileSync(pdf,s.replace(before,after)); console.log('pdf-jsi: Swift.abs'); }
 }
+// react-native-pdf-jsi (Android): se a página muda de tamanho enquanto é desenhada, o desenho velho é descartado e a fila
+// recusa o novo pedido (mesma chave ainda rodando): a página fica branca até alguém tocar. Pede outro desenho nesse caso.
+const visor='node_modules/react-native-pdf-jsi/android/src/main/java/org/wonday/pdf/viewer/PdfViewerView.kt';
+if(existsSync(visor)){
+  const s=readFileSync(visor,'utf8');
+  const antes='if (version != layoutVersion || target != handle) {\n                    pool.give(bitmap)\n';
+  const depois=antes+'                    if (target == handle) postInvalidateOnAnimation()\n';
+  if(s.includes(depois)) console.log('pdf-jsi Android: página branca já corrigida');
+  else { if(s.split(antes).length!==2) throw Error('pdf-jsi Android inesperado; correção recusada'); writeFileSync(visor,s.replace(antes,depois)); console.log('pdf-jsi Android: página branca'); }
+}

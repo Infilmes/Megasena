@@ -42,7 +42,7 @@ export default function ExportarVideoAnimar({timeline, visible, onClose, onEnvia
       if (!soAparelho.length) {
         // Camadas de texto, imagem e efeitos: desenhadas em código (quadroAnimar.ts), o mesmo desenho conferido no teste com FFmpeg.
         quadros = await gerarQuadros(timeline, {largura, altura, fps,
-          arquivos: {ler: uri => new File(uri).bytes(), gravar: async (i, png) => { const f = new File(pasta, 'q-' + String(i + 1).padStart(5, '0') + '.png'); f.write(png); return f.uri; }},
+          arquivos: {ler: uri => new File(uri).bytes(), gravar: async (i, png) => { const f = new File(pasta, 'q-' + String(i + 1).padStart(5, '0') + '.png'); f.writeSync(png); return f.uri; }},
           aoProgredir: (feito, total) => { setTempo(tempos[Math.min(feito, total) - 1] ?? 0); setStatus(textoProgresso('quadros', feito, total)); },
           cancelado: () => cancelar.current, ceder: () => esperar(0)});
       } else for (let i = 0; i < tempos.length; i++) {

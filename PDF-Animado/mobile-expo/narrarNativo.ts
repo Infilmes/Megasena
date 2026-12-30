@@ -61,7 +61,7 @@ export function narrar(texto: string, voz: number, opc: { velocidade?: number; o
     if (arquivo.exists) arquivo.delete();
     arquivo.create();
     const h = arquivo.open(FileMode.ReadWrite);
-    const gravador = gravadorWav(motor.taxa, async (b, pos) => { h.offset = pos; h.writeBytes(b); });
+    const gravador = gravadorWav(motor.taxa, async (b, pos) => { h.offset = pos; await h.writeBytes(b); });
     const temp = new Directory(Paths.cache, 'narrar'); if (!temp.exists) temp.create({ idempotent: true });
     const player = opc.ouvir ? createAudioPlayer(null) : null, feitos: File[] = [], marca = Date.now();
     let geradas = 0, fechado = false;
