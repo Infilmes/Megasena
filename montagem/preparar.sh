@@ -7,6 +7,11 @@ xcode=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' | sort -V | tail -1
 test -n "$xcode" || { echo 'Xcode 26 with Swift 6.2 is required'; exit 1; }
 sudo xcode-select --switch "$xcode/Contents/Developer"
 xcodebuild -version; swift --version
+# Vozes novas: código do motor em versão fixa. A variável libera as 11 vozes SÓ nesta montagem de teste (ainda sem aprovação da dona).
+bash "../../montagem/voz/baixar.sh" modules/pdfanimado-voz/third_party/zonos
+export EXPO_PUBLIC_VOZES_PMI_TESTE=ACEFHIJKLMN
+bash ../../montagem/voz/ios.sh . iphonesimulator x86_64
+echo "EXPO_PUBLIC_VOZES_PMI_TESTE=ACEFHIJKLMN" >> "$GITHUB_ENV"
 npm install --no-audit --no-fund
 grep -q 'Swift.abs(value) < 1_000_000_000.0' node_modules/react-native-pdf-jsi/ios/RNPDFPdf/HybridPdfDocument.swift  # postinstall do projeto aplicou as correções
 grep -q installJSIBindingsWithRuntime node_modules/onnxruntime-react-native/ios/OnnxruntimeModule.mm

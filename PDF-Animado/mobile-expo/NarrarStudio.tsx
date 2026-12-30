@@ -9,8 +9,8 @@ import * as DocumentPicker from 'expo-document-picker';
 import {createAudioPlayer,setAudioModeAsync,type AudioPlayer} from 'expo-audio';
 import {palette,Brand} from './ApprovedGlass';
 import {Medir,TituloTela,Redondo,estiloFundo,estiloVidro} from './pmi/kit';
-import {estaInstalado,instalarRapido,origemConfigurada,lerVozEscolhida,guardarVozEscolhida,ouvirAmostra,type Leitura} from './vozesRapido';
-import {listaVozes,rotuloVoz,nomeVoz} from './vozesRapidoLogica';
+import {estaInstalado,instalarVozes,lerVozEscolhida,guardarVozEscolhida,ouvirAmostra,type Leitura} from './vozesApp';
+import {listaVozes,rotuloVoz,nomeVoz,totalVozes,tamanhoVozes} from './vozesAppLogica';
 import {narrar,paginasDoPdf,textoDoPdf,narracoesGuardadas,type Narracao,type ResultadoNarracao} from './narrarNativo';
 import {intervaloPaginas,duracaoTexto,entregarNarracao,VELOCIDADES,MAX_TEXTO_NARRAR,cabeNaPagina} from './narrarLogica';
 import {executarAcao,acoesPara,rotuloDaAcao} from './compartilhar';
@@ -28,7 +28,7 @@ const erro=(e:unknown,padrao:string)=>e instanceof Error&&e.message?e.message:pa
 export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSendToPDF:()=>void}){
  const [instalada,setInstalada]=useState(()=>estaInstalado()),[instalando,setInstalando]=useState(false);
  const [voz,setVoz]=useState(()=>lerVozEscolhida()),[vel,setVel]=useState(1),[texto,setTexto]=useState('');
- const [estado,setEstado]=useState(()=>estaInstalado()?'Vozes prontas neste aparelho. Funcionam sem internet.':'Baixe as 42 vozes uma vez (cerca de 270 MB, use Wi-Fi). Depois funcionam sem internet.');
+ const [estado,setEstado]=useState(()=>estaInstalado()?'Vozes prontas neste aparelho. Funcionam sem internet.':`Baixe as ${totalVozes()} vozes uma vez (cerca de ${tamanhoVozes()}, use Wi-Fi). Depois funcionam sem internet.`);
  const [progresso,setProgresso]=useState(0),[gerando,setGerando]=useState(false),[amostra,setAmostra]=useState(false);
  const [pdf,setPdf]=useState<Pdf|null>(null),[paginas,setPaginas]=useState(''),[lendoPdf,setLendoPdf]=useState(false);
  const [ouvindo,setOuvindo]=useState(false),[resultado,setResultado]=useState<ResultadoNarracao|null>(null),[tocando,setTocando]=useState<string|null>(null);
@@ -40,7 +40,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
   const pedido=retirarPedido('voices');if(pedido){setTexto(pedido.slice(0,MAX_TEXTO_NARRAR));setEstado('Texto do Estúdio pronto para narrar.')}
   return()=>{vivo.current=false;trabalho.current?.parar();leituraAmostra.current?.parar();ditado.current?.parar();player.current?.remove();player.current=null}},[]);
 
- async function baixarVozes(){if(instalando)return;setInstalando(true);try{await instalarRapido(origemConfigurada(),(t,f)=>{msg(t+' '+Math.round(f*100)+'%');if(vivo.current)setProgresso(f)});if(vivo.current){setInstalada(estaInstalado());setEstado('Vozes instaladas. Funcionam sem internet.');avisar({titulo:'Vozes instaladas',texto:'As 42 vozes funcionam sem internet neste aparelho.',tipo:'sucesso'})}}catch(e){msg(erro(e,'Não foi possível baixar as vozes. Confira a internet e tente de novo.'))}finally{if(vivo.current){setInstalando(false);setProgresso(0)}}}
+ async function baixarVozes(){if(instalando)return;setInstalando(true);try{await instalarVozes((t,f)=>{msg(t+' '+Math.round(f*100)+'%');if(vivo.current)setProgresso(f)});if(vivo.current){setInstalada(estaInstalado());setEstado('Vozes instaladas. Funcionam sem internet.');avisar({titulo:'Vozes instaladas',texto:'As vozes funcionam sem internet neste aparelho.',tipo:'sucesso'})}}catch(e){msg(erro(e,'Não foi possível baixar as vozes. Confira a internet e tente de novo.'))}finally{if(vivo.current){setInstalando(false);setProgresso(0)}}}
  function escolherMinhaVoz(){pararAmostra();pararAudio();setMinhaVoz(true);setResultado(null);setEstado('Minha voz: leia o texto da caixa (se quiser) e grave. Depois ouça, salve e envie ao PDF Animado.')}
  function microfoneOcupado(o:boolean){if(vivo.current)setMicOcupado(o);if(o){ditado.current?.parar();ditado.current=null;setOuvindo(false);pararAmostra();pararAudio()}}
  async function enviarGravacao(g:Gravacao){const p=Number(paginaDestino);if(!Number.isSafeInteger(p)||p<1)throw Error('Diga o número da página do PDF Animado.');entregarNarracao({uri:uriDe(g),nome:g.nome,voz:MINHA_VOZ,bytes:g.bytes,duracaoMs:g.duracaoMs,pagina:p-1});avisar({titulo:'Gravação enviada',texto:g.nome+' seguiu para Criar meu PDF Animado, página '+p+'.',tipo:'info'});onSendToPDF()}
@@ -74,7 +74,7 @@ export default function NarrarStudio({onBack,onSendToPDF}:{onBack:()=>void;onSen
  const ocupado=gerando||instalando;
  return <View style={s.raiz}><SafeAreaView style={{flex:1}}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" contentContainerStyle={s.corpo} keyboardShouldPersistTaps="handled">
   <Medir><View style={{flexDirection:'row',alignItems:'center'}}><View style={{width:48}}><Redondo icone="voltar" rotulo="Voltar" onPress={()=>{trabalho.current?.parar();pararAmostra();pararAudio();onBack()}}/></View><View style={{flex:1}}><Brand/></View><View style={{width:48}}/></View>
-  <TituloTela icone="microfone" titulo="Narrar" sub="Dê voz às suas histórias. 42 vozes em português, no próprio aparelho."/></Medir>
+  <TituloTela icone="microfone" titulo="Narrar" sub="Dê voz às suas histórias. Vozes em português, no próprio aparelho."/></Medir>
   <View style={s.cartao}><Text accessibilityLiveRegion="polite" style={s.txt}>{estado}</Text>{(gerando||instalando)&&<View style={s.barra} accessibilityLabel={'Progresso '+Math.round(progresso*100)+'%'}><View style={[s.barraCheia,{width:Math.max(2,Math.round(progresso*100))+'%'}]}/></View>}
    {!instalada&&botao(instalando?'Baixando vozes…':'Baixar vozes',()=>void baixarVozes(),instalando,true)}</View>
 

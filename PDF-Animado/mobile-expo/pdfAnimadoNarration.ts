@@ -3,7 +3,7 @@
 // O WAV gerado entra no PDF como áudio da página pelo mecanismo existente (nativePageMedia / audioTracks).
 import {wav16} from './vozTexto.ts';
 import {frases} from './rapidoTexto.ts';
-import {falanteDaVoz,TOTAL_VOZES} from './vozesRapidoLogica.ts';
+import {falanteDaVoz,fichaPmi,vozValida} from './vozesAppLogica.ts';
 import type {StagedMedia} from './nativePageMedia.ts';
 import {detectAudio} from './animarAudio.ts';
 import {MINHA_VOZ} from './gravadorVoz.ts';
@@ -11,7 +11,7 @@ export const NARRATION_PREFIX='Narração · Voz ';
 export const MAX_NARRATION_TEXT=4000;
 export type NarrationEngine={taxa:number;frase:(texto:string,falante:number,opc?:{semente?:number;velocidade?:number})=>Promise<Float32Array>};
 export function narrationText(raw:string){const t=raw.replace(/\s+/g,' ').trim();if(!t)throw Error('Escreva o texto da página para narrar.');if(t.length>MAX_NARRATION_TEXT)throw Error('Texto longo demais para uma página (máximo '+MAX_NARRATION_TEXT+' letras).');return t}
-export const narrationTitle=(voice:number,pageIndex:number)=>NARRATION_PREFIX+voice+' · página '+(pageIndex+1);
+export const narrationTitle=(voice:number,pageIndex:number)=>NARRATION_PREFIX+(fichaPmi(voice)?.nome??voice)+' · página '+(pageIndex+1);
 export const isGeneratedNarration=(m:{kind:string;title:string})=>m.kind==='audio'&&m.title.startsWith(NARRATION_PREFIX);
 /** Narração gravada com a voz da própria pessoa (Minha voz). */
 export const OWN_VOICE_PREFIX='Narração · Minha voz · página ';
@@ -19,7 +19,7 @@ export const ownVoiceTitle=(pageIndex:number)=>OWN_VOICE_PREFIX+(pageIndex+1);
 export const isOwnVoiceNarration=(m:{kind:string;title:string})=>m.kind==='audio'&&m.title.startsWith(OWN_VOICE_PREFIX);
 /** Qualquer narração da página (vozes do app ou Minha voz): cada página tem uma só. */
 export const isPageNarration=(m:{kind:string;title:string})=>isGeneratedNarration(m)||isOwnVoiceNarration(m);
-export const validVoice=(v:number)=>Number.isInteger(v)&&v>=1&&v<=TOTAL_VOZES;
+export const validVoice=(v:number)=>vozValida(v);
 /** Junta os pedaços de fala com uma pausa curta entre frases. */
 export function joinSpeech(parts:readonly Float32Array[],rate:number,gapMs=220){
  const gap=Math.max(0,Math.round(rate*gapMs/1000)),total=parts.reduce((s,p)=>s+p.length,0)+gap*Math.max(0,parts.length-1),out=new Float32Array(total);let o=0;
@@ -57,6 +57,6 @@ export function waveformPeaks(bytes:Uint8Array,bars=48):number[]{
 export function attachNarration(media:readonly StagedMedia[],pageIndex:number,voice:number,wav:Uint8Array):StagedMedia[]{
  let title:string;
  if(voice===MINHA_VOZ){let f:string;try{f=detectAudio(wav)}catch{throw Error('Gravação em formato não reconhecido.')}if(f==='wav')parseWav16(wav);else if(f!=='aac'&&f!=='mp3')throw Error('A página do PDF Animado aceita gravação em WAV, AAC ou MP3.');title=ownVoiceTitle(pageIndex)}
- else{if(!validVoice(voice))throw Error('Escolha uma voz de 1 a '+TOTAL_VOZES+'.');parseWav16(wav);title=narrationTitle(voice,pageIndex)}
+ else{if(!validVoice(voice))throw Error('Escolha uma voz da lista.');parseWav16(wav);title=narrationTitle(voice,pageIndex)}
  return [...media.filter(m=>!(m.pageIndex===pageIndex&&isPageNarration(m))),{kind:'audio',pageIndex,title,bytes:wav}];
 }

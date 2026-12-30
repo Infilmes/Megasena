@@ -2,6 +2,9 @@
 # APK Release (assinado com a chave de depuração do modelo Expo), só x86_64 para o emulador.
 set -euo pipefail
 cd PDF-Animado/mobile-expo
+# Vozes novas: código do motor em versão fixa. A variável libera as 11 vozes SÓ nesta montagem de teste (ainda sem aprovação da dona).
+bash "../../montagem/voz/baixar.sh" modules/pdfanimado-voz/third_party/zonos
+export EXPO_PUBLIC_VOZES_PMI_TESTE=ACEFHIJKLMN
 npm install --no-audit --no-fund
 npx tsc --noEmit -p . > "$SAIDA/typecheck.log" 2>&1 || echo "tsc com erros (ver typecheck.log)"
 npx expo prebuild --platform android --no-install
@@ -16,3 +19,6 @@ echo "org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" >> gradle.properties
 ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace
 apk=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
 test -n "$apk"; cp "$apk" "$SAIDA/pdf-animado-android-x86_64.apk"; ls -la "$SAIDA"
+# Confere que as duas versões das vozes para celular de verdade (arm64) também compilam; não entra no APK do emulador.
+./gradlew :pdfanimado-voz:externalNativeBuildRelease -PreactNativeArchitectures=arm64-v8a --no-daemon > "$SAIDA/voz-arm64.log" 2>&1 && echo "vozes arm64: compiladas" || { echo "vozes arm64: FALHOU"; grep -iE "error" "$SAIDA/voz-arm64.log" | head; }
+find ../modules/pdfanimado-voz/android/build -name '*.so' | xargs ls -la || true

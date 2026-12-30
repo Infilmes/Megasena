@@ -7,8 +7,8 @@ import {useAudioPlayer,useAudioPlayerStatus} from 'expo-audio';
 import Slider from '@react-native-community/slider';
 import {boundedPlaybackTime,playbackTimeLabel} from './playbackControls';
 import {validateVoiceReferences,type VoiceReference} from './voiceReferences';
-import {estaInstalado,instalarRapido,origemConfigurada,lerVozEscolhida,guardarVozEscolhida,lerEmVozAlta,ouvirAmostra,type Leitura} from './vozesRapido';
-import {listaVozes,rotuloVoz} from './vozesRapidoLogica';
+import {estaInstalado,instalarVozes,lerVozEscolhida,guardarVozEscolhida,lerEmVozAlta,ouvirAmostra,type Leitura} from './vozesApp';
+import {listaVozes,rotuloVoz,totalVozes,tamanhoVozes} from './vozesAppLogica';
 import {retirarPedido} from './studioHandoff';
 import {avisar} from './studioNotifications';
 const refs=validateVoiceReferences(require('./assets/approved_voices/catalog.json'));
@@ -37,13 +37,13 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  // Vozes do aparelho (Rápido, 42 vozes pt-BR): instalar, escolher, ouvir amostra e ler textos do usuário.
  const [instalada,setInstalada]=useState(()=>estaInstalado()),[instalando,setInstalando]=useState(false);
  const [voz,setVoz]=useState(()=>lerVozEscolhida()),[texto,setTexto]=useState(''),[lendo,setLendo]=useState(false);
- const [estado,setEstado]=useState(()=>estaInstalado()?'Vozes instaladas neste aparelho. Funcionam sem internet.':'Instale as 42 vozes uma vez (cerca de 270 MB); depois funcionam sem internet.');
+ const [estado,setEstado]=useState(()=>estaInstalado()?'Vozes instaladas neste aparelho. Funcionam sem internet.':`Instale as ${totalVozes()} vozes uma vez (cerca de ${tamanhoVozes()}); depois funcionam sem internet.`);
  const leitura=useRef<Leitura|null>(null),vivo=useRef(true);
  useEffect(()=>()=>{vivo.current=false;leitura.current?.parar()},[]);
  // Texto pedido no campo do Estúdio ("Narrar ...") vai para a caixa de leitura em voz alta.
  useEffect(()=>{const pedido=retirarPedido('voices');if(pedido){setTexto(pedido.slice(0,20000));setEstado('Texto do Estúdio pronto para ler em voz alta.')}},[]);
  function pararLeitura(){leitura.current?.parar();leitura.current=null;setLendo(false)}
- async function instalar(){if(instalando)return;setInstalando(true);try{await instalarRapido(origemConfigurada(),(t,f)=>{if(vivo.current)setEstado(t+' '+Math.round(f*100)+'%')});if(vivo.current){setInstalada(estaInstalado());setEstado('Vozes instaladas neste aparelho. Funcionam sem internet.');avisar({titulo:'Vozes instaladas',texto:'As 42 vozes funcionam sem internet neste aparelho.',tipo:'sucesso'})}}catch(e){if(vivo.current)setEstado(e instanceof Error?e.message:'Não foi possível instalar as vozes.')}finally{if(vivo.current)setInstalando(false)}}
+ async function instalar(){if(instalando)return;setInstalando(true);try{await instalarVozes((t,f)=>{if(vivo.current)setEstado(t+' '+Math.round(f*100)+'%')});if(vivo.current){setInstalada(estaInstalado());setEstado('Vozes instaladas neste aparelho. Funcionam sem internet.');avisar({titulo:'Vozes instaladas',texto:'As vozes funcionam sem internet neste aparelho.',tipo:'sucesso'})}}catch(e){if(vivo.current)setEstado(e instanceof Error?e.message:'Não foi possível instalar as vozes.')}finally{if(vivo.current)setInstalando(false)}}
  function escolher(n:number){setVoz(n);try{guardarVozEscolhida(n)}catch{}setEstado(rotuloVoz(n)+' escolhida.')}
  function tocar(l:Leitura,fimMsg:string){player.pause();pararLeitura();leitura.current=l;setLendo(true);l.fim.then(()=>{if(vivo.current&&leitura.current===l)setEstado(fimMsg)}).catch(e=>{if(vivo.current)setEstado(e instanceof Error?e.message:'Não foi possível gerar a voz.')}).finally(()=>{if(vivo.current&&leitura.current===l){leitura.current=null;setLendo(false)}})}
  const aoEstado=(m:string)=>{if(vivo.current)setEstado(rotuloVoz(voz)+' · '+m)};
@@ -53,7 +53,7 @@ export default function VoiceStudio({onBack,onNavigate}:{onBack:()=>void;onNavig
  const button=(label:string,action:()=>void,disabled=false)=><Pressable accessibilityRole="button" disabled={disabled} style={[s.button,disabled&&{opacity:.4}]} onPress={action}><Text style={s.white}>{label}</Text></Pressable>;
  return <View style={s.root}><SafeAreaView style={{flex:1}}><ScrollView automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>
  <TopoPMI onVoltar={()=>{pararLeitura();player.pause();onBack()}}/><Text style={s.title}>Vozes</Text>
- <Text style={s.white}>Vozes do aparelho · 42 vozes em português do Brasil</Text>
+ <Text style={s.white}>Vozes do aparelho · português do Brasil</Text>
  <Text accessibilityLiveRegion="polite" style={s.muted}>{estado}</Text>
  {!instalada&&button(instalando?'Instalando…':'Instalar vozes',()=>void instalar(),instalando)}
  <ScrollView horizontal keyboardShouldPersistTaps="handled" contentContainerStyle={s.row} accessibilityLabel="Escolher voz">{listaVozes().map(n=><Pressable key={n} accessibilityRole="button" accessibilityLabel={'Escolher '+rotuloVoz(n)} accessibilityState={{selected:voz===n}} onPress={()=>escolher(n)} style={[s.card,voz===n&&s.selected]}><Text style={s.white}>{rotuloVoz(n)}</Text></Pressable>)}</ScrollView>

@@ -34,7 +34,7 @@ import {readingIdentity} from './readingNotes';
 import {lerBiblioteca,gravarBiblioteca,registrarLivro,atualizarPagina,removerLivro,tituloDoArquivo,descricaoLivro,type LivroBiblioteca} from './readerLibrary';
 import {lerPreferencias,passo,podeMudar,rotulo,coresDoTema,PADRAO_LEITOR,type PreferenciasLeitor} from './readerPrefs';
 import {sentidoFolhear,usarFolhear,quadroFolhear,duracaoFolhear} from './pageFlip';
-import {estaInstalado,lerEmVozAlta,lerVozEscolhida,type Leitura} from './vozesRapido';
+import {estaInstalado,lerEmVozAlta,lerVozEscolhida,type Leitura} from './vozesApp';
 import {avisar} from './studioNotifications';
 import Svg,{Path,Circle,Rect} from 'react-native-svg';
 import {PDFDocument} from 'pdf-lib';

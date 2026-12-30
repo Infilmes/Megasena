@@ -64,9 +64,12 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   # Emulador caído (run 52403977656): anota e para, em vez de esperar horas.
   [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] || { echo "$n: EMULADOR CAIU antes deste roteiro" >> "$relato"; break; }
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
-  timeout -k 20 1500 maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
+  lim=1500; case "$n" in 14-*) lim=3000;; esac
+  timeout -k 20 $lim maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?
   timeout 20 adb shell pkill -INT screenrecord 2>/dev/null; timeout 5 tail --pid=$rec -f /dev/null; kill $rec 2>/dev/null; sleep 2; timeout 120 adb pull /sdcard/$n.mp4 "$out/$n.mp4" >/dev/null 2>&1; timeout 20 adb shell rm -f /sdcard/$n.mp4
   echo "$n rc=$rc" >> "$relato"; [ $rc -ne 0 ] && grep -m2 "FAILED" "$out/log-$n.txt" >> "$relato"
 done
+# Narrações feitas pelo app (WAV de verdade, para conferir o som fora do emulador).
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device; timeout 120 adb pull $dados/narracoes "$out/narracoes" >/dev/null 2>&1; timeout 60 adb pull $dados/vozes/pmi/amostras "$out/amostras" >/dev/null 2>&1; adb shell ls -la $dados/vozes/pmi >> "$relato" 2>&1; adb shell dumpsys meminfo $pkg 2>/dev/null | grep -m1 TOTAL >> "$relato"
 kill $logpid 2>/dev/null; timeout 60 adb logcat -d -s ReactNativeJS:V AndroidRuntime:E PDFAnimadoOrt:V onnxruntime:V > "$out/logcat.txt" 2>&1
 echo "fim: $(date -u)" >> "$relato"; cat "$relato"

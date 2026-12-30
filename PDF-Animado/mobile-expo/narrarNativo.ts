@@ -5,8 +5,9 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { PDFText } from 'react-native-pdf-jsi';
-import { abrirRapido } from './vozesRapido';
-import { falanteDaVoz, tocarEnquantoGera } from './vozesRapidoLogica';
+import { abrirVozes } from './vozesApp';
+import { falanteDaVoz } from './vozesAppLogica';
+import { tocarEnquantoGera } from './vozesRapidoLogica';
 import { frases } from './rapidoTexto';
 import { wav16 } from './vozTexto';
 import { gravadorWav, nomeNarracao, textoDasPaginas } from './narrarLogica';
@@ -54,7 +55,7 @@ export function narrar(texto: string, voz: number, opc: { velocidade?: number; o
     const lista = frases(texto);
     if (!lista.length) throw Error('Escreva, cole, dite ou escolha páginas com texto para narrar.');
     opc.aoEstado?.('Abrindo a voz…', 0);
-    const motor = await abrirRapido();
+    const motor = await abrirVozes();
     if (opc.ouvir) await setAudioModeAsync({ playsInSilentMode: true });
     const nome = nomeNarracao(voz, new Date(), opc.titulo), arquivo = new File(pastaNarracoes(), nome);
     if (arquivo.exists) arquivo.delete();

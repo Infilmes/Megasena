@@ -1,3 +1,4 @@
+import { fichaPmi } from './vozesAppLogica.ts';
 // Parte da tela Narrar que não depende do aparelho: escolha de páginas, limpeza do texto tirado do PDF,
 // gravação do WAV em pedaços (cabeçalho + PCM 16 bits, sem guardar a narração inteira na memória),
 // nome do arquivo, limites e a entrega da narração pronta para o Criar meu PDF Animado.
@@ -95,7 +96,7 @@ export function gravadorWav(taxa: number, escrever: (bytes: Uint8Array, posicao:
 /** "Narração · Voz 4 · 16-12-2026 10h30.wav" -> nome de arquivo sem caracteres problemáticos. */
 export function nomeNarracao(voz: number, agora: Date, titulo = ''): string {
   const d = (n: number) => String(n).padStart(2, '0');
-  const base = (titulo.trim() ? titulo.trim().slice(0, 40) + ' - ' : '') + `Narracao Voz ${voz} ${agora.getFullYear()}-${d(agora.getMonth() + 1)}-${d(agora.getDate())} ${d(agora.getHours())}h${d(agora.getMinutes())}`;
+  const base = (titulo.trim() ? titulo.trim().slice(0, 40) + ' - ' : '') + `Narracao Voz ${fichaPmi(voz)?.nome ?? voz} ${agora.getFullYear()}-${d(agora.getMonth() + 1)}-${d(agora.getDate())} ${d(agora.getHours())}h${d(agora.getMinutes())}`;
   return base.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ._-]+/g, '').replace(/\s+/g, ' ').trim() + '.wav';
 }
 

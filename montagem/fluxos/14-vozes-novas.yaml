@@ -1,0 +1,79 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "14 Vozes novas da PMI: instalar, ouvir, ler e narrar"
+---
+# Baixa 0,86 GB de verdade. Nada aqui é opcional: se a voz não falar, o roteiro reprova.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Leitor
+- tapOn: "Vozes"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 14-antes
+- tapOn: "Instalar vozes"
+- extendedWaitUntil:
+    visible: "Vozes instaladas neste aparelho.*"
+    timeout: 1200000
+- takeScreenshot: 14-instaladas
+- tapOn: "Escolher Homem, conversa 1"
+- tapOn: "Ouvir amostra"
+- extendedWaitUntil:
+    visible: ".*amostra terminada.*"
+    timeout: 300000
+- takeScreenshot: 14-amostra
+- tapOn:
+    id: vozes-texto
+- inputText: "Era uma vez uma casa no alto do morro. Um dia, alguem bateu na porta."
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Ler em voz alta com .*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Ler em voz alta com .*"
+- extendedWaitUntil:
+    visible: ".*Lendo frase 1 de.*"
+    timeout: 300000
+- takeScreenshot: 14-lendo
+- extendedWaitUntil:
+    visible: ".*leitura terminada.*"
+    timeout: 300000
+- takeScreenshot: 14-lido
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Narrar
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 14-narrar
+- scrollUntilVisible:
+    element:
+      id: narrar-texto
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: narrar-texto
+- inputText: "O aplicativo agora fala com esta voz. Custou 25 reais e valeu cada centavo."
+- hideKeyboard:
+    optional: true
+- scrollUntilVisible:
+    element:
+      text: "Só gerar o arquivo"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Só gerar o arquivo"
+- extendedWaitUntil:
+    visible: "Narração pronta.*"
+    timeout: 400000
+- takeScreenshot: 14-narracao-pronta
