@@ -9,10 +9,12 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 foreach(o SD_BUILD_EXAMPLES SD_OPENSSL SD_WEBP SD_WEBM SD_BUILD_PCH GGML_OPENMP GGML_NATIVE GGML_BLAS BUILD_SHARED_LIBS)
   set(${o} OFF CACHE BOOL "" FORCE)
 endforeach()
+# Contas próprias para Q4_0/Q8_0 no processador (dotprod), sem copiar os pesos para a memória.
+set(GGML_LLAMAFILE ON CACHE BOOL "" FORCE)
 if(APPLE)
   set(SD_METAL ON CACHE BOOL "" FORCE)
   set(GGML_METAL_EMBED_LIBRARY ON CACHE BOOL "" FORCE)
-elseif(ANDROID_ABI STREQUAL "arm64-v8a" AND PDFANIMADO_VULKAN)
+elseif(ANDROID_ABI STREQUAL "arm64-v8a" AND PDFANIMADO_VULKAN AND IMAGEM_NOME STREQUAL "pdfanimado_imagem_placa")
   # VK_DIR: pasta com Vulkan-Headers e SPIRV-Headers (o NDK só traz os cabeçalhos em C).
   set(SD_VULKAN ON CACHE BOOL "" FORCE)
   set(Vulkan_INCLUDE_DIR "${VK_DIR}/vulkan/include" CACHE PATH "" FORCE)

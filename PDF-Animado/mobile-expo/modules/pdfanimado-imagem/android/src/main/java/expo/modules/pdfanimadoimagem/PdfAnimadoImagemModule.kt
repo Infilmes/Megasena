@@ -12,8 +12,8 @@ class ImagemErro(m: String) : CodedException("ERR_PDFANIMADO_IMAGEM", m, null)
 object MotorNativo {
   // Aparelho com as instruções novas (quase todos desde 2018) usa a versão rápida; os antigos, a comum.
   private fun novo(): Boolean = try {
-    val f = java.io.File("/proc/cpuinfo").readLines().filter { it.startsWith("Features") }
-    f.isNotEmpty() && f.all { l -> val t = l.substringAfter(':').trim().split(' '); "asimddp" in t && "fphp" in t && "asimdhp" in t }
+    val f = java.io.File("/proc/cpuinfo").readLines().filter { it.startsWith("Features") || it.startsWith("flags") }
+    f.isNotEmpty() && f.all { l -> val t = l.substringAfter(':').trim().split(' '); ("asimddp" in t && "fphp" in t && "asimdhp" in t) || ("avx2" in t && "fma" in t && "f16c" in t) }
   } catch (e: Exception) { false }
   init {
     val rapida = novo() && try { System.loadLibrary("pdfanimado_imagem_rapida"); true } catch (e: UnsatisfiedLinkError) { false }
@@ -45,7 +45,7 @@ class PdfAnimadoImagemModule : Module() {
         try {
           fun s(k: String) = (p[k] as? String) ?: ""
           fun i(k: String, d: Int) = (p[k] as? Number)?.toInt() ?: d
-          val textos = arrayOf(s("dit"), s("llm"), s("vae"), s("prompt"), s("saida"), s("partida"))
+          val textos = arrayOf(s("dit"), s("llm"), s("vae"), s("prompt"), s("saida"), s("partida"), s("vaeLeve"))
           val nums = intArrayOf(i("largura", 512), i("altura", 896), i("passos", 8), i("threads", 0), if (p["mmap"] == false) 0 else 1, if (p["vaeLadrilhos"] == false) 0 else 1)
           val t0 = System.currentTimeMillis()
           val erro = MotorNativo.gerar(textos, nums, (p["semente"] as? Number)?.toLong() ?: 0L, (p["forca"] as? Number)?.toFloat() ?: 1f, Ouvinte())

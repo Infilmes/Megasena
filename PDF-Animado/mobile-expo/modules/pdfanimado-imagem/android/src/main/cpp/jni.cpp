@@ -20,11 +20,12 @@ static std::string str(JNIEnv* env, jobjectArray a, int i) {
 }
 extern "C" JNIEXPORT jstring JNICALL
 Java_expo_modules_pdfanimadoimagem_MotorNativo_gerar(JNIEnv* env, jobject, jobjectArray textos, jintArray numeros, jlong semente, jfloat forca, jobject ouvinte) {
-  // textos: dit, llm, vae, prompt, saida, partida ; numeros: largura, altura, passos, threads, mmap, vae_ladrilhos
-  std::string t[6]; for (int i = 0; i < 6; i++) t[i] = str(env, textos, i);
+  // textos: dit, llm, vae, prompt, saida, partida, vaeLeve ; numeros: largura, altura, passos, threads, mmap, vae_ladrilhos
+  std::string t[7]; const int nt = env->GetArrayLength(textos); for (int i = 0; i < 7 && i < nt; i++) t[i] = str(env, textos, i);
   jint n[6]; env->GetIntArrayRegion(numeros, 0, 6, n);
   pa_pedido p{};
   p.dit = t[0].c_str(); p.llm = t[1].c_str(); p.vae = t[2].c_str(); p.prompt = t[3].c_str(); p.saida_png = t[4].c_str(); p.partida_png = t[5].empty() ? nullptr : t[5].c_str();
+  p.vae_leve = t[6].empty() ? nullptr : t[6].c_str();
   p.largura = n[0]; p.altura = n[1]; p.passos = n[2]; p.threads = n[3]; p.mmap = n[4]; p.vae_ladrilhos = n[5]; p.semente = semente; p.forca = forca;
   jclass cls = env->GetObjectClass(ouvinte);
   Retorno r{env, ouvinte, env->GetMethodID(cls, "progresso", "(Ljava/lang/String;JJ)V")};
