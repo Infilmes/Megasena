@@ -10,9 +10,7 @@ foreach(o SD_BUILD_EXAMPLES SD_OPENSSL SD_WEBP SD_WEBM SD_BUILD_PCH GGML_OPENMP 
   set(${o} OFF CACHE BOOL "" FORCE)
 endforeach()
 # Contas próprias para Q4_0/Q8_0 no processador (dotprod), sem copiar os pesos para a memória.
-if(NOT SEM_LLAMAFILE)
-  set(GGML_LLAMAFILE ON CACHE BOOL "" FORCE)
-endif()
+set(GGML_LLAMAFILE ON CACHE BOOL "" FORCE)
 if(APPLE)
   set(SD_METAL ON CACHE BOOL "" FORCE)
   set(GGML_METAL_EMBED_LIBRARY ON CACHE BOOL "" FORCE)

@@ -17,3 +17,6 @@ if len(sys.argv)>2:
     with open(p,'rb') as f:
         for b in iter(lambda:f.read(1<<24),b''): h.update(b)
     print(n,os.path.getsize(p),h.hexdigest()); shutil.move(p,o+'/'+n)
+
+from huggingface_hub import HfApi
+print('REV taef1', HfApi().model_info('madebyollin/taef1').sha)
