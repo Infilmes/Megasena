@@ -20,3 +20,6 @@ if len(sys.argv)>2:
 
 from huggingface_hub import HfApi
 print('REV taef1', HfApi().model_info('madebyollin/taef1').sha)
+
+for f in [x for x in os.environ.get('MAIS','').split() if x]:
+  shutil.move(d('leejet/Z-Image-Turbo-GGUF',f,local_dir=o+'/hf'),o+'/'+f)
