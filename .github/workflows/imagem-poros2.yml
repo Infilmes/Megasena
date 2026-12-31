@@ -1,5 +1,5 @@
-name: imagem-poros
-on: { push: { branches: [imagem-poros] } }
+name: imagem-poros2
+on: { push: { branches: [imagem-poros2] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: g10, k: m40, m: duas, sem: 22, ruido: '0.55', grao: '10', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: g18, k: m40, m: duas, sem: 22, ruido: '0.65', grao: '18', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: p2, k: m40, m: duas, sem: 22, ruido: '0', grao: '8', forca: '0.5', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: d3, k: m40, m: direta, sem: 22, ruido: '0', grao: '0', forca: '0', passos: '3', dit: z_image_turbo-Q4_0.gguf }
+          - { v: b1, k: m40, m: duas, sem: 22, ruido: '0.55', grao: '6 1.2', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: b2, k: m40, m: duas, sem: 22, ruido: '0.70', grao: '6 1.2', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: b3, k: m40, m: duas, sem: 22, ruido: '0.70', grao: '10 1.6', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: b4, k: m40, m: duas, sem: 22, ruido: '0.80', grao: '8 0.9', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
