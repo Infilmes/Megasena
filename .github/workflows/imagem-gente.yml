@@ -1,5 +1,5 @@
-name: imagem-semmao
-on: { push: { branches: [imagem-semmao] } }
+name: imagem-gente
+on: { push: { branches: [imagem-gente] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,9 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: noite2, k: noite2, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: pescador2, k: pescador2, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: mulher2, k: mulher2, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: rico52, k: rico52, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: rica45, k: rica45, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: media70, k: media70, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: gente, k: gente, m: quatro, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -24,6 +25,7 @@ jobs:
           cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DIMAGEM_LLAMAFILE=OFF | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
           mkdir -p s; export LEVE=1 DIT=${{ matrix.dit }}; v=${{ matrix.v }}; k=${{ matrix.k }}
+          if [ $k = gente ]; then for n in 11 22 33 44; do P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['gente$n'])"); SEM=$n b/prova m 384 672 4 4 s/gente$n.png "$P" 2>&1 | tail -1; done; ls s; exit 0; fi
           [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
           if [ ${{ matrix.m }} = duas ]; then
             b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
