@@ -10,7 +10,7 @@ import type {SpatialPair} from './SpatialStudio';
 import {gerar, montarPedido, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
 import {gradePara, FICHAS, type Grade} from './zimageGrade';
 import {escolherFichas} from './zimageRemendo';
-import {motorNovoDisponivel, nivelDoAparelho, prontosDoNivel, baixarNivel, gerarNovo, cancelarMotor} from './motorImagemNativo';
+import {motorNovoDisponivel, nivelDoAparelho, prontosDoNivel, baixarNivel, baixaDoNivel, gerarNovo, cancelarMotor} from './motorImagemNativo';
 import {tamanhoPara} from './motorImagemNiveis';
 import type {Imagem} from './profundidadeImagem';
 import {codificarPng, lerPng} from './zimageArquivos';
@@ -57,7 +57,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   useEffect(() => { if (p.initialPrompt) { setPrompt(p.initialPrompt); p.onConsumedPrompt(); } }, [p.initialPrompt]);
   useEffect(() => {
     setResultados(carregarResultados());
-    const f = estadoDeFalhas(lerFalhas()), m = avisoDeMemoria(memoriaDoAparelho());
+    const f = estadoDeFalhas(lerFalhas()), m = motorNovoDisponivel() && nivelDoAparelho() ? '' : avisoDeMemoria(memoriaDoAparelho());
     if (f.aviso || m) setMensagem([f.aviso, m].filter(Boolean).join(' '));
     return () => ditado.current?.parar();
   }, []);
@@ -250,7 +250,8 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
 
   const fase = etapa?.parte === 'ampliar' ? 'Aprimorando a imagem — bloco ' + etapa.feito + ' de ' + etapa.total : etapa?.parte === 'enc' ? 'Lendo a imagem de partida' : etapa ? NOMES_FASE[etapa.fase] + (etapa.passo ? ' — passo ' + etapa.passo + ' de ' + etapa.passos : '') : '';
   const frac = baixa ? baixa.bytesFeitos / Math.max(1, baixa.bytesTotal) : etapa ? etapa.feito / Math.max(1, etapa.total) : 0;
-  const precisa = espacoNecessario(MANIFESTO_ZIMAGE, pedirBaixa ? arquivosProntos() : new Set()) + (pedirBaixa && tradutorPronto() ? 0 : bytesTradutor());
+  const nivelBaixa = pedirBaixa && motorNovoDisponivel() ? nivelDoAparelho() : null, novo = nivelBaixa ? baixaDoNivel(nivelBaixa) : null;
+  const precisa = (novo ? novo.livres : espacoNecessario(MANIFESTO_ZIMAGE, pedirBaixa ? arquivosProntos() : new Set())) + (pedirBaixa && tradutorPronto() ? 0 : bytesTradutor());
   const todosEstilos = [...ESTILOS.map(e => ({nome: e.nome, img: null})), ...ESTILOS_EXTRAS.map(n => ({nome: n, img: ESTILOS_EXTRAS_IMG[n]}))];
   // Folhas da tela: ficam por cima da página e usam as mesmas medidas (kit PMI).
   const folhas = <>
@@ -266,13 +267,13 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       <Botao rotulo="Fechar" onPress={() => setVerMais(false)}/>
     </Folha>
     <Folha visivel={pedirBaixa} titulo="Baixar o motor de imagens" onFechar={() => setPedirBaixa(false)}>
-      <T tam={14}>Para desenhar no próprio aparelho, o Ilustrar precisa baixar o motor e o tradutor uma única vez ({gb(totalBytes(MANIFESTO_ZIMAGE) + bytesTradutor())}, licença Apache-2.0). Use Wi-Fi. Precisa de {gb(precisa)} livres. Depois, funciona sem internet.</T>
+      <T tam={14}>Para desenhar no próprio aparelho, o Ilustrar precisa baixar o motor e o tradutor uma única vez ({gb((novo ? novo.total : totalBytes(MANIFESTO_ZIMAGE)) + bytesTradutor())}, licenças Apache-2.0 e MIT). Use Wi-Fi: se a internet cair, continua de onde parou. Precisa de {gb(precisa)} livres. Depois, funciona sem internet.</T>
       <Colunas cols={2}>{[<Botao key="n" rotulo="Agora não" onPress={() => setPedirBaixa(false)}/>, <Botao key="b" rotulo="Baixar" teal onPress={() => void baixar()}/>]}</Colunas>
     </Folha>
     <Folha visivel={!!baixa || !!etapa} titulo={baixa ? (baixa.fase === 'baixando' ? 'Baixando o motor' : 'Conferindo o motor') : fase || 'Preparando'} onFechar={() => {}}>
       <BarraProgresso fracao={frac}/>
       <T tam={14}>{baixa ? 'Arquivo ' + baixa.indice + ' de ' + baixa.total + ' · ' + gb(baixa.bytesFeitos) + ' de ' + gb(baixa.bytesTotal) : Math.round(frac * 100) + '% · deixe o app aberto; a tela fica acesa.'}</T>
-      <Botao rotulo="Cancelar" onPress={() => { if (baixa) { cancelarBaixa(); cancelarBaixaTradutor(); } else { cancelado.current = true; cancelarMotor(); } }}/>
+      <Botao rotulo="Cancelar" onPress={() => { if (baixa) { cancelarBaixa(); cancelarMotor(); cancelarBaixaTradutor(); } else { cancelado.current = true; cancelarMotor(); } }}/>
     </Folha>
     <Modal visible={!!aberto} animationType="slide" onRequestClose={() => setAberto(null)}>
       {aberto && <IlustrarResultado imagem={aberto} ocupado={ocupado} onFechar={() => setAberto(null)}

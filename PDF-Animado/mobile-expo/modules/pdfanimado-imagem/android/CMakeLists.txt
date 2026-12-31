@@ -12,17 +12,19 @@ target_link_options(${IMAGEM_NOME} PRIVATE -Wl,--exclude-libs,ALL -Wl,--gc-secti
 #  _rapida: dotprod+fp16 (celulares desde 2018).  _placa: a rápida mais a placa gráfica (Vulkan 1.1, só Android 9 em diante).
 if(ANDROID_ABI STREQUAL "arm64-v8a" AND IMAGEM_NOME STREQUAL "pdfanimado_imagem")
   include(ExternalProject)
-  function(outra_versao nome plataforma vulkan)
+  function(outra_versao nome plataforma vulkan arch llamafile)
     ExternalProject_Add(${nome} SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}" BINARY_DIR "${CMAKE_BINARY_DIR}/${nome}"
-      CMAKE_ARGS -DIMAGEM_NOME=pdfanimado_${nome} -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 -DSD_DIR=${SD_DIR} -DPDFANIMADO_VULKAN=${vulkan} -DVK_DIR=${VK_DIR}
+      CMAKE_ARGS -DIMAGEM_NOME=pdfanimado_${nome} -DGGML_CPU_ARM_ARCH=${arch} -DIMAGEM_LLAMAFILE=${llamafile} -DSD_DIR=${SD_DIR} -DPDFANIMADO_VULKAN=${vulkan} -DVK_DIR=${VK_DIR}
         -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DANDROID_ABI=${ANDROID_ABI} -DANDROID_PLATFORM=${plataforma} -DANDROID_STL=${ANDROID_STL}
         -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM} -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
       INSTALL_COMMAND "" BUILD_BYPRODUCTS "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libpdfanimado_${nome}.so")
     add_dependencies(pdfanimado_imagem ${nome})
   endfunction()
-  outra_versao(imagem_rapida ${ANDROID_PLATFORM} OFF)
+  outra_versao(imagem_rapida ${ANDROID_PLATFORM} OFF armv8.2-a+dotprod+fp16 ON)
+  # _nova: i8mm (celulares de 2022 em diante); sem as contas do llamafile, que ali ficam mais lentas (306 s contra 359 s).
+  outra_versao(imagem_nova ${ANDROID_PLATFORM} OFF armv8.2-a+dotprod+fp16+i8mm OFF)
   if(PDFANIMADO_VULKAN)
-    outra_versao(imagem_placa android-28 ON)
+    outra_versao(imagem_placa android-28 ON armv8.2-a+dotprod+fp16 ON)
   endif()
 endif()
 # Intel/AMD (Chromebook e emulador): versão com AVX2, escolhida pelo Kotlin só quando o processador tem.

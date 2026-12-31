@@ -34,19 +34,22 @@ name: "20 Ilustrar com o motor novo (stable-diffusion.cpp)"
     id: ilustrar-gerar
 - waitForAnimationToEnd:
     timeout: 5000
-- takeScreenshot: 20-gerando-1
-# Se o primeiro toque só fechou o teclado, toca de novo.
-- runFlow:
-    when:
-      visible: Gerar imagem
-    commands:
-      - tapOn:
-          id: ilustrar-gerar
-          optional: true
-      - waitForAnimationToEnd:
-          timeout: 5000
-- takeScreenshot: 20-gerando
+- takeScreenshot: 20-pedir-baixa
+- tapOn: "Baixar"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 20-baixando
 - extendedWaitUntil:
-    visible: "Imagem gerada:.*"
-    timeout: 9000000
-- takeScreenshot: 20-resultado
+    visible: "Motor de imagens instalado e conferido.*"
+    timeout: 3600000
+- takeScreenshot: 20-instalado
+- scrollUntilVisible:
+    element:
+      id: ilustrar-gerar
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: ilustrar-gerar
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 20-gerando
