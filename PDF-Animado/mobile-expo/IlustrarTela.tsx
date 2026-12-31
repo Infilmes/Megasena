@@ -7,7 +7,7 @@ import IlustrarLimpo, {ESTILOS, type Acao} from './IlustrarLimpo';
 import IlustrarResultado, {type ImagemGerada} from './IlustrarResultado';
 import IllustrationStudio from './IllustrationStudio';
 import type {SpatialPair} from './SpatialStudio';
-import {gerar, montarPedido, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
+import {gerar, montarPedido, forcaDosPoros, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
 import {gradePara, FICHAS, type Grade} from './zimageGrade';
 import {resolverContradicoes} from './comandosCamera';
 import {escolherFichas} from './zimageRemendo';
@@ -120,7 +120,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
           if (cancelado.current) { fr.delete(); throw Error('Cancelado.'); }
           setPrevia(fr.uri);
           try {
-            segundos += (await gerarNovo(nivel, {prompt: pedido, semente, ...t, saida: fi.uri, partida: fr.uri, forca: 0.99, ruido: nivel.rascunho.ruido}, andar('nitidez', 1))).segundos;
+            segundos += (await gerarNovo(nivel, {prompt: pedido, semente, ...t, saida: fi.uri, partida: fr.uri, forca: 0.99, ruido: nivel.rascunho.ruido, poros: est === 'Realista' ? forcaDosPoros(pedido) : 0}, andar('nitidez', 1))).segundos;
             setPrevia(''); fr.delete();
           } catch (e) {
             // Cancelou ou falhou na segunda etapa: a pessoa não perde o que já esperou.

@@ -24,7 +24,7 @@ public class PdfAnimadoImagemModule: Module {
             var q = pa_pedido(dit: dit, llm: llm, vae: vae, prompt: pr, largura: i("largura", 512), altura: i("altura", 896), passos: i("passos", 8),
                               semente: Int64((p["semente"] as? NSNumber)?.int64Value ?? 0), threads: i("threads", 0),
                               mmap: (p["mmap"] as? Bool) == false ? 0 : 1, vae_ladrilhos: (p["vaeLadrilhos"] as? Bool) == false ? 0 : 1,
-                              saida_png: sa, partida_png: s("partida").isEmpty ? nil : pa, forca: Float((p["forca"] as? NSNumber)?.floatValue ?? 1), ruido: Float((p["ruido"] as? NSNumber)?.floatValue ?? 0),
+                              saida_png: sa, partida_png: s("partida").isEmpty ? nil : pa, forca: Float((p["forca"] as? NSNumber)?.floatValue ?? 1), ruido: Float((p["ruido"] as? NSNumber)?.floatValue ?? 0), poros: Float((p["poros"] as? NSNumber)?.floatValue ?? 0),
                               vae_leve: s("vaeLeve").isEmpty ? nil : vl)
             return pa_gerar(&q, { etapa, feito, total, dados in
               let m = Unmanaged<PdfAnimadoImagemModule>.fromOpaque(dados!).takeUnretainedValue()

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {cuidadoDaMao, tracosDaPessoa, epocaPedida} from './variedadeHumana.ts';import {montarPedido} from './zimagePipeline.ts';
+import {colarNaPessoa, pessoaSorteada, cuidadoDaMao, tracosDaPessoa, epocaPedida} from './variedadeHumana.ts';import {montarPedido} from './zimagePipeline.ts';
 const P = 'a 40-year-old woman in a market';
 test('pessoas novas saem diferentes; a mesma semente repete a mesma pessoa', () => {
   const v = new Set(Array.from({length: 200}, (_, i) => montarPedido(P, 'Realista', i * 7919))); assert.ok(v.size > 180, '' + v.size);
@@ -21,4 +21,11 @@ test('mãos: muitas combinações, cuidado conforme a vida descrita, unha descri
   const v = new Set(Array.from({length: 300}, (_, i) => tracosDaPessoa('a woman', i * 104729).slice(3, 6).join())); assert.ok(v.size > 80, '' + v.size);
   assert.match(cuidadoDaMao('a farmer'), /calluses/); assert.match(cuidadoDaMao('a wealthy woman'), /moisturized/); assert.match(cuidadoDaMao('a woman'), /bare nails/);
   assert.doesNotMatch(tracosDaPessoa('a woman with long red nails', 3).join(), /nails/);
+});
+
+test('a pessoa sorteada muda cabelo, corpo e rosto, colada nela; o que foi descrito fica', () => {
+  assert.equal(colarNaPessoa('a 40-year-old woman in a market', ['round face', 'short bob hair', 'stocky build']), 'a 40-year-old woman with round face, short bob hair and stocky build in a market');
+  const v = new Set(Array.from({length: 200}, (_, i) => pessoaSorteada('a woman in a market', i, 'mulher').join())); assert.ok(v.size > 150, '' + v.size);
+  for (let i = 0; i < 60; i++) { assert.doesNotMatch(pessoaSorteada('a slim blonde woman smiling', i, 'mulher').join(), /hair|build|expression|smile/); assert.doesNotMatch(pessoaSorteada('a woman', i, 'mulher').join(), /beard|bald/); }
+  assert.match(montarPedido('a woman in a market', 'Realista', 5), /^a middle-class \d\d-year-old woman with /);
 });

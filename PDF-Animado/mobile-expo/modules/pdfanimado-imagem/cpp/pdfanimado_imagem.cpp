@@ -1,4 +1,5 @@
 #include "pdfanimado_imagem.h"
+#include "poros.h"
 #include "stable-diffusion.h"
 #include <atomic>
 #include <cstdio>
@@ -106,6 +107,7 @@ extern "C" int pa_gerar(const pa_pedido* p, pa_progresso cb, void* dados, char* 
       if (w != p->largura || h != p->altura) {
         maior.resize((size_t)p->largura * p->altura * 3);
         stbir_resize_uint8(px, w, h, 0, maior.data(), p->largura, p->altura, 0, 3);
+        poros::aplicar(maior.data(), p->largura, p->altura, p->poros, (uint64_t)p->semente);
         dado = maior.data(); w = p->largura; h = p->altura;
       }
       int64_t forma[3] = {3, w, h};

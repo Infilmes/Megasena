@@ -16,3 +16,5 @@ test('pés só quando aparecem; cabelo descrito não é trocado', () => {
   assert.doesNotMatch(anatomia('a 70-year-old woman with red hair', 70, q).join(), /gray/);
   assert.match(montarPedido('a barefoot 70-year-old woman on a porch', 'Realista', 3), /older feet/);
 });
+
+test('"da cabeça aos pés" não descreve dedos do pé de quem está calçado', () => { assert.doesNotMatch(montarPedido('a 52-year-old man giving a talk, full body shot from head to toe', 'Realista', 3), /toes|male feet/); });

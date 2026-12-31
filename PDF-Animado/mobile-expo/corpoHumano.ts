@@ -25,8 +25,8 @@ const FASES: Record<Fase, Partes> = {
   adolescente: {corpo: 'teenage proportions for that age', cabelo: 'natural teenage hair', maos: 'smooth hands with natural short nails', pes: 'natural feet'},
   jovem: {corpo: 'adult proportions', cabelo: 'full natural hair with flyaways', maos: 'firm smooth skin on the hands with fine knuckle lines', pes: 'natural adult feet with visible arch'},
   adulto: {corpo: 'adult proportions', cabelo: 'natural hair with flyaways', maos: 'adult hands with visible knuckle lines and faint veins', pes: 'natural adult feet with visible arch and slight tendons'},
-  meia: {corpo: 'natural middle-aged body', cabelo: 'natural hair with some gray strands', maos: 'middle-aged hands with fine lines and lightly visible veins', pes: 'middle-aged feet with fine lines'},
-  idoso: {corpo: 'healthy older body, upright posture', cabelo: 'neat gray or white hair', maos: 'older hands with soft wrinkles, lightly visible veins and straight well-formed fingers', pes: 'older feet with soft wrinkles and lightly visible veins'},
+  meia: {corpo: 'natural middle-aged body', cabelo: 'natural hair with flyaways', maos: 'middle-aged hands with fine lines and lightly visible veins', pes: 'middle-aged feet with fine lines'},
+  idoso: {corpo: 'healthy older body, upright posture', cabelo: 'neat gray hair', maos: 'older hands with soft wrinkles, lightly visible veins and straight well-formed fingers', pes: 'older feet with soft wrinkles and lightly visible veins'},
 };
 const SEXO: Record<'mulher' | 'homem', {maos: string; pes: string}> = {
   mulher: {maos: 'narrower female hands with slimmer wrists and slightly arched nails', pes: 'narrower female feet'},
@@ -35,12 +35,12 @@ const SEXO: Record<'mulher' | 'homem', {maos: string; pes: string}> = {
 const CABELO_DITO = /\b(hair|haired|bald|blonde|gray|grey|curls?|braids?|ponytail)\b/i;
 const PES = /\b(feet|foot|barefoot|toes?|sandals|flip-flops)\b/i;
 /** Só entra o que vai aparecer: mãos fora do close; pés só descalço, de sandália ou quando pedidos. */
-export function anatomia(t: string, idade: number | null, q: {maos: boolean; rosto: boolean}) {
+export function anatomia(t: string, idade: number | null, q: {maos: boolean; rosto: boolean; cabelo?: string}) {
   const f = fasePedida(t, idade); if (!f) return [] as string[];
   const p = FASES[f], s = f === 'bebe' || f === 'crianca' || f === 'adolescente' ? null : sexoPedido(t), saida: string[] = [];
   if (f !== 'jovem' && f !== 'adulto') saida.push(p.corpo);
-  if (q.rosto && !CABELO_DITO.test(t)) saida.push(p.cabelo);
+  if (q.rosto && !CABELO_DITO.test(t)) saida.push(f === 'idoso' && q.cabelo ? q.cabelo : p.cabelo, ...(f !== 'idoso' && q.cabelo ? [q.cabelo] : []));
   if (q.maos && !/\bgloves?\b/i.test(t)) saida.push(p.maos, ...(s ? [SEXO[s].maos] : []));
-  if (PES.test(t)) saida.push(p.pes, 'five toes on each foot', ...(s ? [SEXO[s].pes] : []));
+  if (PES.test(t.replace(/head to toe|head and feet/gi, '')) && !/\b(shoes?|boots|sneakers|pumps|loafers|suit)\b/i.test(t)) saida.push(p.pes, 'five toes on each foot', ...(s ? [SEXO[s].pes] : []));
   return saida;
 }
