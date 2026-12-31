@@ -1,24 +1,37 @@
 cmake_minimum_required(VERSION 3.22)
 project(pdfanimado_imagem LANGUAGES C CXX)
-set(CMAKE_CXX_STANDARD 17)
-# Fonte do stable-diffusion.cpp (MIT): baixada pela montagem em third_party/ (commit fixo no script de montagem).
+# Fonte do stable-diffusion.cpp (MIT): baixada pela montagem em third_party/ (commit fixo em integrations/ilustrar-sdcpp/baixar.sh).
 set(SD_DIR "${CMAKE_CURRENT_LIST_DIR}/../third_party/stable-diffusion.cpp" CACHE PATH "stable-diffusion.cpp")
-if(NOT EXISTS "${SD_DIR}/CMakeLists.txt")
-  message(FATAL_ERROR "Falta o stable-diffusion.cpp em ${SD_DIR}")
+include("${CMAKE_CURRENT_LIST_DIR}/../cpp/motor.cmake")
+set(IMAGEM_NOME pdfanimado_imagem CACHE STRING "nome da biblioteca")
+add_library(${IMAGEM_NOME} SHARED src/main/cpp/jni.cpp)
+target_link_libraries(${IMAGEM_NOME} PRIVATE pdfanimado_imagem_motor android log)
+# Vozes e legenda levam o próprio ggml: cada um fica escondido na sua biblioteca.
+target_link_options(${IMAGEM_NOME} PRIVATE -Wl,--exclude-libs,ALL -Wl,--gc-sections -s)
+# arm64: outras versões da mesma biblioteca; o Kotlin escolhe pelo aparelho.
+#  _rapida: dotprod+fp16 (celulares desde 2018).  _placa: a rápida mais a placa gráfica (Vulkan 1.1, só Android 9 em diante).
+if(ANDROID_ABI STREQUAL "arm64-v8a" AND IMAGEM_NOME STREQUAL "pdfanimado_imagem")
+  include(ExternalProject)
+  function(outra_versao nome plataforma vulkan)
+    ExternalProject_Add(${nome} SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}" BINARY_DIR "${CMAKE_BINARY_DIR}/${nome}"
+      CMAKE_ARGS -DIMAGEM_NOME=pdfanimado_${nome} -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 -DSD_DIR=${SD_DIR} -DPDFANIMADO_VULKAN=${vulkan} -DVK_DIR=${VK_DIR}
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DANDROID_ABI=${ANDROID_ABI} -DANDROID_PLATFORM=${plataforma} -DANDROID_STL=${ANDROID_STL}
+        -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM} -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
+      INSTALL_COMMAND "" BUILD_BYPRODUCTS "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libpdfanimado_${nome}.so")
+    add_dependencies(pdfanimado_imagem ${nome})
+  endfunction()
+  outra_versao(imagem_rapida ${ANDROID_PLATFORM} OFF)
+  if(PDFANIMADO_VULKAN)
+    outra_versao(imagem_placa android-28 ON)
+  endif()
 endif()
-set(SD_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(SD_OPENSSL OFF CACHE BOOL "" FORCE)
-set(SD_WEBP OFF CACHE BOOL "" FORCE)
-set(SD_WEBM OFF CACHE BOOL "" FORCE)
-set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-# Vulkan só em arm64 (aparelhos reais); o emulador x86_64 usa CPU.
-if(ANDROID_ABI STREQUAL "arm64-v8a" AND PDFANIMADO_VULKAN)
-  set(SD_VULKAN ON CACHE BOOL "" FORCE)
+# Intel/AMD (Chromebook e emulador): versão com AVX2, escolhida pelo Kotlin só quando o processador tem.
+if(ANDROID_ABI STREQUAL "x86_64" AND IMAGEM_NOME STREQUAL "pdfanimado_imagem")
+  include(ExternalProject)
+  ExternalProject_Add(imagem_rapida SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}" BINARY_DIR "${CMAKE_BINARY_DIR}/imagem_rapida"
+    CMAKE_ARGS -DIMAGEM_NOME=pdfanimado_imagem_rapida -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DSD_DIR=${SD_DIR}
+      -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE} -DANDROID_ABI=${ANDROID_ABI} -DANDROID_PLATFORM=${ANDROID_PLATFORM} -DANDROID_STL=${ANDROID_STL}
+      -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM} -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=${CMAKE_LIBRARY_OUTPUT_DIRECTORY}
+    INSTALL_COMMAND "" BUILD_BYPRODUCTS "${CMAKE_LIBRARY_OUTPUT_DIRECTORY}/libpdfanimado_imagem_rapida.so")
+  add_dependencies(pdfanimado_imagem imagem_rapida)
 endif()
-add_subdirectory("${SD_DIR}" sd EXCLUDE_FROM_ALL)
-target_compile_options(stable-diffusion PRIVATE -include "${CMAKE_CURRENT_LIST_DIR}/android_spawn_compat.h")
-add_library(pdfanimado_imagem SHARED src/main/cpp/jni.cpp ../cpp/pdfanimado_imagem.cpp)
-target_include_directories(pdfanimado_imagem PRIVATE ../cpp "${SD_DIR}/include" "${SD_DIR}/thirdparty")
-target_link_libraries(pdfanimado_imagem PRIVATE stable-diffusion android log)
-target_link_options(pdfanimado_imagem PRIVATE -Wl,--gc-sections -s)

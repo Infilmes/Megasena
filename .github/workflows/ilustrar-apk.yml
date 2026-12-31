@@ -46,9 +46,10 @@ jobs:
           python - <<'PY'
           import hashlib, json, os, shutil
           from huggingface_hub import hf_hub_download as d
-          M = [('leejet/Z-Image-Turbo-GGUF', 'c61c0e422dc8b541b7548cf33a4ef8302b0f8085', 'z_image_turbo-Q3_K.gguf', 'z_image_turbo-Q3_K.gguf', '4b44bdaa7814f20d7cf144e3939bd93aa32f50660204dd0c2aea5c5376232980'),
+          M = [('leejet/Z-Image-Turbo-GGUF', 'c61c0e422dc8b541b7548cf33a4ef8302b0f8085', 'z_image_turbo-Q4_0.gguf', 'z_image_turbo-Q4_0.gguf', '2bc57986874c84f7ec6d02d9d7070a53b0029954a0e38a6e1342eb91095572f5'),
                ('unsloth/Qwen3-4B-Instruct-2507-GGUF', 'a06e946bb6b655725eafa393f4a9745d460374c9', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', '9c6e0763577125a994a9bea0bbd7a737ac4498b8a6a4e0f788727553af1806c9'),
-               ('Tongyi-MAI/Z-Image-Turbo', 'f332072aa78be7aecdf3ee76d5c247082da564a6', 'vae/diffusion_pytorch_model.safetensors', 'z_image_vae.safetensors', 'f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3')]
+               ('Tongyi-MAI/Z-Image-Turbo', 'f332072aa78be7aecdf3ee76d5c247082da564a6', 'vae/diffusion_pytorch_model.safetensors', 'z_image_vae.safetensors', 'f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3'),
+               ('madebyollin/taef1', 'b1b2d00e9e440cfbf3dedb34266864da86016ceb', 'diffusion_pytorch_model.safetensors', 'taef1.safetensors', '47a6c2bff850da04b267cab70fe3553fef57255eb9a8e76852baa0a87850e54d')]
           c = {}
           for repo, rev, cam, nome, sha in M:
               p = d(repo, cam, revision=rev, local_dir='/mnt/m/hf'); h = hashlib.sha256()

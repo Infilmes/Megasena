@@ -19,6 +19,7 @@ typedef struct {
   const char* saida_png;  // caminho do PNG de saída
   const char* partida_png;// opcional: imagem de partida (Editar/Variar)
   float forca;            // 0..1 com partida
+  const char* vae_leve;   // opcional: decodificador leve (TAEF1, MIT) no lugar do VAE completo
 } pa_pedido;
 // etapa: "texto", "imagem", "vae", "carregando"... ; feito/total podem ser 0 quando desconhecidos.
 typedef void (*pa_progresso)(const char* etapa, int64_t feito, int64_t total, void* dados);
