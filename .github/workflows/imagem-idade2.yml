@@ -1,5 +1,5 @@
-name: imagem-descrito
-on: { push: { branches: [imagem-descrito] } }
+name: imagem-idade2
+on: { push: { branches: [imagem-idade2] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,9 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: baixa, k: baixa, m: duas, sem: 4, dit: z_image_turbo-Q4_0.gguf }
-          - { v: unhaquad, k: unhaquad, m: duas, sem: 9, dit: z_image_turbo-Q4_0.gguf }
-          - { v: unhacurta, k: unhacurta, m: duas, sem: 12, dit: z_image_turbo-Q4_0.gguf }
+          - { v: m40, k: m40, m: duas, sem: 22, dit: z_image_turbo-Q4_0.gguf }
+          - { v: h38, k: h38, m: duas, sem: 38, dit: z_image_turbo-Q4_0.gguf }
+          - { v: h70, k: h70, m: duas, sem: 5, dit: z_image_turbo-Q4_0.gguf }
+          - { v: corpo, k: corpo, m: duas, sem: 52, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
