@@ -1,0 +1,33 @@
+#!/bin/bash
+# No emulador: instala o APK, põe os arquivos do motor novo e do tradutor no app (com conferidos.json = SHA-256),
+# roda o fluxo 20 e puxa o PNG gerado. Emulador x86_64 (CPU) não é aparelho físico.
+set -uo pipefail
+aqui=$(cd "$(dirname "$0")" && pwd); out="$SAIDA/ilustrar-motor"; mkdir -p "$out"; relato="$out/relato.txt"
+pkg=com.aistudio.pdfanimado.k7m2vx
+adb wait-for-device; adb shell getprop ro.build.version.release >> "$relato"; adb shell cat /proc/meminfo | head -3 >> "$relato"
+adb install -r "$SAIDA/pdf-animado-android-x86_64.apk" >> "$relato" 2>&1 || { echo "instalação falhou" >> "$relato"; exit 1; }
+adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 15; adb shell am force-stop $pkg
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+dados=/data/user/0/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
+adb push "$GITHUB_WORKSPACE/montagem/consentimento-teste.json" $dados/pdfanimado-legal-consent.json >/dev/null
+adb shell mkdir -p $dados/motor-sdcpp-v1 $dados/tradutor-pt-en-v1
+for f in /mnt/m/motor/*; do adb push "$f" $dados/motor-sdcpp-v1/ >/dev/null || echo "push falhou $f" >> "$relato"; done
+for f in /mnt/m/tradutor/*; do adb push "$f" $dados/tradutor-pt-en-v1/ >/dev/null; done
+adb shell chown -R $uid:$uid $dados; adb shell restorecon -R $dados; adb shell ls -l $dados/motor-sdcpp-v1 $dados/tradutor-pt-en-v1 >> "$relato"
+adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
+command -v maestro >/dev/null || { curl -Ls https://get.maestro.mobile.dev | bash >/dev/null 2>&1; export PATH="$PATH:$HOME/.maestro/bin"; }
+adb logcat -c; (adb logcat -b main,system,crash -v time PdfAnimadoImagem:V ReactNativeJS:V AndroidRuntime:E lowmemorykiller:V ActivityManager:I libc:V DEBUG:V crash_dump64:V tombstoned:V linker:W "*:S" > "$out/logcat.txt" &)
+( i=0; while true; do sleep 120; i=$((i+1)); adb exec-out screencap -p > "$out/tela-$(printf %03d $i).png" 2>/dev/null; done ) &
+telas=$!
+( while true; do adb shell "pid=\$(pidof $pkg); [ -n \"\$pid\" ] && grep -E 'VmRSS|RssAnon|RssFile|VmHWM' /proc/\$pid/status | tr '\n' ' '" 2>/dev/null | sed "s/^/$(date +%s) /" >> "$out/memoria.txt"; echo >> "$out/memoria.txt"; sleep 5; done ) &
+amostra=$!
+t0=$(date +%s)
+( sleep 60; while adb shell pidof $pkg >/dev/null; do sleep 5; done; echo "o app fechou sozinho em $(( $(date +%s) - t0 )) s" >> "$relato"; sleep 8; pkill -f maestro ) & vigia=$!
+maestro test "$aqui/20-ilustrar-motor-novo.yaml" --test-output-dir "$out/maestro" >> "$relato" 2>&1; st=$?
+echo "maestro saída $st, $(( $(date +%s) - t0 )) s" >> "$relato"; kill $amostra $telas $vigia 2>/dev/null
+adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
+adb shell ls -l /data/tombstones >> "$relato" 2>&1; adb pull /data/tombstones "$out/" >/dev/null 2>&1; rm -f "$out"/tombstones/*.pb
+adb shell ls -l $dados/ilustrar-resultados >> "$relato" 2>&1
+for f in $(adb shell ls $dados/ilustrar-resultados | tr -d '\r'); do adb pull $dados/ilustrar-resultados/$f "$out/" >/dev/null 2>&1; done
+grep -iE "PdfAnimadoImagem|FATAL|AndroidRuntime|lowmemory|Killing" "$out/logcat.txt" | tail -400 > "$out/logcat-filtrado.txt"; tail -c 20000000 "$out/logcat.txt" > "$out/l.tmp" && mv "$out/l.tmp" "$out/logcat.txt"
+exit $st

@@ -1,0 +1,52 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.k7m2vx
+name: "20 Ilustrar com o motor novo (stable-diffusion.cpp)"
+---
+# Pedido fictício em português; os arquivos do motor (Q2_K, texto, VAE) e do tradutor já estão no aparelho (adb push com SHA-256).
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: ../fluxos/comum/abrir-tela.yaml
+    env:
+      TELA: Ilustrar
+- scrollUntilVisible:
+    element:
+      text: "Descreva sua imagem.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Descreva sua imagem.*"
+- inputText: um farol azul no litoral ao entardecer
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 20-pedido
+- scrollUntilVisible:
+    element:
+      id: ilustrar-gerar
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: ilustrar-gerar
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 20-gerando-1
+# Se o primeiro toque só fechou o teclado, toca de novo.
+- runFlow:
+    when:
+      visible: Gerar imagem
+    commands:
+      - tapOn:
+          id: ilustrar-gerar
+          optional: true
+      - waitForAnimationToEnd:
+          timeout: 5000
+- takeScreenshot: 20-gerando
+- extendedWaitUntil:
+    visible: "Imagem gerada:.*"
+    timeout: 9000000
+- takeScreenshot: 20-resultado

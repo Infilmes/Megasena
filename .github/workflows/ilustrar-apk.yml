@@ -1,0 +1,95 @@
+name: ilustrar-apk
+# APK x86_64 com o módulo pdfanimado-imagem (stable-diffusion.cpp, CPU) e geração de ponta a ponta no emulador.
+on:
+  push:
+    branches: [ilustrar-apk]
+permissions:
+  contents: write
+jobs:
+  emulador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SAIDA: ${{ github.workspace }}/_saida
+      # Runner perdeu contato no run 52303347981 (CPU/memória esgotados na compilação); menos paralelismo nativo.
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+      SEM_ARM: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: '24', package-manager-cache: false }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Liberar espaço em disco
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/2[0-6]* /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL || true; df -h /
+      - run: mkdir -p "$SAIDA"
+      - name: stable-diffusion.cpp (MIT) no módulo, commit fixo
+        run: |
+          d=PDF-Animado/mobile-expo/modules/pdfanimado-imagem/third_party/stable-diffusion.cpp
+          git clone -q --recursive https://github.com/leejet/stable-diffusion.cpp $d && git -C $d checkout -q 0a45f1ec4c4dde81ac8fe1b231bed42756498649 && git -C $d submodule update -q --init --recursive
+          git -C $d log -1 --format='%H %cd' | tee "$SAIDA/commit-sdcpp.txt"
+      - name: Memória virtual extra
+        run: sudo fallocate -l 8G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile || true
+      - name: Montar APK x86_64
+        run: |
+          set -o pipefail
+          montagem/preparar-android.sh 2>&1 | tee "$SAIDA/montar-android.log"
+      - name: Libs no APK
+        run: |
+          unzip -l "$SAIDA/pdf-animado-android-x86_64.apk" | grep -E "libpdfanimado_imagem|libc\+\+_shared" | tee "$SAIDA/libs-no-apk.txt"
+      - name: Arquivos do motor (Q3_K, texto Q3_K_M, VAE) e do tradutor, com SHA-256
+        run: |
+          sudo mkdir -p /mnt/m && sudo chown $USER /mnt/m && mkdir -p /mnt/m/motor /mnt/m/tradutor
+          pip install -q huggingface_hub
+          python - <<'PY'
+          import hashlib, json, os, shutil
+          from huggingface_hub import hf_hub_download as d
+          M = [('leejet/Z-Image-Turbo-GGUF', 'c61c0e422dc8b541b7548cf33a4ef8302b0f8085', 'z_image_turbo-Q3_K.gguf', 'z_image_turbo-Q3_K.gguf', '4b44bdaa7814f20d7cf144e3939bd93aa32f50660204dd0c2aea5c5376232980'),
+               ('unsloth/Qwen3-4B-Instruct-2507-GGUF', 'a06e946bb6b655725eafa393f4a9745d460374c9', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', '9c6e0763577125a994a9bea0bbd7a737ac4498b8a6a4e0f788727553af1806c9'),
+               ('Tongyi-MAI/Z-Image-Turbo', 'f332072aa78be7aecdf3ee76d5c247082da564a6', 'vae/diffusion_pytorch_model.safetensors', 'z_image_vae.safetensors', 'f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3')]
+          c = {}
+          for repo, rev, cam, nome, sha in M:
+              p = d(repo, cam, revision=rev, local_dir='/mnt/m/hf'); h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for b in iter(lambda: f.read(1 << 24), b''): h.update(b)
+              assert h.hexdigest() == sha, nome
+              shutil.move(p, '/mnt/m/motor/' + nome); c[nome] = sha
+          json.dump(c, open('/mnt/m/motor/conferidos.json', 'w'))
+          T = [('source.spm', 'source.spm', 'baeab21ec00d0b490382b82499ef0348235c5a8e75de28aec8290adf62b007c4'), ('vocab.json', 'vocab.json', '32c8eeec099b448425a7da4e09ec10acbe424a733780c9bcec2062846f03e706'),
+               ('onnx/encoder_model_quantized.onnx', 'encoder_model_quantized.onnx', '13750ba31ee80c88f6bbb28aa03320674c50394efb95f791d5c4f5c8894232bf'), ('onnx/decoder_model_quantized.onnx', 'decoder_model_quantized.onnx', '955cc7be5a942ddef39e9721b7abd888837f41ba65983a86eb428b1bbf23e05c')]
+          c = {}
+          for cam, nome, sha in T:
+              p = d('EuMauricio80/pdfanimado-opus-mt-romance-en-onnx', cam, revision='7011a41b3198a2ae617ef441fe0cad39f7404c2f', local_dir='/mnt/m/hft')
+              assert hashlib.sha256(open(p, 'rb').read()).hexdigest() == sha, nome
+              shutil.copy(p, '/mnt/m/tradutor/' + nome); c[nome] = sha
+          json.dump(c, open('/mnt/m/tradutor/conferidos.json', 'w'))
+          PY
+          ls -l /mnt/m/motor /mnt/m/tradutor | tee "$SAIDA/arquivos-no-aparelho.txt"
+      - uses: actions/upload-artifact@v4
+        with: { name: apk-ilustrar, path: _saida/pdf-animado-android-x86_64.apk, retention-days: 7 }
+      - name: Ligar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Emulador e geração de ponta a ponta
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          cores: 4
+          ram-size: 6144M
+          disk-size: 16G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash montagem/ilustrar-motor/rodar.sh
+      - name: Gravar saída no ramo
+        if: always()
+        run: |
+          echo 'Emulador Android x86_64 (CPU): não é aparelho físico nem aprovação.' > "$SAIDA/ESCOPO.txt"
+          rm -f "$SAIDA"/*.apk
+          cd "$SAIDA" && echo "run ${GITHUB_RUN_ID} commit ${GITHUB_SHA}" > RUN.txt && find . -type f ! -name SHA256SUMS.txt -exec sha256sum {} + > SHA256SUMS.txt
+          git init -q && git checkout -q -b ilustrar-apk-saida && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "saida run ${GITHUB_RUN_ID}"
+          git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ilustrar-apk-saida

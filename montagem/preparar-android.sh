@@ -19,6 +19,7 @@ echo "org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g" >> gradle.properties
 ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon --stacktrace
 apk=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
 test -n "$apk"; cp "$apk" "$SAIDA/pdf-animado-android-x86_64.apk"; ls -la "$SAIDA"
+[ -n "${SEM_ARM:-}" ] && exit 0
 # Confere que as duas versões das vozes para celular de verdade (arm64) também compilam; não entra no APK do emulador.
 ./gradlew :pdfanimado-voz:externalNativeBuildRelease -PreactNativeArchitectures=arm64-v8a --no-daemon > "$SAIDA/voz-arm64.log" 2>&1 && echo "vozes arm64: compiladas" || { echo "vozes arm64: FALHOU"; grep -iE "error" "$SAIDA/voz-arm64.log" | head; }
 ./gradlew :pdfanimado-legenda:externalNativeBuildRelease -PreactNativeArchitectures=arm64-v8a --no-daemon > "$SAIDA/legenda-arm64.log" 2>&1 && echo "legenda arm64: compilada" || { echo "legenda arm64: FALHOU"; grep -iE "error" "$SAIDA/legenda-arm64.log" | head; }
