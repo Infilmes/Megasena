@@ -5,6 +5,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <vector>
 #ifdef __APPLE__
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -28,6 +29,9 @@ static bool placa_serve() {
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
+#define STB_IMAGE_RESIZE_IMPLEMENTATION
+#define STB_IMAGE_RESIZE_STATIC
+#include "stb_image_resize.h"
 
 static std::mutex g_mutex;
 static std::atomic<sd_ctx_t*> g_ctx{nullptr};
@@ -96,8 +100,16 @@ extern "C" int pa_gerar(const pa_pedido* p, pa_progresso cb, void* dados, char* 
     unsigned char* px = stbi_load(p->partida_png, &w, &h, &c, 3);
     if (!px) r = falhar(erro, n_erro, "não abriu a imagem de partida");
     else {
+      // A partida pode vir menor (a prévia da primeira etapa): amplia aqui para o tamanho do pedido.
+      std::vector<unsigned char> maior;
+      const unsigned char* dado = px;
+      if (w != p->largura || h != p->altura) {
+        maior.resize((size_t)p->largura * p->altura * 3);
+        stbir_resize_uint8(px, w, h, 0, maior.data(), p->largura, p->altura, 0, 3);
+        dado = maior.data(); w = p->largura; h = p->altura;
+      }
       int64_t forma[3] = {3, w, h};
-      partida = sd_tensor_create(SD_TENSOR_U8, 3, forma, px, (size_t)w * h * 3);
+      partida = sd_tensor_create(SD_TENSOR_U8, 3, forma, dado, (size_t)w * h * 3);
       stbi_image_free(px);
       if (!partida || sd_opt_set_tensor(opt, "init_image", partida) != SD_STATUS_OK || sd_opt_set_float(opt, "strength", p->forca) != SD_STATUS_OK)
         r = falhar(erro, n_erro, "imagem de partida");

@@ -6,22 +6,15 @@ jobs:
   arm:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
-    strategy: { fail-fast: false, matrix: { v: [a512, b768, c768t, d2fases, e640] } }
+    strategy: { fail-fast: false, matrix: { v: ['2G-0.45', '1200M-0.45', '4G-0.3'] } }
     steps:
       - uses: actions/checkout@v5
       - run: |
           set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub pillow; python3 nat/prova/modelos.py $PWD/m extra
           cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DIMAGEM_LLAMAFILE=OFF | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
-          mkdir -p s; v=${{ matrix.v }}; r(){ echo "== $1"; b/prova m $2 $3 $4 4 s/$1.png "$PESSOA" 2>&1 | tee s/$1.txt | grep -v loading; }
-          case $v in
-            a512) r 512 512 896 4; r 512-8p 512 896 8;;
-            b768) r 768 768 1344 4;;
-            c768t) LEVE=1 r 768-8p-leve 768 1344 8;;
-            e640) r 640 640 1120 4; LEVE=1 r 640-leve 640 1120 4;;
-            d2fases) LEVE=1 r base 384 672 4
-              python3 -c "from PIL import Image; Image.open('s/base.png').convert('RGB').resize((768,1344),3).save('s/base2x.png')"
-              export PARTIDA=$PWD/s/base2x.png; FORCA=0.45 r duas-45 768 1344 4; FORCA=0.6 r duas-60 768 1344 4;;
-          esac
+          mkdir -p s; v=${{ matrix.v }}; IFS=- read mem forca <<< "$v"
+          LEVE=1 b/prova m 384 704 4 4 s/base.png "$PESSOA" | grep rc=
+          sudo systemd-run --pipe --wait --collect -p MemoryMax=$mem -p MemorySwapMax=0 -p WorkingDirectory=$PWD -E DIT=$DIT -E LLM=$LLM -E LEVE=1 -E PARTIDA=$PWD/s/base.png -E FORCA=$forca -p RuntimeMaxSec=4800 /usr/bin/time -v b/prova m 768 1408 4 4 s/final-$v.png "$PESSOA" 2>&1 | tee s/final-$v.txt | grep -v loading; sudo chown -R $USER s
       - if: always()
         run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:prova-img-${{ matrix.v }}
