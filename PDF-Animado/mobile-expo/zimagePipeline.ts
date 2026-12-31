@@ -414,6 +414,9 @@ export function peleDaIdade(n: number | null) {
   return 'healthy older skin with soft natural wrinkles and visible pores';
 }
 const MAOS_PEDIDO = 'natural well-formed hands with five straight fingers and natural fingernails';
+/** Só fala de mão quando a mão faz parte da cena. Descrever dedo e unha em toda foto jogou as mãos para a frente da câmera e
+ *  deformou uma delas (run 53012366172, selfie à noite). */
+const MAO_EM_CENA = /\b(hands?|fingers?|nails?|palms?|wav(e|es|ing)|hold(s|ing)?|thumbs?[ -]up|pointing|clapping|resting|writing|playing (the )?(guitar|piano|violin)|cooking|kneading|sewing|gestur\w*)\b/i;
 /** Sem dizer, ninguém é pobre nem maltratado: o motor vestia o idoso como mendigo. O que a pessoa descreveu manda. */
 const ROUPA_DITA = /\b(poor|beggar|homeless|ragged|torn|dirty|worn|wearing|dressed|shirt|t-shirt|dress|suit|uniform|jacket|coat|blouse|trousers|jeans|skirt|clothes|clothing|naked|shirtless|swimsuit|bikini)\b/i;
 /** semente: traços próprios para cada pessoa nova. Sem semente (edição, variação ou imagem de referência) é a mesma pessoa. */
@@ -423,21 +426,21 @@ export function montarPedido(texto: string, estilo: string, semente?: number) {
   const real = estilo === 'Realista', plano = planoPedido(t), gente = PESSOA.test(t);
   const c = real ? realistaSemConflito(COMPLEMENTO_ESTILO.Realista, t) : COMPLEMENTO_ESTILO[estilo];
   const costas = /\bseen from behind\b|\brear view\b|\bfrom the back\b/i.test(t), semRosto = costas || /\b(point-of-view|top-down|ground-level) shot\b|\bsilhouette\b/i.test(t);
-  const extra: string[] = [];
+  const extra: string[] = [], maos = plano !== 'fechado' && MAO_EM_CENA.test(t);
   if (plano === 'aberto') {
     // Plano aberto é do cenário: falar de poro ou de rosto puxava a câmera para a cara da pessoa.
     extra.push('the whole scene and surroundings visible');
     if (gente) extra.push('the people are small in the frame and seen from head to toe, natural human proportions');
   } else if (gente && plano === 'detalhe') { if (real) extra.push('unretouched real skin texture'); }
   else if (gente) {
-    if (real) extra.push(semRosto || peleCastigada(t) && !/\b(child|son|daughter|kid|boy|girl)\b/i.test(t) ? 'unretouched natural skin' : peleDaIdade(idadePedida(t)), ...(plano === 'fechado' ? [] : ['natural fabric folds', MAOS_PEDIDO]));
+    if (real) extra.push(semRosto || peleCastigada(t) && !/\b(child|son|daughter|kid|boy|girl)\b/i.test(t) ? 'unretouched natural skin' : peleDaIdade(idadePedida(t)), ...(plano === 'fechado' ? [] : ['natural fabric folds', ...(maos ? [MAOS_PEDIDO] : [])]));
     if (plano === 'corpo') extra.push('head and feet both inside the frame');
     else if (!semRosto) extra.push('the whole head and face fully inside the frame');
   }
   const idade = idadePedida(t), adulto = !(idade !== null && idade < 18) && !/\b(child|children|kids?|bab(y|ies)|toddlers?|teenagers?|girls?|boys?)\b/i.test(t);
-  if (real && gente && adulto && semente !== undefined && !semRosto && plano !== 'aberto' && plano !== 'detalhe') extra.push(...tracosDaPessoa(t, semente, plano !== 'fechado'));
+  if (real && gente && adulto && semente !== undefined && !semRosto && plano !== 'aberto' && plano !== 'detalhe') extra.push(...tracosDaPessoa(t, semente, maos));
   // Corpo, cabelo, mãos e pés de cada fase da vida, de homem e de mulher.
-  if (real && gente && plano !== 'aberto' && plano !== 'detalhe') extra.push(...anatomia(t, idade, {maos: plano !== 'fechado', rosto: !semRosto}));
+  if (real && gente && plano !== 'aberto' && plano !== 'detalhe') extra.push(...anatomia(t, idade, {maos, rosto: !semRosto}));
   const castigada = real && gente && adulto && !semRosto && plano !== 'aberto' && peleCastigada(t);
   if (castigada) extra.push(idade !== null && idade >= 60 ? 'tanned sun-marked skin' : 'looks a little older than their age, tanned sun-marked skin with expression lines and a few sun spots');
   if (real && adulto && !castigada && MULHER.test(t) && !semRosto && plano !== 'aberto' && plano !== 'detalhe') extra.push(idade === null || idade < 30 ? 'clearly an adult woman with mature adult facial features' : 'a mature woman whose face shows her real age, defined cheekbones, faint lines around the eyes and mouth');

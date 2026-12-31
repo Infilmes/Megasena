@@ -128,7 +128,7 @@ test('enquadramento: rosto inteiro para pessoas e corpo inteiro quando há calç
   assert.match(a, /face fully inside the frame/); assert.match(a, /feet and the shoes/);
   // Farol saiu com mãos gigantes (run 52954915307): sem gente no pedido, nada de pele, mãos ou tecido.
   for (const x of ['a lighthouse at dusk', 'a blue lighthouse on the coast at dusk', 'a mango tree in the backyard', 'a red car on the road']) assert.doesNotMatch(montarPedido(x, 'Realista'), /face|shoes|hand|skin|anatomy|fabric/);
-  for (const x of ['two children playing', 'a grandmother cooking', 'a couple on the beach']) assert.match(montarPedido(x, 'Realista'), /hands.*face/);
+  for (const x of ['two children playing', 'a grandmother cooking', 'a couple on the beach']) assert.match(montarPedido(x, 'Realista'), /natural fabric.*face/);
 });
 
 test('plano aberto é obedecido: nada de poro, rosto ou lente de retrato', () => {
@@ -176,4 +176,9 @@ test('idoso não vira mendigo nem ganha mão deformada; roupa descrita manda', (
   const m = montarPedido('a 70-year-old Brazilian fisherman smiling, standing by his boat', 'Realista', 4);
   assert.match(m, /^a 62-year-old/); assert.match(m, /neat clean everyday clothes/); assert.doesNotMatch(m, /looks (a little )?older|prominent|deep (expression|wrinkles)|age spots|joints/);
   assert.doesNotMatch(montarPedido('a poor man in torn clothes', 'Realista'), /neat clean/); assert.doesNotMatch(montarPedido('a lighthouse', 'Realista'), /clothes/);
+});
+
+test('mãos só são descritas quando fazem parte da cena', () => {
+  for (const x of ['a 38-year-old man taking a selfie on a balcony at night', 'a 40-year-old woman smiling on a sofa']) assert.doesNotMatch(montarPedido(x, 'Realista', 7), /hand|finger|nail/);
+  for (const x of ['a man waving on a street', 'a woman holding a cup']) assert.match(montarPedido(x, 'Realista', 7), /five straight fingers/);
 });
