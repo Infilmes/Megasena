@@ -31,7 +31,7 @@ adb push /tmp/queda.sh /data/local/tmp/queda.sh >/dev/null; ( adb shell "su 0 sh
 maestro test "$aqui/20-ilustrar-motor-novo.yaml" --test-output-dir "$out/maestro" >> "$relato" 2>&1; st=$?
 echo "maestro saída $st, $(( $(date +%s) - t0 )) s" >> "$relato"; 
 # O robô só toca em Gerar. A imagem é vigiada pelo arquivo no aparelho, e o andamento sai a cada 3 min.
-ok=1; for i in $(seq 1 560); do
+ok=1; for i in $(seq 1 900); do
   n=$(adb shell "su 0 ls $dados/ilustrar-resultados 2>/dev/null" | grep -c '\.json')
   if [ "${n:-0}" -ge 1 ]; then echo "imagem pronta em $(( $(date +%s) - t0 )) s" >> "$relato"; ok=0; break; fi
   [ -e /tmp/caiu ] && break

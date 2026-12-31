@@ -126,5 +126,7 @@ test('imagem do Ilustrar vira linha do tempo válida para o PDF Animado e é ent
 test('enquadramento: rosto inteiro para pessoas e corpo inteiro quando há calçado', () => {
   const a = montarPedido('a woman sitting on a sofa wearing high-heel pumps', 'Realista');
   assert.match(a, /face fully inside the frame/); assert.match(a, /feet and the shoes/);
-  assert.doesNotMatch(montarPedido('a lighthouse at dusk', 'Realista'), /face|shoes/);
+  // Farol saiu com mãos gigantes (run 52954915307): sem gente no pedido, nada de pele, mãos ou tecido.
+  for (const x of ['a lighthouse at dusk', 'a blue lighthouse on the coast at dusk', 'a mango tree in the backyard', 'a red car on the road']) assert.doesNotMatch(montarPedido(x, 'Realista'), /face|shoes|hand|skin|anatomy|fabric/);
+  for (const x of ['two children playing', 'a grandmother cooking', 'a couple on the beach']) assert.match(montarPedido(x, 'Realista'), /hands.*face/);
 });

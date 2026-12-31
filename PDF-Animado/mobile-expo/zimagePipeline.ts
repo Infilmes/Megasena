@@ -326,7 +326,7 @@ export async function codificarPorJanelas(motor: Motor, rgb: Float32Array, g: Gr
 export const COMPLEMENTO_ESTILO: Record<string, string> = {
   // Realista: descrição fotográfica como a do ensaio do Z-Image original (luz, lente, pele, tecido, anatomia). Com o
   // complemento curto antigo, pedidos curtos saíam com pele de "boneca de plástico" (avaliação da proprietária, 24/12).
-  'Realista': 'realistic editorial photograph, natural soft daylight, natural shadow transitions, realistic skin texture with visible pores, natural fabric folds, accurate hands and anatomy, eye-level camera, 50 mm lens, moderate depth of field, no illustration or cartoon style',
+  'Realista': 'realistic editorial photograph, natural soft daylight, natural shadow transitions, true-to-life materials and fine detail, eye-level camera, 50 mm lens, moderate depth of field, no illustration or cartoon style',
   'Cinemático': 'cinematic film still, dramatic lighting, shallow depth of field',
   '3D': '3D render, soft studio lighting, detailed materials',
   'Ilustração': 'illustration, clean lines, rich colors',
@@ -349,6 +349,9 @@ export const COMPLEMENTO_ESTILO: Record<string, string> = {
   'Papel recortado': 'layered paper cut art, craft paper layers with soft shadows',
 };
 export const ESTILOS_EXTRAS = ['Anime', 'Pintura a óleo', 'Desenho a lápis', 'Quadrinhos', 'Pixel art', 'Fantasia', 'Vintage', 'Neon', 'Minimalista', 'Infantil', 'Argila', 'Papel recortado'];
+// Só com gente na cena: "um farol azul" saiu com duas mãos gigantes porque todo pedido Realista falava de pele, tecido e mãos.
+const PESSOA = /\b(wom[ae]n|m[ae]n|girls?|boys?|persons?|people|lady|ladies|gentlem[ae]n|child|children|kids?|bab(y|ies)|toddlers?|teenagers?|she|he|her|him|his|couples?|bride|groom|(grand)?(mother|father|parents?|son|daughter)|mom|dad|brothers?|sisters?|famil(y|ies)|friends?|crowd|workers?|doctors?|nurses?|teachers?|students?|soldiers?|police\w*|chefs?|farmers?|dancers?|singers?|players?|athletes?|models?|actors?|actress(es)?|kings?|queens?|princess(es)?|princes?|knights?|warriors?|faces?|portraits?|selfies?|hands?|smil(e|ing))\b/i;
+const GENTE_REALISTA = 'realistic skin texture with visible pores, natural fabric folds, accurate hands and anatomy';
 export function montarPedido(texto: string, estilo: string) {
   const t = texto.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
@@ -356,7 +359,7 @@ export function montarPedido(texto: string, estilo: string) {
   // Enquadramento: o pedido curto com lente 50 mm cortou o rosto (run 51665151180) e o scarpin pedido não apareceu
   // (saiu descalça). Pede o assunto inteiro no quadro e, se há calçado no pedido, corpo inteiro com os pés à vista.
   const extra: string[] = [];
-  if (/\b(woman|man|girl|boy|person|people|lady|child|baby|she|he)\b/i.test(t)) extra.push('the whole head and face fully inside the frame');
+  if (PESSOA.test(t)) { if (estilo === 'Realista') extra.push(GENTE_REALISTA); extra.push('the whole head and face fully inside the frame'); }
   if (/\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');
   const fim = [c, ...extra].filter(Boolean).join(', ');
   return fim ? t + '. ' + fim : t;
