@@ -1,5 +1,5 @@
-name: imagem-idade
-on: { push: { branches: [imagem-idade] } }
+name: imagem-classe
+on: { push: { branches: [imagem-classe] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,12 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: pesc70, k: pesc70, m: duas, sem: 71, dit: z_image_turbo-Q4_0.gguf }
-          - { v: selfie38, k: selfie38, m: duas, sem: 38, dit: z_image_turbo-Q4_0.gguf }
-          - { v: mulher40, k: mulher40, m: duas, sem: 40, dit: z_image_turbo-Q4_0.gguf }
-          - { v: piano, k: piano, m: duas, sem: 23, dit: z_image_turbo-Q4_0.gguf }
-          - { v: nodosa, k: nodosa, m: duas, sem: 17, dit: z_image_turbo-Q4_0.gguf }
-          - { v: mongol, k: mongol, m: duas, sem: 15, dit: z_image_turbo-Q4_0.gguf }
+          - { v: senhor70, k: senhor70, m: duas, sem: 5, dit: z_image_turbo-Q4_0.gguf }
+          - { v: pescm70, k: pescm70, m: duas, sem: 70, dit: z_image_turbo-Q4_0.gguf }
+          - { v: ricoc52, k: ricoc52, m: duas, sem: 52, dit: z_image_turbo-Q4_0.gguf }
+          - { v: ricad45, k: ricad45, m: duas, sem: 45, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
