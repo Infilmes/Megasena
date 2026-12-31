@@ -1,7 +1,7 @@
 // Junta todos os textos em português que podem aparecer na tela: node idiomas/extrair.mjs  -> idiomas/textos.json
 import fs from 'node:fs';import path from 'node:path';import {createRequire} from 'node:module';
 const ts=createRequire(import.meta.url)('typescript');
-const FORA=/(movimentoIngles|\.test\.ts|creatorLegalData|Telao|telao|idiomaTela|idiomaEscolha|idioma\.ts|zimagePipeline|nativePortableWriter)/;
+const FORA=/(movimentoIngles|comandosCamera|variedadeHumana|corpoHumano|classeSocial|tiposDeMaoERosto|\.test\.ts|creatorLegalData|Telao|telao|idiomaTela|idiomaEscolha|idioma\.ts|zimagePipeline|nativePortableWriter)/;
 const vistos=new Set(),fila=['App.tsx'];
 while(fila.length){const f=fila.pop();if(vistos.has(f)||FORA.test(f))continue;vistos.add(f);
  for(const m of fs.readFileSync(f,'utf8').matchAll(/(?:from|import|require\()\s*['"](\.[^'"]+)['"]/g)){const b=path.join(path.dirname(f),m[1]);for(const e of ['','.tsx','.ts'])if(/\.tsx?$/.test(b+e)&&fs.existsSync(b+e)&&!b.startsWith('..')){fila.push(b+e);break}}}

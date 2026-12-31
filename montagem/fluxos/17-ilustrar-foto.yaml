@@ -1,0 +1,62 @@
+appId: ${APP_ID}
+env:
+  APP_ID: com.aistudio.pdfanimado.ios
+name: "17 Ilustrar: foto feita no iPhone"
+---
+# Pedido fictício em português; o app baixa o motor e desenha a foto dentro do simulador.
+- launchApp:
+    stopApp: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- runFlow:
+    file: comum/abrir-tela.yaml
+    env:
+      TELA: Ilustrar
+- scrollUntilVisible:
+    element:
+      text: "Descreva sua imagem.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    text: "Descreva sua imagem.*"
+- inputText: uma mulher de 40 anos sorrindo num banco de praça, plano médio
+- tapOn:
+    id: teclado-concluir
+    optional: true
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: 17-pedido
+- scrollUntilVisible:
+    element:
+      id: ilustrar-gerar
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: ilustrar-gerar
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 17-pedir-baixa
+- tapOn: "Baixar"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 17-baixando
+- extendedWaitUntil:
+    visible: "Motor de imagens instalado e conferido.*"
+    timeout: 3600000
+- takeScreenshot: 17-instalado
+- scrollUntilVisible:
+    element:
+      id: ilustrar-gerar
+    direction: DOWN
+    timeout: 60000
+- tapOn:
+    id: ilustrar-gerar
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 17-gerando
+- extendedWaitUntil:
+    visible: "Sua ilustração está guardada neste aparelho.*"
+    timeout: 6600000
+- takeScreenshot: 17-resultado

@@ -1,8 +1,12 @@
+import {maoDescrita} from './tiposDeMaoERosto.ts';
 // Geração de imagem com Z-Image Turbo (LiteRT 4 bits, lightbyte/z-image-turbo-litert-int4, Apache-2.0)
 // no próprio aparelho. Esta parte é TypeScript puro: o "motor" que roda cada arquivo .tflite é injetado
 // (react-native-fast-tflite no celular; um intérprete TFLite 2.17 no teste do computador).
 // Ordem das partes e cronograma de ruído iguais ao run.py de referência. Cada parte é carregada,
 // usada e liberada antes da próxima, para caber na memória de um iPhone 14.
+import {aparenciaDaClasse, classePedida, comClasseMedia} from './classeSocial.ts';
+import {anatomia, sexoPedido} from './corpoHumano.ts';
+import {tracosDaPessoa, pessoaSorteada, colarNaPessoa, epocaPedida, grisalho} from './variedadeHumana.ts';
 import {TokenizadorQwen} from './zimageTokenizer.ts';
 import {gradePara, FICHAS, PX, type Grade} from './zimageGrade.ts';
 
@@ -326,7 +330,9 @@ export async function codificarPorJanelas(motor: Motor, rgb: Float32Array, g: Gr
 export const COMPLEMENTO_ESTILO: Record<string, string> = {
   // Realista: descrição fotográfica como a do ensaio do Z-Image original (luz, lente, pele, tecido, anatomia). Com o
   // complemento curto antigo, pedidos curtos saíam com pele de "boneca de plástico" (avaliação da proprietária, 24/12).
-  'Realista': 'realistic editorial photograph, natural soft daylight, natural shadow transitions, true-to-life materials and fine detail, eye-level camera, 50 mm lens, moderate depth of field, no illustration or cartoon style',
+  // 31/12: com o mesmo motor e os mesmos 4 passos, "editorial, soft daylight, 50 mm, moderate depth of field" alisou a pele;
+  // o pedido de foto comum, sem retoque, trouxe textura, brilho e dentes definidos (imagem-nativa 53002361489, a e h).
+  'Realista': 'candid unretouched photograph, everyday place, true-to-life materials and fine detail, natural daylight, deep depth of field, everything in focus, visible sensor grain',
   'Cinemático': 'cinematic film still, dramatic lighting, shallow depth of field',
   '3D': '3D render, soft studio lighting, detailed materials',
   'Ilustração': 'illustration, clean lines, rich colors',
@@ -350,19 +356,147 @@ export const COMPLEMENTO_ESTILO: Record<string, string> = {
 };
 export const ESTILOS_EXTRAS = ['Anime', 'Pintura a óleo', 'Desenho a lápis', 'Quadrinhos', 'Pixel art', 'Fantasia', 'Vintage', 'Neon', 'Minimalista', 'Infantil', 'Argila', 'Papel recortado'];
 // Só com gente na cena: "um farol azul" saiu com duas mãos gigantes porque todo pedido Realista falava de pele, tecido e mãos.
-const PESSOA = /\b(wom[ae]n|m[ae]n|girls?|boys?|persons?|people|lady|ladies|gentlem[ae]n|child|children|kids?|bab(y|ies)|toddlers?|teenagers?|she|he|her|him|his|couples?|bride|groom|(grand)?(mother|father|parents?|son|daughter)|mom|dad|brothers?|sisters?|famil(y|ies)|friends?|crowd|workers?|doctors?|nurses?|teachers?|students?|soldiers?|police\w*|chefs?|farmers?|dancers?|singers?|players?|athletes?|models?|actors?|actress(es)?|kings?|queens?|princess(es)?|princes?|knights?|warriors?|faces?|portraits?|selfies?|hands?|smil(e|ing))\b/i;
-const GENTE_REALISTA = 'realistic skin texture with visible pores, natural fabric folds, accurate hands and anatomy';
-export function montarPedido(texto: string, estilo: string) {
+const PESSOA = /\b((fisher|business|police|fire|crafts|sales|sports|cam?era|mail|milk|horse|frontiers?|work|noble|gentle|old)?(wo)?m[ae]n|lawyers?|engineers?|bakers?|waiters?|waitress(es)?|cooks?|drivers?|sailors?|pilots?|judges?|priests?|nuns?|monks?|artists?|musicians?|painters?|writers?|gardeners?|carpenters?|mechanics?|bricklayers?|sellers?|vendors?|hairdressers?|dentists?|scientists?|beggars?|tourists?|elderly|grand(ma|pa)|wom[ae]n|m[ae]n|girls?|boys?|persons?|people|lady|ladies|gentlem[ae]n|child|children|kids?|bab(y|ies)|toddlers?|teenagers?|she|he|her|him|his|couples?|bride|groom|(grand)?(mother|father|parents?|son|daughter)|mom|dad|brothers?|sisters?|famil(y|ies)|friends?|crowd|workers?|doctors?|nurses?|teachers?|students?|soldiers?|police\w*|chefs?|farmers?|dancers?|singers?|players?|athletes?|models?|actors?|actress(es)?|kings?|queens?|princess(es)?|princes?|knights?|warriors?|faces?|portraits?|selfies?|hands?(?!-)|smil(e|ing))\b/i;
+export type Plano = 'aberto' | 'corpo' | 'medio' | 'fechado' | 'detalhe' | null;
+/** Enquadramento que a pessoa pediu (o texto já chega em inglês). null = não disse; aí ninguém escolhe por ela. */
+export function planoPedido(t: string): Plano {
+  if (/\bextreme close[ -]?up\b|\binsert shot\b|\bmacro\b/i.test(t)) return 'detalhe';
+  if (/\bmedium close[ -]?up\b|\bmedium (long )?shot\b|\bcowboy shot\b|\b(half[ -]body|waist[ -]up|from the waist up)\b|\bhead-and-shoulders\b/i.test(t)) return 'medio';
+  if (/\b(wide|long|establishing|distant|master) shots?\b|\baerial view\b|\bbird's-eye view\b|\b(from|in the) (afar|distance)\b/i.test(t)) return 'aberto';
+  if (/\bfull[ -](body|length)\b|\bhead to toe\b/i.test(t)) return 'corpo';
+  if (/\bclose[ -]?ups?\b|\bheadshot\b|\breaction shot\b/i.test(t)) return 'fechado';
+  return null;
+}
+/** Lente, foco e luz que a pessoa escolheu mandam: o que o estilo Realista diria em contrário sai. */
+function realistaSemConflito(c: string, t: string) {
+  let r = c;
+  if (/\b(shallow|selective focus|bokeh|soft focus|blurred|blur|portrait lens|telephoto|macro|fisheye)\b/i.test(t)) r = r.replace(', deep depth of field, everything in focus', '');
+  if (/\b(key light|fill light|rim light|soft light|hard light|natural light|window light|golden hour|blue hour|lighting|backlight|underlighting|silhouette|night|sunset|sunrise|dusk|dawn|evening|twilight|neon|candle\w*|moon\w*|in the dark)\b/i.test(t)) r = r.replace(', natural daylight', '');
+  // Foto de verdade tem a luz do lugar: à noite ou dentro de casa não existe "luz do dia" perfeita (fotos reais que a
+  // proprietária mostrou em 31/12: luz de lâmpada, sombra em um lado do rosto, granulado leve).
+  if (/\b(night|in the dark|bar|nightclub|bedroom|living room|office|inside|indoors?|auditorium|stage|theater|church|lobby|shopping mall|restaurant|kitchen|bakery|car interior|inside a car)\b/i.test(t) && !/\b(sun\w*|daylight|window|studio|high-key|lighting)\b/i.test(t)) r = r.replace(', natural daylight', '') + ', uneven available light from the place itself, soft uneven shadows, light camera grain';
+  return r;
+}
+const DEZENAS: Record<string, number> = {twenties: 25, thirties: 35, forties: 45, fifties: 55, sixties: 65, seventies: 75, eighties: 85, nineties: 95};
+/** Idade escrita no pedido ("40-year-old", "40 years old", "aged 40", "in her forties"). */
+export function idadePedida(t: string): number | null {
+  const m = /\b(\d{1,3})[ -]?(?:years?|yrs?)[ -]?old\b|\baged? (?:of )?(\d{1,3})\b/i.exec(t);
+  if (m) { const n = +(m[1] ?? m[2]); return n <= 110 ? n : null; }
+  const d = /\b(twenties|thirties|forties|fifties|sixties|seventies|eighties|nineties)\b/i.exec(t);
+  return d && /\bin (his|her|their)\b/i.test(t) ? DEZENAS[d[1].toLowerCase()] : null;
+}
+/** Idade que o motor precisa ouvir para a pessoa aparentar a idade certa. Medido com a proprietária em 31/12 (só as idades que ela deu valem, nunca o olho do Claude: ouviu 33 e saiu 41; 37 e saiu 30; 57 e saiu 70; runs 53012637776
+ *  e 53024232123): homem salta (ouve 35 e desenha uns 32; ouve 40 e desenha quase 50; ouve 62 e desenha 79); mulher vai mais de perto. */
+const CURVA: Record<'homem' | 'mulher', [number, number][]> = {
+  homem: [[29, 29], [38, 31], [45, 36], [50, 40], [60, 47], [70, 54], [80, 66], [95, 88]],
+  mulher: [[29, 29], [40, 40], [50, 46], [60, 51], [70, 64], [95, 95]],
+};
+export function idadeAparente(n: number, sexo: 'homem' | 'mulher' = 'homem') {
+  const c = CURVA[sexo]; if (n <= c[0][0]) return n;
+  for (let i = 1; i < c.length; i++) if (n <= c[i][0]) { const [a, x] = c[i - 1], [b, y] = c[i]; return Math.round(x + (y - x) * (n - a) / (b - a)); }
+  return n;
+}
+/** Sol e vida dura envelhecem a pele (explicação da proprietária, 31/12). Só vale quando o pedido diz isso ou diz um trabalho
+ *  ao sol; nunca por origem, região ou cor de pele. */
+export const peleCastigada = (t: string) => /\bsun-?(weathered|damaged|burnt|worn|beaten)\b|\bweathered\b|\bhard life\b|\b(farm ?workers?|farmers?|fisherm[ae]n|farmhands?|ranch hands?|construction workers?|bricklayers?|sailors?|field workers?|shepherds?)\b/i.test(t);
+const HOMEM = /\b(man|men|male|gentlem[ae]n|father|grandfather|dad|husband|groom|brother|son|uncle|fisherman|businessman|he|his|him)\b/i, MULHER = /\b(wom[ae]n|female|lady|ladies|mother|grandmother|mom|wife|bride|sister|daughter|aunt|actress|she|her)\b/i;
+export function comIdadeAparente(t: string) {
+  const mulher = MULHER.test(t), homem = HOMEM.test(t);
+  // Homem e mulher juntos: uma conta só erraria um dos dois. Trabalho ao sol antes dos 60 já sai na idade (lavrador de 45).
+  if (mulher === homem || homem && peleCastigada(t) && (idadePedida(t) ?? 0) < 60) return t;
+  const s = mulher ? 'mulher' : 'homem', rico = classePedida(t) === 'alta',
+    // Notas dela (31/12): rico bem cuidado já aparenta menos (mulher de 45 saiu com 36, homem de 52 com 45). É o certo: rico parece mais novo.
+    // A mulher rica já sai mais nova sem desconto; o homem rico precisa do desconto normal (52 ouvido como 42 saiu com 45).
+    f = (x: string) => String(rico && mulher ? +x : idadeAparente(+x, s));
+  return t.replace(/\b(\d{2})(?=[ -]?(?:years?|yrs?)[ -]?old\b)/gi, f).replace(/\b(aged? (?:of )?)(\d{2})\b/gi, (_, a, x) => a + f(x))
+    .replace(/\bin (his|her|their) (?:(?:early|mid|late)[ -])?(thirties|forties|fifties)\b/gi, (_, p, d) => 'in ' + p + ' ' + (mulher ? {thirties: 'early thirties', forties: 'early forties', fifties: 'early fifties'} : {thirties: 'early thirties', forties: 'mid thirties', fifties: 'early forties'} as Record<string, string>)[d.toLowerCase() as 'thirties']);
+}
+/** Adulto sem idade no pedido: sem número, "a woman" saiu com cara de adolescente duas vezes (31/12). Sorteia de 27 a 45. */
+export function comIdadeSorteada(t: string, semente: number) {
+  if (idadePedida(t) !== null || /\b(young|old|older|elderly|senior|aged|middle-aged|teen\w*|mature|grand\w+|baby|girl|boy|child|kid)\b/i.test(t)) return t;
+  return t.replace(/\b(an?) ((?:[\w-]+ ){0,5}?)(woman|man)\b/i, (_, _a, adj, n) => (adj ? _a + ' ' + adj : 'a ') + (27 + Math.abs(semente * 7 + 3) % 19) + '-year-old ' + n);
+}
+/** Pele de cada idade. Regra da proprietária (31/12): hoje as pessoas aparentam menos idade do que têm (40 parece 30),
+ *  mas a pele continua sendo de gente: com poros e expressão, nunca de plástico. */
+export function peleDaIdade(n: number | null) {
+  // Todo mundo tem poros, do bebê ao idoso (ela, 31/12/2026).
+  if (n !== null && n < 3) return "real baby skin with very fine pores, soft down hair, slightly uneven pink tone, age-appropriate features";
+  if (n !== null && n < 13) return "real child's skin with fine visible pores, soft peach fuzz, slightly uneven tone, age-appropriate features";
+  if (n !== null && n < 18) return 'real teenage skin with visible pores, slightly uneven tone, a small blemish and a little natural shine, age-appropriate features';
+  // Palavras da foto aprovada por ela (h-cru). "Healthy skin", dito de leve no fim, saiu "cara de Photoshop, sem poros" (U e V, 31/12).
+  const poros = 'bare skin with clearly visible pores on the nose, cheeks and neck, slightly uneven skin tone, small moles, peach fuzz and a little oily shine on the forehead';
+  if (n === null || n < 30) return poros;
+  if (n < 45) return poros + ', a few fine lines around the eyes';
+  if (n < 60) return poros + ', soft expression lines around the eyes and mouth';
+  return 'older skin with soft natural wrinkles, clearly visible pores, slightly uneven tone';
+}
+/** Textura de pele na ampliação (modules/pdfanimado-imagem/cpp/poros.h): só com gente, fora da maquiagem e da câmera distante.
+ *  Bebê e criança têm poros bem mais finos. Recebe o pedido já montado. */
+export function forcaDosPoros(pedido: string) {
+  if (!PESSOA.test(pedido) || !/\bpores\b/.test(pedido) || /\bfoundation makeup\b/i.test(pedido) || /^full-length photo/.test(pedido)) return 0;
+  return /\breal (baby|child's) skin\b/i.test(pedido) ? 2.5 : 6;
+}
+const MAOS_PEDIDO = 'natural well-formed hands with five straight fingers and natural fingernails';
+/** Só fala de mão quando a mão faz parte da cena. Descrever dedo e unha em toda foto jogou as mãos para a frente da câmera e
+ *  deformou uma delas (run 53012366172, selfie à noite). */
+const MAO_EM_CENA = /\b(hands?|fingers?|nails?|palms?|wav(e|es|ing)|hold(s|ing)?|thumbs?[ -]up|pointing|clapping|resting|writing|playing (the )?(guitar|piano|violin)|cooking|kneading|sewing|gestur\w*)\b/i;
+/** semente: traços próprios para cada pessoa nova. Sem semente (edição, variação ou imagem de referência) é a mesma pessoa. */
+export function montarPedido(texto: string, estilo: string, semente?: number) {
   const t = texto.trim().replace(/\s+/g, ' ');
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
-  const c = COMPLEMENTO_ESTILO[estilo];
-  // Enquadramento: o pedido curto com lente 50 mm cortou o rosto (run 51665151180) e o scarpin pedido não apareceu
-  // (saiu descalça). Pede o assunto inteiro no quadro e, se há calçado no pedido, corpo inteiro com os pés à vista.
-  const extra: string[] = [];
-  if (PESSOA.test(t)) { if (estilo === 'Realista') extra.push(GENTE_REALISTA); extra.push('the whole head and face fully inside the frame'); }
-  if (/\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');
-  const fim = [c, ...extra].filter(Boolean).join(', ');
-  return fim ? t + '. ' + fim : t;
+  const real = estilo === 'Realista', plano = planoPedido(t), gente = PESSOA.test(t);
+  const c = real ? realistaSemConflito(COMPLEMENTO_ESTILO.Realista, t) : COMPLEMENTO_ESTILO[estilo];
+  const costas = /\bseen from behind\b|\brear view\b|\bfrom the back\b/i.test(t), semRosto = costas || /\b(point-of-view|top-down|ground-level) shot\b|\bsilhouette\b/i.test(t);
+  let classe = '';
+  const extra: string[] = [], maos = plano !== 'fechado' && MAO_EM_CENA.test(t);
+  if (plano === 'aberto') {
+    // Plano aberto é do cenário: falar de poro ou de rosto puxava a câmera para a cara da pessoa.
+    extra.push('the whole scene and surroundings visible');
+    if (gente) extra.push('the people are small in the frame and seen from head to toe, natural human proportions');
+  } else if (gente && plano === 'detalhe') { if (real) extra.push('unretouched real skin texture'); }
+  else if (gente) {
+    if (real) extra.push(semRosto || peleCastigada(t) && !/\b(child|son|daughter|kid|boy|girl)\b/i.test(t) ? 'unretouched natural skin' : '', ...(plano === 'fechado' ? [] : ['natural fabric folds', ...(maos ? [MAOS_PEDIDO] : [])]));
+    if (plano === 'corpo') extra.push('the whole body inside the frame, with empty space above the head and empty floor below the shoes or feet');
+    else if (!semRosto) extra.push('the whole head and face fully inside the frame');
+  }
+  const idade = idadePedida(t), adulto = !(idade !== null && idade < 18) && !/\b(child|children|kids?|bab(y|ies)|toddlers?|teenagers?|girls?|boys?)\b/i.test(t);
+  const novaPessoa = real && gente && adulto && semente !== undefined && !semRosto && plano !== 'aberto' && plano !== 'detalhe';
+  if (novaPessoa) extra.push(...tracosDaPessoa(t, semente, maos));
+  // Corpo, cabelo, mãos e pés de cada fase da vida, de homem e de mulher.
+  if (real && gente && plano !== 'aberto' && plano !== 'detalhe') extra.push(...anatomia(t, idade, {maos, rosto: !semRosto, cabelo: novaPessoa ? grisalho(idade, semente!, ['pobre', 'baixa'].includes(classePedida(t) ?? '')) : ''}));
+  const castigada = real && gente && adulto && !semRosto && plano !== 'aberto' && peleCastigada(t);
+  if (castigada && !(idade !== null && idade >= 60)) extra.push('looks a little older than their age, tanned sun-marked skin with visible pores, expression lines and a few sun spots');
+  if (real && adulto && !castigada && MULHER.test(t) && !semRosto && plano !== 'aberto' && plano !== 'detalhe') extra.push(idade === null || idade < 30 ? 'clearly an adult woman with adult facial features' : 'clearly an adult woman');
+  const epoca = epocaPedida(t);
+  if (real && gente && plano !== 'detalhe' && plano !== 'aberto') { const c = aparenciaDaClasse(t, epoca); classe = c; }
+  if (epoca) extra.push('clothing, buildings and objects accurate to ' + epoca + ', nothing modern');
+  // Calçado pedido precisa aparecer (run 51665151180 saiu descalça), menos quando a própria pessoa escolheu o plano.
+  if (!plano && /\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');
+  let base = real ? comIdadeAparente(t) : t;
+  if (novaPessoa) base = comIdadeSorteada(base, semente!);
+  // A pele segue a idade que a pessoa vai aparentar, também quando ela foi sorteada.
+  const idadeDaPele = idade ?? (novaPessoa ? idadePedida(base) : null);
+  if (novaPessoa) base = colarNaPessoa(base, pessoaSorteada(t, semente!, sexoPedido(t) ?? (/fisherman|businessman|policeman/i.test(t) ? 'homem' : null)).filter(x => !(idade !== null && idade >= 60 && /surprised|athletic/.test(x))));
+  if (real && gente && adulto && plano !== 'detalhe' && plano !== 'aberto' && !epoca && !classePedida(t)) base = comClasseMedia(base);
+  // Uma frase do app nunca pode desmentir o pedido: careca sem cabelo grisalho; mão descrita pela pessoa fica só com a descrição dela.
+  const careca = /\bbald\b|\bshaved head\b/i.test(base), maoDela = maoDescrita(t);
+  const maoLarga = extra.some(x => /^(wide dense|square|full fleshy|short compact) hands/.test(x));
+  const coerente = extra.flatMap(x => x === MAOS_PEDIDO || !/hands|knuckle|hair\b/.test(x) ? [x] : x.split(', ')).filter(x => !(careca && /\bhair\b/.test(x)) && !(maoLarga && /^narrower female hands/.test(x)) && !(maoDela && x !== MAOS_PEDIDO && /\bhands\b|knuckle|well-formed fingers/.test(x)));
+  const fim = [c, ...coerente.map(x => maoDela && x === MAOS_PEDIDO ? 'natural hands with five fingers each, hands and nails clearly visible exactly as described' : x)].filter(Boolean).join(', ');
+  // Pedido só no fim, os sapatos saíram cortados duas vezes (P e ricoc52, 31/12): a distância vai na frente.
+  if (real && gente && plano === 'corpo') base = 'full-length photo taken from a distance, the whole person standing small in the middle of the frame from hair to shoes, wide floor in front: ' + base;
+  // A pele vem logo depois da pessoa: no fim do pedido o motor quase não obedece.
+  const peleForte = real && gente && plano !== 'aberto' && plano !== 'detalhe' && !semRosto && !(peleCastigada(t) && adulto && !(idade !== null && idade >= 60)) ? peleDaIdade(idadeDaPele) : '';
+  // Maquiagem cobre os poros (ela, 31/12); só batom não cobre.
+  const maquiada = /\b(make-?up|foundation)\b/i.test(t) && !/\b(no|without) make-?up\b/i.test(t);
+  const pele = maquiada && peleForte ? 'real skin under foundation makeup, pores softened by the makeup, natural skin texture still faintly visible on the face, bare skin with visible pores on the neck' : peleForte;
+  if (pele) base += '. ' + pele[0].toUpperCase() + pele.slice(1);
+  // A classe também: no fim, a mulher "de classe social baixa" saiu sem nada que mostrasse isso (run 53031661137).
+  if (careca) classe = classe.split(', ').filter(x => !/\bhair\b/.test(x)).join(', ');
+  if (classe) base += '. ' + classe[0].toUpperCase() + classe.slice(1);
+  // Só "square nails" saiu com os cantos arredondados (run 53031661137).
+  base = base.replace(/\bsquare nails\b(?! cut)/i, 'square nails cut straight across with flat tips and square corners');
+  return fim ? base + '. ' + fim : base;
 }
 
 /** Recorte central na proporção escolhida (o motor desenha quadrado de 320 px). */

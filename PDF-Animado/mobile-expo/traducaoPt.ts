@@ -1,3 +1,5 @@
+import {GLOSSARIO_PRANCHAS} from './tiposDeMaoERosto.ts';
+import {COMANDOS_IMAGEM, semMovimento} from './comandosCamera.ts';
 // Ilustrar em português: o motor de imagens (Z-Image Turbo) entende bem inglês e mal português.
 // Antes de desenhar, o pedido da pessoa é traduzido NO PRÓPRIO APARELHO por um tradutor pequeno de licença livre
 // (Helsinki-NLP opus-mt-ROMANCE-en, Marian, Apache-2.0; arquivos ONNX INT8 de Xenova/opus-mt-ROMANCE-en,
@@ -303,7 +305,8 @@ export type PedidoPreparado = {pedidoIngles: string; metodo: 'tradutor' | 'dicio
 /** Intérprete maior (Qwen3 1.7B, qwenTradutor.ts): recebe o pedido em português e devolve a descrição em inglês. */
 export type Interprete = (textoPt: string) => Promise<string>;
 export async function prepararPedido(textoPt: string, tradutor: Tradutor | null, interprete?: Interprete | null): Promise<PedidoPreparado> {
-  const t = textoPt.trim().replace(/\s+/g, ' ');
+  // Movimento de câmera é só para vídeo: na imagem parada fica apenas o enquadramento.
+  const t = semMovimento(textoPt.trim().replace(/\s+/g, ' ')).texto;
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
   if (pareceIngles(t)) return {pedidoIngles: t, metodo: 'ingles', faltando: []};
   // Pedido curto todo coberto pelo dicionário: o dicionário manda (o tradutor pequeno erra palavras soltas: "farol" -> "headlamp").
@@ -331,13 +334,21 @@ export async function prepararPedido(textoPt: string, tradutor: Tradutor | null,
 // Chave sem acento e minúscula; variações separadas por "|".
 export const GLOSSARIO: [string, string][] = [
   ['fotografia realista de fotografo profissional|foto realista de fotografo profissional|como se fosse uma fotografia realista de um fotografo|fotografia de fotografo profissional', 'realistic photograph taken by a professional photographer'],
-  ['camera grande angular|camera grande-angular|lente grande angular|lente grande-angular|grande angular|grande-angular|grandeangular', 'wide-angle lens'],
-  ['teleobjetiva|lente tele', 'telephoto lens'], ['lente macro|macro', 'macro lens'], ['olho de peixe', 'fisheye lens'],
-  ['fotografo profissional', 'professional photographer'], ['foto profissional|fotografia profissional', 'professional photograph'],
-  ['profundidade de campo rasa|fundo desfocado|desfoque de fundo|fundo borrado', 'shallow depth of field, blurred background bokeh'],
-  ['luz natural', 'natural light'], ['luz suave', 'soft light'], ['contraluz|contra luz', 'backlight'], ['hora dourada|por do sol dourado', 'golden hour light'],
+  // Planos (1 a 20) aceitam o "em" da frente: "em plano geral".
+  ...COMANDOS_IMAGEM.map(([n, pt, en]): [string, string] => [n <= 20 ? pt.split('|').flatMap(v => [v, 'em ' + v]).join('|') : pt, en]),
+  ...GLOSSARIO_PRANCHAS,
+  ['sem maquiagem|sem make', 'no makeup'], ['maquiada|maquiado|com maquiagem|de maquiagem|usando maquiagem', 'wearing makeup'],
+  // Surpresa sozinha sai sem dizer se é boa ou ruim (nota dela, 31/12).
+  ['surpresa boa|surpresa feliz|surpresa alegre|feliz e surpresa|feliz e surpreso', 'happily surprised, eyebrows raised with a joyful smile'], ['surpresa ruim|surpresa triste|cara de susto|assustada|assustado', 'frightened expression with tense worried eyebrows'],
+  // "Sem cabelo branco" dito como negação faz o motor desenhar o branco: vai pelo que se quer ver.
+  ['sem nenhum fio de cabelo branco|sem um fio de cabelo branco|sem fio de cabelo branco|sem fios de cabelo branco|sem fios brancos|sem cabelos brancos|sem cabelo branco|sem nenhum cabelo branco', 'with hair still in its full original color'],
+  ['com alguns fios de cabelo branco|com varios fios de cabelo branco|com alguns fios brancos|com varios fios brancos|com alguns cabelos brancos', 'with a few gray strands in the hair'], ['cabelos grisalhos|cabelo grisalho|grisalho|grisalha', 'salt-and-pepper hair'],
+  ['rosto acabado|rosto bem acabado|rosto castigado|rosto sofrido', 'weathered face with deep lines'], ['pele acabada|pele bem acabada|pele castigada', 'weathered skin with deep lines'],
+  ['com aparencia de rica|com aparencia de rico|aparencia de rica|aparencia de rico|com cara de rica|com cara de rico|com jeito de rica|com jeito de rico', 'wealthy-looking'], ['com aparencia de pobre|aparencia de pobre|com cara de pobre|com jeito de pobre', 'poor-looking'], ['com aparencia humilde|de aparencia humilde|aparencia humilde', 'humble-looking'],
+  ['homem milionario', 'millionaire man'], ['mulher milionaria', 'millionaire woman'], ['milionario|milionaria|milionarios|milionarias', 'millionaire'], ['homem bilionario', 'billionaire man'], ['mulher bilionaria', 'billionaire woman'], ['bilionario|bilionaria', 'billionaire'], ['pessoas ricas', 'wealthy people'], ['pessoa rica', 'wealthy person'], ['pessoas pobres', 'poor people'],
+  ['no primeiro plano', 'in the foreground'], ['descalca|descalco|pes descalcos', 'barefoot'], ['de meia-idade|de meia idade|meia-idade|meia idade', 'middle-aged'], ['recem-nascido|recem-nascida|recem nascido|recem nascida', 'newborn baby'], ['idosa', 'elderly woman'], ['idoso', 'elderly man'], ['mulher rica', 'wealthy woman'], ['homem rico', 'wealthy man'], ['de classe social alta|classe social alta|de alta classe|de classe alta|classe alta|classe a|com poder aquisitivo alto|de poder aquisitivo alto', 'upper-class'], ['de classe media baixa|classe media baixa|de classe social media baixa|classe social media baixa', 'lower-middle-class'], ['de classe social baixa|classe social baixa|de classe baixa|classe baixa|de baixa renda|baixa renda', 'low-income'], ['de classe social pobre|classe social pobre|de classe pobre', 'poor'], ['de classe social media alta|classe social media alta', 'upper-middle-class'], ['de classe social media|classe social media', 'middle-class'], ['de classe media alta|classe media alta', 'upper-middle-class'], ['de classe media|classe media', 'middle-class'], ['mulher pobre', 'poor woman'], ['homem pobre', 'poor man'], ['pessoa pobre', 'poor person'], ['mendigo', 'homeless man'], ['mendiga', 'homeless woman'], ['pedreiro', 'construction worker'], ['castigada pelo sol|castigado pelo sol|queimada de sol|queimado de sol|marcada pelo sol|marcado pelo sol|que pega muito sol|pega muito sol|muito sol na pele', 'sun-weathered skin'],
+  ['que sofreu muito|sofreu muito|vida sofrida|vida dura|vida dificil|sofrida|sofrido', 'marked by a hard life'], ['trabalhador rural|trabalhadora rural|lavrador|lavradora|agricultor|agricultora', 'farm worker'], ['fotografo profissional', 'professional photographer'], ['foto profissional|fotografia profissional', 'professional photograph'],
   ['luz de estudio', 'studio lighting'], ['luz de janela', 'window light'],
-  ['corpo inteiro', 'full body shot'], ['plano americano', 'medium shot'], ['close no rosto|close do rosto|close-up|close', 'close-up'], ['meio corpo', 'half body shot'],
   ['pele com microporos visiveis|pele com microporos|microporos na pele|microporos visiveis|microporos|pele com poros visiveis|pele com poros|poros visiveis|poros da pele|pele realista|textura de pele', 'realistic skin texture with visible pores'],
   ['sorrindo com dentes brancos estilo hollywood|dentes brancos estilo hollywood|dentes hollywoodianos|dentes de hollywood|sorriso hollywoodiano|sorriso de hollywood|dentes estilo hollywood', 'bright white Hollywood smile'],
   ['sorrindo com dentes brancos', 'smiling with bright white teeth'],

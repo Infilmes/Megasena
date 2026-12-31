@@ -48,7 +48,7 @@ jobs:
       max-parallel: 2
       matrix:
         # [so-c] no recado roda só o Reprodutor.
-        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-ilustrar]') && '[{"nome":"i","filtro":"^(00|07|14)"}]' || contains(github.event.head_commit.message, '[so-leitor]') && '[{"nome":"f","filtro":"^(00|14|15)"},{"nome":"h","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-final]') && '[{"nome":"f","filtro":"^(00|14|15)"},{"nome":"g","filtro":"^(00|16)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"e","filtro":"^(00|05)"}]' || contains(github.event.head_commit.message, '[so-16]') && '[{"nome":"a","filtro":"^(00|01)"},{"nome":"g","filtro":"^(00|16)"}]' || contains(github.event.head_commit.message, '[so-voz]') && '[{"nome":"f","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"},{"nome":"f","filtro":"^(00|14|15)"},{"nome":"g","filtro":"^(00|16)"}]') }}
+        grupo: ${{ fromJSON(contains(github.event.head_commit.message, '[so-foto]') && '[{"nome":"j","filtro":"^(00|17)"}]' || contains(github.event.head_commit.message, '[so-ilustrar]') && '[{"nome":"i","filtro":"^(00|07|14)"}]' || contains(github.event.head_commit.message, '[so-leitor]') && '[{"nome":"f","filtro":"^(00|14|15)"},{"nome":"h","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-final]') && '[{"nome":"f","filtro":"^(00|14|15)"},{"nome":"g","filtro":"^(00|16)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"e","filtro":"^(00|05)"}]' || contains(github.event.head_commit.message, '[so-16]') && '[{"nome":"a","filtro":"^(00|01)"},{"nome":"g","filtro":"^(00|16)"}]' || contains(github.event.head_commit.message, '[so-voz]') && '[{"nome":"f","filtro":"^(00|14|15)"}]' || contains(github.event.head_commit.message, '[so-c]') && '[{"nome":"c","filtro":"^(00|04)"}]' || '[{"nome":"a","filtro":"^(00|01)"},{"nome":"b","filtro":"^(00|02|03|13)"},{"nome":"c","filtro":"^(00|04)"},{"nome":"e","filtro":"^(00|05)"},{"nome":"d","filtro":"^(00|06|07|09|10|11|12)"},{"nome":"f","filtro":"^(00|14|15)"},{"nome":"g","filtro":"^(00|16)"}]') }}
     runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 210
     env:
@@ -75,7 +75,7 @@ jobs:
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           "$HOME/.maestro/bin/maestro" --version
       - name: Abrir no simulador e fotografar as telas
-        timeout-minutes: 165
+        timeout-minutes: 190
         run: |
           set -uo pipefail
           app="$(find "$RUNNER_TEMP/DD/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"

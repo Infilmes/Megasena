@@ -4,6 +4,7 @@
 // ("depois", "e", vírgula) e simultaneidade ("enquanto", "ao mesmo tempo", gerúndio).
 import {aplicarPassos,separarConflitos,propsDe,type Acao,type Passo,type Direcao} from './animarMovimentos.ts';
 import type {Timeline,Easing} from './timelineModel.ts';
+import {movimentoDaCamada} from './comandosCamera.ts';
 import {movimentoParaPortugues,pedidoEmIngles} from './movimentoIngles.ts';
 
 export const exemplosIAMotion=[
@@ -133,7 +134,10 @@ export function interpretarMovimento(pedido:string,disponivelMs:number,inicioCam
 
 /** Cria os quadros-chave na camada a partir do pedido, começando no cursor (ou onde o pedido mandar). */
 export function iaMotion(t:Timeline,id:string,pedido0:string,cursor:number){
- const pedido=pedidoEmIngles(pedido0)?movimentoParaPortugues(pedido0):pedido0;
+ // Movimento de câmera (biblioteca 101 a 120) vira movimento da camada; órbita, grua e afins precisam de cena filmada.
+ const cam=movimentoDaCamada(pedido0);
+ if(cam.semCena.length&&!cam.texto.replace(/[\s,.;]+|\be\b/g,''))throw Error('"'+cam.semCena.join('", "')+'" precisa de uma cena filmada ou gerada em vídeo; em imagem parada não dá para fazer de verdade.');
+ const pedido=pedidoEmIngles(cam.texto)?movimentoParaPortugues(cam.texto):cam.texto;
  const l=t.layers.find(x=>x.id===id);if(!l)throw Error('Selecione uma camada.');
  const ini=Math.max(l.start,Math.min(l.end-1,Math.round(cursor)));
  const plano=interpretarMovimento(pedido,l.end-ini,l.start,l.end);
@@ -141,7 +145,7 @@ export function iaMotion(t:Timeline,id:string,pedido0:string,cursor:number){
  // Com início fixo em algum grupo, os demais grupos seguem o anterior.
  let inicios=plano.inicios;if(algumFixo){let cur=ini;inicios=plano.grupos.map((g,i)=>{const d=Math.max(...g.map(p=>p.dur)),st=plano.inicios[i]??cur;cur=Math.min(l.end,Math.max(l.start,st)+d);return st})}
  const r=aplicarPassos(t,id,plano.grupos,ini,algumFixo?inicios:undefined);
- return {...r,resumo:plano.resumo,naoEntendido:plano.naoEntendido};
+ return {...r,resumo:plano.resumo,naoEntendido:[...plano.naoEntendido,...cam.semCena]};
 }
 
 /** Camada citada pelo nome no pedido (ex.: "o título entra..."), se houver. */
