@@ -49,7 +49,7 @@ class PdfAnimadoImagemModule : Module() {
           fun s(k: String) = (p[k] as? String) ?: ""
           fun i(k: String, d: Int) = (p[k] as? Number)?.toInt() ?: d
           val textos = arrayOf(s("dit"), s("llm"), s("vae"), s("prompt"), s("saida"), s("partida"), s("vaeLeve"))
-          val nums = intArrayOf(i("largura", 512), i("altura", 896), i("passos", 8), i("threads", 0), if (p["mmap"] == false) 0 else 1, if (p["vaeLadrilhos"] == false) 0 else 1)
+          val nums = intArrayOf(i("largura", 512), i("altura", 896), i("passos", 8), i("threads", 0), if (p["mmap"] == false) 0 else 1, if (p["vaeLadrilhos"] == false) 0 else 1, (((p["ruido"] as? Number)?.toDouble() ?: 0.0) * 1000).toInt())
           val t0 = System.currentTimeMillis()
           val erro = MotorNativo.gerar(textos, nums, (p["semente"] as? Number)?.toLong() ?: 0L, (p["forca"] as? Number)?.toFloat() ?: 1f, Ouvinte())
           if (erro == null) promise.resolve(mapOf("saida" to s("saida"), "segundos" to (System.currentTimeMillis() - t0) / 1000.0))

@@ -116,7 +116,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
           if (cancelado.current) { fr.delete(); throw Error('Cancelado.'); }
           setPrevia(fr.uri);
           try {
-            segundos += (await gerarNovo(nivel, {prompt: pedido, semente, ...t, saida: fi.uri, partida: fr.uri, forca: nivel.rascunho.forca}, andar('nitidez', 2))).segundos;
+            segundos += (await gerarNovo(nivel, {prompt: pedido, semente, ...t, saida: fi.uri, partida: fr.uri, forca: 0.99, ruido: nivel.rascunho.ruido}, andar('nitidez', 1))).segundos;
             setPrevia(''); fr.delete();
           } catch (e) {
             // Cancelou ou falhou na segunda etapa: a pessoa não perde o que já esperou.
@@ -263,7 +263,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     }
   }
 
-  const fase = etapa?.parte === 'nitidez' ? 'Dando nitidez à imagem — passo ' + (etapa.passo ?? 0) + ' de ' + (etapa.passos ?? 2) : etapa?.parte === 'ampliar' ? 'Aprimorando a imagem — bloco ' + etapa.feito + ' de ' + etapa.total : etapa?.parte === 'enc' ? 'Lendo a imagem de partida' : etapa ? NOMES_FASE[etapa.fase] + (etapa.passo ? ' — passo ' + etapa.passo + ' de ' + etapa.passos : '') : '';
+  const fase = etapa?.parte === 'nitidez' ? 'Dando nitidez à imagem — última etapa' : etapa?.parte === 'ampliar' ? 'Aprimorando a imagem — bloco ' + etapa.feito + ' de ' + etapa.total : etapa?.parte === 'enc' ? 'Lendo a imagem de partida' : etapa ? NOMES_FASE[etapa.fase] + (etapa.passo ? ' — passo ' + etapa.passo + ' de ' + etapa.passos : '') : '';
   const frac = baixa ? baixa.bytesFeitos / Math.max(1, baixa.bytesTotal) : etapa ? etapa.feito / Math.max(1, etapa.total) : 0;
   const nivelBaixa = pedirBaixa && motorNovoDisponivel() ? nivelDoAparelho() : null, novo = nivelBaixa ? baixaDoNivel(nivelBaixa) : null;
   const precisa = (novo ? novo.livres : espacoNecessario(MANIFESTO_ZIMAGE, pedirBaixa ? arquivosProntos() : new Set())) + (pedirBaixa && tradutorPronto() ? 0 : bytesTradutor());

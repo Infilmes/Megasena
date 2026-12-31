@@ -4,7 +4,7 @@
 
 export type Plataforma = 'ios' | 'android' | 'windows' | 'macos' | 'linux';
 export type Aparelho = {plataforma: Plataforma; memoriaBytes: number; gpu: 'metal' | 'vulkan' | 'nenhuma'; livreDiscoBytes?: number};
-export type Nivel = {id: string; dit: 'Q2_K' | 'Q3_K' | 'Q4_0' | 'Q4_K'; ditBytes: number; textoBytes: number; largura: number; altura: number; passos: number; previa: {largura: number; altura: number; passos: number} | null; /** Primeira etapa pequena (prévia); a segunda refaz a mesma foto no dobro do tamanho. */ rascunho?: {largura: number; altura: number; forca: number}; aviso?: string};
+export type Nivel = {id: string; dit: 'Q2_K' | 'Q3_K' | 'Q4_0' | 'Q4_K'; ditBytes: number; textoBytes: number; largura: number; altura: number; passos: number; previa: {largura: number; altura: number; passos: number} | null; /** Primeira etapa pequena (prévia); a segunda refaz a mesma foto no dobro do tamanho. */ rascunho?: {largura: number; altura: number; ruido: number}; aviso?: string};
 
 /** Tamanhos dos arquivos (Hugging Face leejet/Z-Image-Turbo-GGUF e unsloth/Qwen3-4B-Instruct-2507-GGUF). */
 export const ARQUIVOS = {Q2_K: 2.59e9, Q3_K: 3.14e9, Q4_0: 3.68e9, Q4_K: 3.86e9, texto: 2.08e9, vae: 0.17e9};
@@ -21,7 +21,8 @@ export function escolherNivel(a: Aparelho): Nivel | null {
   const final = {largura: 768, altura: 1344, previa: null};
   if (a.gpu !== 'nenhuma' && gb >= 5.5) return {...base, ...final, id: 'direto'};
   // No processador, duas etapas: prévia pequena e a mesma foto refeita no dobro (16 min contra 22 no direto, ARM 4 núcleos, run 52949228644).
-  if (gb >= 1.6) return {...base, ...final, id: 'duas-etapas', rascunho: {largura: 384, altura: 672, forca: 0.45}};
+  // Acabamento em um passo só, começando no ruído 0,55: rosto igual ao de dois passos e ~6 min a menos (run 52992600519).
+  if (gb >= 1.6) return {...base, ...final, id: 'duas-etapas', rascunho: {largura: 384, altura: 672, ruido: 0.55}};
   return null;
 }
 export const ABAIXO_DO_MINIMO = 'Este aparelho tem menos de 1,6 GB de memória: o motor de imagem não roda nele. Use o modo rápido antigo (imagem pequena) ou outro aparelho.';

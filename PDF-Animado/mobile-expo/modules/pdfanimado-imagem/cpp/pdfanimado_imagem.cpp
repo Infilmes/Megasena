@@ -115,6 +115,10 @@ extern "C" int pa_gerar(const pa_pedido* p, pa_progresso cb, void* dados, char* 
         r = falhar(erro, n_erro, "imagem de partida");
     }
   }
+  if (!r && partida && p->ruido > 0) {
+    const float um[2] = {p->ruido, 0.f};
+    if (sd_opt_set_floats(opt, "sample.sigmas", um, 2) != SD_STATUS_OK || sd_opt_set_float(opt, "strength", 0.99) != SD_STATUS_OK) r = falhar(erro, n_erro, "passo único");
+  }
   sd_result_t* res = nullptr;
   if (!r) {
     st = sd_generate_image(ctx, io, &res);
