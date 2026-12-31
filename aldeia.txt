@@ -1,0 +1,57 @@
+[I] Detected model family: Z-Image (dit.gguf) --- generation.cpp:140
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/dit.gguf' --- model_loader.cpp:980
+[I] flash attention auto: CPU -> on (CPU) --- flash_attn.cpp:74
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 3512.71 MiB --- model_runtime.cpp:513
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/llm.gguf' --- model_loader.cpp:980
+[I] Conditioner model weights: 1973.78 MiB --- model_runtime.cpp:513
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/vae.safetensors' --- model_loader.cpp:980
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] memory-mapped 386 tensors in 1 files (1927.58 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 386/398 tensors from /home/runner/work/Megasena/Megasena/m/llm.gguf --- model_loader.cpp:1319
+  |#######                                           |  52/386 -   0.00MB/s[K  |##################################################| 386/386 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[I] encode_prompt completed in 5.98 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] memory-mapped 452 tensors in 1 files (3512.69 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 452/453 tensors from /home/runner/work/Megasena/Megasena/m/dit.gguf --- model_loader.cpp:1319
+  |##########                                        |  85/452 -   0.00MB/s[K  |##################################################| 452/452 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+  |============>                                     | 1/4 - 792.73s/it - ETA 39:38[K  |=========================>                        | 2/4 - 792.76s/it - ETA 26:25[K  |=====================================>            | 3/4 - 793.29s/it - ETA 13:12[K  |==================================================| 4/4 - 793.67s/it[K
+[I] sample completed in 3172.51 s --- executor.cpp:22
+[I] memory-mapped 4 tensors in 1 files (2.00 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 138/244 tensors from /home/runner/work/Megasena/Megasena/m/vae.safetensors --- model_loader.cpp:1319
+  |###                                               |   8/138 -   0.00MB/s[K  |##################################################| 138/138 - 460.20MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+  |=>                                                |  1/45 -  22.71s/it - ETA 16:39[K  |==>                                               |  2/45 -  22.42s/it - ETA 16:10[K  |===>                                              |  3/45 -  22.39s/it - ETA 15:45[K  |====>                                             |  4/45 -  22.39s/it - ETA 15:21[K  |=====>                                            |  5/45 -  22.38s/it - ETA 14:58[K  |======>                                           |  6/45 -  22.36s/it - ETA 14:35[K  |=======>                                          |  7/45 -  22.49s/it - ETA 14:13[K  |========>                                         |  8/45 -  22.40s/it - ETA 13:50[K  |==========>                                       |  9/45 -  22.40s/it - ETA 13:27[K  |===========>                                      | 10/45 -  22.43s/it - ETA 13:05[K  |============>                                     | 11/45 -  22.44s/it - ETA 12:42[K  |=============>                                    | 12/45 -  22.41s/it - ETA 12:20[K  |==============>                                   | 13/45 -  22.41s/it - ETA 11:57[K  |===============>                                  | 14/45 -  22.38s/it - ETA 11:35[K  |================>                                 | 15/45 -  22.39s/it - ETA 11:12[K  |=================>                                | 16/45 -  22.45s/it - ETA 10:50[K  |==================>                               | 17/45 -  22.38s/it - ETA 10:27[K  |====================>                             | 18/45 -  22.40s/it - ETA 10:05[K  |=====================>                            | 19/45 -  22.42s/it - ETA 09:43[K  |======================>                           | 20/45 -  22.39s/it - ETA 09:20[K  |=======================>                          | 21/45 -  22.40s/it - ETA 08:58[K  |========================>                         | 22/45 -  22.37s/it - ETA 08:35[K  |=========================>                        | 23/45 -  22.39s/it - ETA 08:13[K  |==========================>                       | 24/45 -  22.40s/it - ETA 07:50[K  |===========================>                      | 25/45 -  22.38s/it - ETA 07:28[K  |============================>                     | 26/45 -  22.40s/it - ETA 07:05[K  |==============================>                   | 27/45 -  22.39s/it - ETA 06:43[K  |===============================>                  | 28/45 -  22.35s/it - ETA 06:20[K  |================================>                 | 29/45 -  22.38s/it - ETA 05:58[K  |=================================>                | 30/45 -  22.40s/it - ETA 05:36[K  |==================================>               | 31/45 -  22.39s/it - ETA 05:13[K  |===================================>              | 32/45 -  22.40s/it - ETA 04:51[K  |====================================>             | 33/45 -  22.36s/it - ETA 04:28[K  |=====================================>            | 34/45 -  22.39s/it - ETA 04:06[K  |======================================>           | 35/45 -  22.40s/it - ETA 03:44[K  |========================================>         | 36/45 -  22.39s/it - ETA 03:21[K  |=========================================>        | 37/45 -  22.39s/it - ETA 02:59[K  |==========================================>       | 38/45 -  22.37s/it - ETA 02:36[K  |===========================================>      | 39/45 -  22.40s/it - ETA 02:14[K  |============================================>     | 40/45 -  22.40s/it - ETA 01:52[K  |=============================================>    | 41/45 -  22.42s/it - ETA 01:29[K  |==============================================>   | 42/45 -  22.42s/it - ETA 01:07[K  |===============================================>  | 43/45 -  22.39s/it - ETA 00:44[K  |================================================> | 44/45 -  22.91s/it - ETA 00:22[K  |==================================================| 45/45 -  22.51s/it[K
+[I] vae_decode completed in 1008.85 s --- executor.cpp:22
+[I] DGL execution completed in 4187.78 s --- executor.cpp:22
+[I] save result image 0 to 's/aldeia.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557
+	Command being timed: "b/bin/sd-cli --diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --steps 4 --mmap --llm m/llm.gguf -p a Chinese village, oblique aerial view, wide-angle lens, deep depth of field, everything in focus, golden hour light, layered composition with foreground, middle ground and background. candid unretouched photograph, true-to-life materials and fine detail, deep depth of field, everything in focus, the whole scene and surroundings visible --cfg-scale 1 --sampling-method euler -W 768 -H 1344 --seed 7 -t 4 -o s/aldeia.png"
+	User time (seconds): 16530.50
+	System time (seconds): 4.04
+	Percent of CPU this job got: 394%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:09:48
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4300704
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 786994
+	Voluntary context switches: 12718
+	Involuntary context switches: 3146545
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 5784
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
