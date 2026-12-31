@@ -30,7 +30,7 @@ const FASES: Record<Fase, Partes> = {
 };
 const SEXO: Record<'mulher' | 'homem', {maos: string; pes: string}> = {
   mulher: {maos: 'narrower female hands with slimmer wrists and slightly arched nails', pes: 'narrower female feet'},
-  homem: {maos: 'broader male hands with thicker knuckles, flatter wide nails and some hair on the forearms', pes: 'broader male feet'},
+  homem: {maos: 'broader male hands, flatter wide nails and some hair on the forearms', pes: 'broader male feet'},
 };
 const CABELO_DITO = /\b(hair|haired|bald|blonde|gray|grey|curls?|braids?|ponytail)\b/i;
 const PES = /\b(feet|foot|barefoot|toes?|sandals|flip-flops)\b/i;

@@ -12,7 +12,7 @@ const ROSTO: Grupo[] = [
 ];
 // Mãos: o osso da ponta do dedo decide se a unha é plana, arqueada ou curva (Nail anatomy); unhas são mais planas em homens,
 // em mãos largas e com a idade (Int. J. Cosmetic Science; APS 2015). Dedo, ponta e unha são sorteados separados.
-const DEDOS = ['long slender fingers', 'short sturdy fingers', 'medium-length fingers', 'thick fingers and broad palms', 'thin fingers with prominent knuckles', 'slightly tapered fingers'];
+const DEDOS = ['long slender fingers', 'short sturdy fingers', 'medium-length fingers', 'thick fingers and broad palms', 'thin fingers with natural knuckles', 'slightly tapered fingers'];
 const PONTAS = ['rounded fingertips', 'squarish fingertips', 'narrow fingertips', 'wide flattened fingertips'];
 const UNHAS = ['short square nails', 'round nails', 'oval nails', 'wide flat nails', 'narrow arched nails', 'small nails with visible half-moons'];
 /** Cuidado com a mão conforme a vida que o pedido descreve. Mão comum: limpa, lavada só com água e sabão (a aprovada em 31/12). */

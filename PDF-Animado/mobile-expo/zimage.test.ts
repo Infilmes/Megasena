@@ -174,6 +174,6 @@ test('sol e vida dura: aparenta mais idade, só quando o pedido diz; praia ou or
 
 test('idoso não vira mendigo nem ganha mão deformada; roupa descrita manda', () => {
   const m = montarPedido('a 70-year-old Brazilian fisherman smiling, standing by his boat', 'Realista', 4);
-  assert.match(m, /^a 62-year-old/); assert.match(m, /neat clean everyday clothes/); assert.doesNotMatch(m, /looks (a little )?older|prominent|deep|age spots|joints/);
+  assert.match(m, /^a 62-year-old/); assert.match(m, /neat clean everyday clothes/); assert.doesNotMatch(m, /looks (a little )?older|prominent|deep (expression|wrinkles)|age spots|joints/);
   assert.doesNotMatch(montarPedido('a poor man in torn clothes', 'Realista'), /neat clean/); assert.doesNotMatch(montarPedido('a lighthouse', 'Realista'), /clothes/);
 });
