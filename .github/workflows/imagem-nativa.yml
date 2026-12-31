@@ -6,7 +6,7 @@ jobs:
   arm:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 150
-    strategy: { fail-fast: false, matrix: { v: ['2G-0.45', '1200M-0.45', '4G-0.3'] } }
+    strategy: { fail-fast: false, matrix: { v: ['8G-0.25', '8G-0.45'] } }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -14,7 +14,7 @@ jobs:
           cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DIMAGEM_LLAMAFILE=OFF | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
           mkdir -p s; v=${{ matrix.v }}; IFS=- read mem forca <<< "$v"
-          LEVE=1 b/prova m 384 704 4 4 s/base.png "$PESSOA" | grep rc=
+          LEVE=1 b/prova m 384 704 4 4 s/base.png "$PESSOA" | grep rc=; cp s/base.png s/base-4p.png; LEVE=1 b/prova m 384 704 3 4 s/base-3p.png "$PESSOA" | grep rc=
           sudo systemd-run --pipe --wait --collect -p MemoryMax=$mem -p MemorySwapMax=0 -p WorkingDirectory=$PWD -E DIT=$DIT -E LLM=$LLM -E LEVE=1 -E PARTIDA=$PWD/s/base.png -E FORCA=$forca -p RuntimeMaxSec=4800 /usr/bin/time -v b/prova m 768 1408 4 4 s/final-$v.png "$PESSOA" 2>&1 | tee s/final-$v.txt | grep -v loading; sudo chown -R $USER s
       - if: always()
         run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:prova-img-${{ matrix.v }}
