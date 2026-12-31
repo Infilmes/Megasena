@@ -161,13 +161,19 @@ test('dentro de casa ou à noite a luz é a do lugar, não a do dia', () => {
 });
 
 test('idade: adulto aparenta menos; criança, jovem e idoso ficam como pedidos', () => {
-  assert.deepEqual([5, 18, 25, 30, 38, 40, 49, 59, 70].map(idadeAparente), [5, 18, 25, 25, 29, 30, 39, 49, 70]);
+  assert.deepEqual([5, 18, 25, 30, 38, 40, 49, 59, 70].map(idadeAparente), [5, 18, 25, 25, 29, 30, 39, 49, 62]);
   for (let n = 30; n < 90; n++) assert.ok(idadeAparente(n) >= idadeAparente(n - 1) || n === 30, '' + n);
   assert.equal(comIdadeAparente('a man in his forties'), 'a man in his mid thirties'); assert.equal(comIdadeAparente('a 40 year old man selling 40 cars'), 'a 30 year old man selling 40 cars'); assert.equal(comIdadeAparente('a woman in her thirties'), 'a woman in her thirties'); assert.doesNotMatch(montarPedido('an 8-year-old girl with her mother', 'Realista'), /adult woman|mature woman/);
 });
 
 test('sol e vida dura: aparenta mais idade, só quando o pedido diz; praia ou origem não contam', () => {
-  for (const x of ['a 40-year-old farmer man', 'a 35-year-old woman marked by a hard life']) { const m = montarPedido(x, 'Realista'); assert.match(m, /looks older.*sun-weathered/); assert.match(m, /^a (40|35)-year-old/); assert.doesNotMatch(m, /healthy unretouched/); }
+  for (const x of ['a 40-year-old farmer man', 'a 35-year-old woman marked by a hard life']) { const m = montarPedido(x, 'Realista'); assert.match(m, /looks a little older.*sun-marked/); assert.match(m, /^a (40|35)-year-old/); assert.doesNotMatch(m, /healthy unretouched/); }
   for (const x of ['a 40-year-old man on a beach', 'a Brazilian woman from the Northeast', 'an African man']) assert.equal(peleCastigada(x), false);
   assert.doesNotMatch(montarPedido('a farmer with his 8-year-old son', 'Realista'), /looks older/);
+});
+
+test('idoso não vira mendigo nem ganha mão deformada; roupa descrita manda', () => {
+  const m = montarPedido('a 70-year-old Brazilian fisherman smiling, standing by his boat', 'Realista', 4);
+  assert.match(m, /^a 62-year-old/); assert.match(m, /neat clean everyday clothes/); assert.doesNotMatch(m, /looks (a little )?older|prominent|deep|age spots|joints/);
+  assert.doesNotMatch(montarPedido('a poor man in torn clothes', 'Realista'), /neat clean/); assert.doesNotMatch(montarPedido('a lighthouse', 'Realista'), /clothes/);
 });

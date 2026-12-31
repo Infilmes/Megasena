@@ -330,7 +330,7 @@ export const COMPLEMENTO_ESTILO: Record<string, string> = {
   // complemento curto antigo, pedidos curtos saíam com pele de "boneca de plástico" (avaliação da proprietária, 24/12).
   // 31/12: com o mesmo motor e os mesmos 4 passos, "editorial, soft daylight, 50 mm, moderate depth of field" alisou a pele;
   // o pedido de foto comum, sem retoque, trouxe textura, brilho e dentes definidos (imagem-nativa 53002361489, a e h).
-  'Realista': 'candid unretouched photograph, ordinary lived-in place, true-to-life materials and fine detail, natural daylight, deep depth of field, everything in focus',
+  'Realista': 'candid unretouched photograph, everyday place, true-to-life materials and fine detail, natural daylight, deep depth of field, everything in focus',
   'Cinemático': 'cinematic film still, dramatic lighting, shallow depth of field',
   '3D': '3D render, soft studio lighting, detailed materials',
   'Ilustração': 'illustration, clean lines, rich colors',
@@ -386,8 +386,9 @@ export function idadePedida(t: string): number | null {
 /** Idade que o motor precisa ouvir. Ele desenha "40 anos" com cara de 60 (homem da padaria, run 53008923711); nas fotos
  *  reais que a proprietária mostrou, quem tem 37 a 40 aparenta perto de 30. Crianças, jovens e idosos ficam como pedidos. */
 export function idadeAparente(n: number) {
-  if (n < 30 || n >= 65) return n;
-  if (n >= 60) return n - 5;
+  if (n < 30) return n;
+  // Pescador pedido com 70 saiu com cara de 78 (avaliação da proprietária, 31/12).
+  if (n >= 60) return n - 8;
   return n >= 40 ? n - 10 : Math.round(25 + (n - 30) * 0.5);
 }
 /** Sol e vida dura envelhecem a pele (explicação da proprietária, 31/12). Só vale quando o pedido diz isso ou diz um trabalho
@@ -397,7 +398,7 @@ const HOMEM = /\b(man|men|male|gentlem[ae]n|father|grandfather|dad|husband|groom
 export function comIdadeAparente(t: string) {
   // O motor erra para lados opostos (avaliação da proprietária, 31/12): homem de 40 saiu com 60, mas mulher "na casa dos 30"
   // saiu com 17. Só o homem é rejuvenescido; na mulher vale a idade pedida.
-  if (MULHER.test(t) || !HOMEM.test(t) || peleCastigada(t)) return t;
+  if (MULHER.test(t) || !HOMEM.test(t) || peleCastigada(t) && (idadePedida(t) ?? 0) < 60) return t;
   return t.replace(/\b(\d{2})(?=[ -]?(?:years?|yrs?)[ -]?old\b)/gi, x => String(idadeAparente(+x))).replace(/\b(aged? (?:of )?)(\d{2})\b/gi, (_, a, x) => a + idadeAparente(+x))
     .replace(/\bin (his|her|their) (?:(?:early|mid|late)[ -])?(thirties|forties|fifties)\b/gi, (_, p, d) => 'in ' + p + ' ' + ({thirties: 'late twenties', forties: 'mid thirties', fifties: 'mid forties'} as Record<string, string>)[d.toLowerCase()]);
 }
@@ -410,9 +411,11 @@ export function peleDaIdade(n: number | null) {
   if (n < 30) return 'unretouched young adult skin with visible fine pores, small moles, slightly uneven tone and a little natural shine';
   if (n < 45) return 'healthy unretouched skin with visible pores, very faint expression lines, slightly uneven tone and a little natural shine';
   if (n < 60) return 'healthy unretouched skin with visible pores, soft expression lines around the eyes and mouth and slightly uneven tone';
-  return 'real aged skin with natural wrinkles, pores and age spots';
+  return 'healthy older skin with soft natural wrinkles and visible pores';
 }
-const MAOS_PEDIDO = 'natural hands with five fingers and natural fingernails';
+const MAOS_PEDIDO = 'natural well-formed hands with five straight fingers and natural fingernails';
+/** Sem dizer, ninguém é pobre nem maltratado: o motor vestia o idoso como mendigo. O que a pessoa descreveu manda. */
+const ROUPA_DITA = /\b(poor|beggar|homeless|ragged|torn|dirty|worn|wearing|dressed|shirt|t-shirt|dress|suit|uniform|jacket|coat|blouse|trousers|jeans|skirt|clothes|clothing|naked|shirtless|swimsuit|bikini)\b/i;
 /** semente: traços próprios para cada pessoa nova. Sem semente (edição, variação ou imagem de referência) é a mesma pessoa. */
 export function montarPedido(texto: string, estilo: string, semente?: number) {
   const t = texto.trim().replace(/\s+/g, ' ');
@@ -436,9 +439,10 @@ export function montarPedido(texto: string, estilo: string, semente?: number) {
   // Corpo, cabelo, mãos e pés de cada fase da vida, de homem e de mulher.
   if (real && gente && plano !== 'aberto' && plano !== 'detalhe') extra.push(...anatomia(t, idade, {maos: plano !== 'fechado', rosto: !semRosto}));
   const castigada = real && gente && adulto && !semRosto && plano !== 'aberto' && peleCastigada(t);
-  if (castigada) extra.push('looks older than their age, tanned sun-weathered skin with deep expression lines, sun spots and rough texture');
+  if (castigada) extra.push(idade !== null && idade >= 60 ? 'tanned sun-marked skin' : 'looks a little older than their age, tanned sun-marked skin with expression lines and a few sun spots');
   if (real && adulto && !castigada && MULHER.test(t) && !semRosto && plano !== 'aberto' && plano !== 'detalhe') extra.push(idade === null || idade < 30 ? 'clearly an adult woman with mature adult facial features' : 'a mature woman whose face shows her real age, defined cheekbones, faint lines around the eyes and mouth');
   const epoca = epocaPedida(t);
+  if (real && gente && !ROUPA_DITA.test(t) && plano !== 'fechado' && plano !== 'detalhe') extra.push('neat clean everyday clothes');
   if (epoca) extra.push('clothing, buildings and objects accurate to ' + epoca + ', nothing modern');
   // Calçado pedido precisa aparecer (run 51665151180 saiu descalça), menos quando a própria pessoa escolheu o plano.
   if (!plano && /\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');

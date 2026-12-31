@@ -14,5 +14,5 @@ test('grupo ou adulto com criança não recebe uma descrição só', () => { for
 test('pés só quando aparecem; cabelo descrito não é trocado', () => {
   assert.doesNotMatch(anatomia('a man in a suit', 40, q).join(), /feet|toes/); assert.match(anatomia('a barefoot man', 40, q).join(), /five toes.*male feet/);
   assert.doesNotMatch(anatomia('a 70-year-old woman with red hair', 70, q).join(), /gray/);
-  assert.match(montarPedido('a barefoot 70-year-old woman on a porch', 'Realista', 3), /elderly feet/);
+  assert.match(montarPedido('a barefoot 70-year-old woman on a porch', 'Realista', 3), /older feet/);
 });

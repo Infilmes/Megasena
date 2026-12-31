@@ -25,8 +25,8 @@ const FASES: Record<Fase, Partes> = {
   adolescente: {corpo: 'teenage proportions for that age', cabelo: 'natural teenage hair', maos: 'smooth hands with natural short nails', pes: 'natural feet'},
   jovem: {corpo: 'adult proportions', cabelo: 'full natural hair with flyaways', maos: 'firm smooth skin on the hands with fine knuckle lines', pes: 'natural adult feet with visible arch'},
   adulto: {corpo: 'adult proportions', cabelo: 'natural hair with flyaways', maos: 'adult hands with visible knuckle lines and faint veins', pes: 'natural adult feet with visible arch and slight tendons'},
-  meia: {corpo: 'natural middle-aged body', cabelo: 'natural hair with some gray strands', maos: 'middle-aged hands with visible veins, drier skin and a few small spots', pes: 'middle-aged feet with visible veins and drier heels'},
-  idoso: {corpo: 'natural elderly posture and body', cabelo: 'thin gray or white hair', maos: 'elderly hands with thin wrinkled skin, prominent veins, tendons and joints, age spots and flat ridged nails', pes: 'elderly feet with thin skin, visible veins and thick nails'},
+  meia: {corpo: 'natural middle-aged body', cabelo: 'natural hair with some gray strands', maos: 'middle-aged hands with fine lines and lightly visible veins', pes: 'middle-aged feet with fine lines'},
+  idoso: {corpo: 'healthy older body, upright posture', cabelo: 'neat gray or white hair', maos: 'older hands with soft wrinkles, lightly visible veins and straight well-formed fingers', pes: 'older feet with soft wrinkles and lightly visible veins'},
 };
 const SEXO: Record<'mulher' | 'homem', {maos: string; pes: string}> = {
   mulher: {maos: 'narrower female hands with slimmer wrists and slightly arched nails', pes: 'narrower female feet'},

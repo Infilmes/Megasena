@@ -17,7 +17,7 @@ const PONTAS = ['rounded fingertips', 'squarish fingertips', 'narrow fingertips'
 const UNHAS = ['short square nails', 'round nails', 'oval nails', 'wide flat nails', 'narrow arched nails', 'small nails with visible half-moons'];
 /** Cuidado com a mão conforme a vida que o pedido descreve. Mão comum: limpa, lavada só com água e sabão (a aprovada em 31/12). */
 export function cuidadoDaMao(t: string) {
-  if (/\b(farm\w*|fisherm[ae]n|construction|bricklayers?|mechanics?|carpenters?|blacksmiths?|labou?rers?|gardeners?|hard life|sun-weathered)\b/i.test(t)) return 'hard-working hands with dry skin, calluses, small marks and short worn nails';
+  if (/\b(farm\w*|fisherm[ae]n|construction|bricklayers?|mechanics?|carpenters?|blacksmiths?|labou?rers?|gardeners?|hard life|sun-weathered)\b/i.test(t)) return 'hard-working hands with straight well-formed fingers, dry skin, light calluses and short nails';
   if (/\b(wealthy|rich|luxur\w*|elegant|millionaire|high society|heiress|socialite)\b/i.test(t)) return 'well cared-for moisturized hands with neat cuticles, still with natural knuckle lines and pores';
   return 'clean ordinary hands, ' + (/\bnails?\b/i.test(t) ? '' : 'bare nails, ') + 'natural knuckle lines and faint veins';
 }
