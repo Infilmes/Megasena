@@ -1,5 +1,5 @@
-name: imagem-idoso
-on: { push: { branches: [imagem-idoso] } }
+name: imagem-semmao
+on: { push: { branches: [imagem-semmao] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,10 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: idoso1, k: idoso1, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: idosa1, k: idosa1, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: lavrador, k: lavrador, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: pes, k: pes, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: noite2, k: noite2, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: pescador2, k: pescador2, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mulher2, k: mulher2, m: duas, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
