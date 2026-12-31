@@ -1,5 +1,5 @@
-name: imagem-idade
-on: { push: { branches: [imagem-idade] } }
+name: imagem-maos
+on: { push: { branches: [imagem-maos] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,9 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: homem40, k: homem40, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: mulher40, k: mulher40, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: noite38, k: noite38, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mao1, k: mao1, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mao2, k: mao2, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mao3, k: mao3, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mao4, k: mao4, m: duas, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
