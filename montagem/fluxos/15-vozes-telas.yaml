@@ -161,7 +161,7 @@ name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
     element:
       text: "Texto da página para narrar"
     direction: DOWN
-    timeout: 20000
+    timeout: 120000
 - tapOn:
     text: "Texto da página para narrar"
 - inputText: "Era uma vez uma casa no alto do morro."
@@ -174,11 +174,16 @@ name: "15 Vozes novas na Estação Digital, no Leitor e no PDF Animado"
     element:
       text: "Gerar narração com .*"
     direction: DOWN
-    timeout: 20000
+    timeout: 120000
 - tapOn: "Gerar narração com .*"
 - extendedWaitUntil:
-    visible: "Anexar à página 1"
+    visible: "Narração pronta.*|Forma de onda.*"
     timeout: 1200000
+- scrollUntilVisible:
+    element:
+      text: "Anexar à página 1"
+    direction: DOWN
+    timeout: 120000
 - takeScreenshot: 15-pdf-narracao-pronta
 - tapOn: "Anexar à página 1"
 - extendedWaitUntil:

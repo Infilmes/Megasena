@@ -1,5 +1,6 @@
 // Baixa uma vez os arquivos de um motor (vozes, legenda), confere tamanho e soma, e não baixa de novo o que já está certo.
-import { Directory, File } from 'expo-file-system';
+import { Directory, File, FileMode } from 'expo-file-system';
+import { baixarEmPedacos } from './baixarPedacos.ts';
 import type { ArquivoMotor } from './vozesPmiLogica.ts';
 import { mesmaSoma } from './vozesRapidoLogica.ts';
 
@@ -14,19 +15,30 @@ export async function baixarArquivos(dir: Directory, arquivos: readonly ArquivoM
   const total = arquivos.reduce((s, a) => s + a.bytes, 0), faltam = arquivos.filter(a => !arquivoPronto(dir, a));
   let feitos = total - faltam.reduce((s, a) => s + a.bytes, 0);
   for (const a of faltam) {
-    aoProgresso?.(t.baixando, feitos / total);
-    const final = new File(dir, a.nome), temp = new File(dir, a.nome + '.baixando'), corte = new AbortController();
-    if (temp.exists) temp.delete();
-    const vigia = setInterval(() => {
-      if (cancelado()) { corte.abort(); return; }
-      try { if (temp.exists) aoProgresso?.(t.baixando, (feitos + (temp.size ?? 0)) / total); } catch { /* ainda sendo criado */ }
-    }, 1000);
-    try { await File.downloadFileAsync(a.url, temp, { idempotent: true, signal: corte.signal }); }
-    catch (e) { try { if (temp.exists) temp.delete(); } catch { /* o sistema limpa depois */ } throw e; }
-    finally { clearInterval(vigia); }
+    const final = new File(dir, a.nome), temp = new File(dir, a.nome + '.baixando'), pedaco = new File(dir, a.nome + '.pedaco');
+    // O nome do arquivo guarda a soma: se a versão do motor mudar, não aproveita pedaços da versão antiga.
+    const dono = new File(dir, a.nome + '.dono');
+    if (temp.exists && (temp.size > a.bytes || !dono.exists || dono.textSync() !== a.sha256)) temp.delete();
+    if (!temp.exists) temp.create();
+    dono.writeSync(a.sha256);
+    const jaTem = temp.size ?? 0, andar = (n: number) => aoProgresso?.(t.baixando, (feitos + n) / total);
+    andar(jaTem);
+    await baixarEmPedacos(a.bytes, jaTem, {
+      cancelado, aoAndar: andar, esperar: s => new Promise(r => setTimeout(r, s * 1000)),
+      aoInsistir: n => aoProgresso?.('A internet está instável. Tentando de novo…', (feitos + n) / total),
+      baixar: async (ini, fim) => {
+        const corte = new AbortController(), vigia = setInterval(() => { if (cancelado()) corte.abort(); }, 500);
+        try {
+          await File.downloadFileAsync(a.url, pedaco, { idempotent: true, signal: corte.signal, headers: { Range: `bytes=${ini}-${fim - 1}` } });
+          if (pedaco.size !== fim - ini) throw Error('pedaço incompleto');
+          const h = temp.open(FileMode.ReadWrite);
+          try { h.offset = ini; await h.writeBytes(await pedaco.bytes()); } finally { h.close(); }
+        } finally { clearInterval(vigia); try { if (pedaco.exists) pedaco.delete(); } catch { /* o próximo pedaço sobrescreve */ } }
+      },
+    });
     aoProgresso?.(t.conferindo, (feitos + a.bytes) / total);
     if (temp.size !== a.bytes || !mesmaSoma(await temp.digest('SHA-256'), a.sha256)) { temp.delete(); throw Error(t.falhou); }
     if (final.exists) final.delete();
-    temp.moveSync(final); new File(dir, a.nome + '.ok').writeSync(a.sha256); feitos += a.bytes;
+    temp.moveSync(final); new File(dir, a.nome + '.ok').writeSync(a.sha256); dono.delete(); feitos += a.bytes;
   }
 }
