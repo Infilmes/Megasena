@@ -1,5 +1,5 @@
-name: imagem-fora
-on: { push: { branches: [imagem-fora] } }
+name: imagem-rostos
+on: { push: { branches: [imagem-rostos] } }
 permissions: { contents: write }
 env:
   TOK: '${{ github.token }}'
@@ -8,7 +8,7 @@ jobs:
   arm:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 200
-    strategy: { fail-fast: false, matrix: { v: [macarrao, garfada, joinha] } }
+    strategy: { fail-fast: false, matrix: { v: [semtraco, comtraco] } }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -28,7 +28,7 @@ jobs:
           um(){ python3 -c "import sys;from huggingface_hub import HfApi;f=[x for x in HfApi().list_repo_files(sys.argv[1]) if x.endswith(sys.argv[3]) and sys.argv[2] in x.lower()];print(sorted(f,key=len)[0])" "$@"; }
           case ${{ matrix.v }} in
             iris) f=$(um speridlabs/iris-3b turbo .safetensors); g=$(um Qwen/Qwen3-VL-4B-Instruct-GGUF q4_k_m .gguf); python3 /tmp/b.py "speridlabs/iris-3b|$f|dit.safetensors" "Qwen/Qwen3-VL-4B-Instruct-GGUF|$g|llm.gguf";;
-            macarrao|garfada|joinha) python3 /tmp/b.py $Z;;
+            *traco) python3 /tmp/b.py $Z;;
             k*) f=$(um leejet/FLUX.2-klein-4B-GGUF q4_0 .gguf); g=$(um unsloth/Qwen3-4B-GGUF q4_k_m .gguf); python3 /tmp/b.py "leejet/FLUX.2-klein-4B-GGUF|$f|dit.gguf" "unsloth/Qwen3-4B-GGUF|$g|llm.gguf" "Comfy-Org/flux2-dev|split_files/vae/flux2-vae.safetensors|vae.safetensors";;
             realgen) python3 /tmp/b.py $Z "nynxz/RealGen-V2|realgen_v2.safetensors|lora/l.safetensors";;
             dpo) f=$(um F16/z-image-turbo-flow-dpo "" .safetensors); python3 /tmp/b.py $Z "F16/z-image-turbo-flow-dpo|$f|lora/l.safetensors";;
@@ -36,9 +36,8 @@ jobs:
           esac; ls -la m m/lora
           cmake -G Ninja -S nat/sd -B b -DCMAKE_BUILD_TYPE=Release -DSD_WEBP=OFF -DSD_WEBM=OFF -DGGML_NATIVE=ON | tail -2; cmake --build b --target sd-cli -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
-          mkdir -p s; v=${{ matrix.v }}; P="$CRU"
-          P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json')).get('$v',''))"); [ $v = kparque ] && P="$CRU"
-          case $v in kref*) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --steps 4 --mmap -r nat/ref.png";; macarrao|garfada|joinha) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --steps 4 --mmap";; realgen) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:1>";; iris) x="--diffusion-model m/dit.safetensors --type q8_0 --steps 4";; dpo) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:0.8>";; snapshot) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:0.6>";; esac
-          timeout 9000 /usr/bin/time -v b/bin/sd-cli $x --llm m/llm.gguf -p "$P" --cfg-scale 1 --sampling-method euler -W 768 -H 1344 --seed 7 -t 4 -o s/$v.png > s/$v.txt 2>&1; echo rc=$?; tail -60 s/$v.txt | cut -c1-240; ls s/$v.png
+          mkdir -p s; v=${{ matrix.v }}
+          for n in 11 22 33 44; do P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$v$n'])")
+          timeout 2400 b/bin/sd-cli --diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --steps 4 --mmap --llm m/llm.gguf -p "$P" --cfg-scale 1 --sampling-method euler -W 512 -H 896 --seed $n -t 4 -o s/$v$n.png > s/$v$n.txt 2>&1; echo rc=$?; done; ls s/*.png
       - if: always()
         run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:pele-${{ matrix.v }}
