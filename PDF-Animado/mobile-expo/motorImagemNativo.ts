@@ -9,7 +9,7 @@ import {arquivoPronto, baixarArquivos} from './baixarMotor';
 import {escolherNivel, type Nivel} from './motorImagemNiveis';
 import {arquivosDoNivel} from './motorImagemManifesto';
 
-type Pedido = {dit: string; llm: string; vae: string; prompt: string; largura: number; altura: number; passos: number; semente: number; saida: string; partida?: string; vaeLeve?: string; forca?: number; mmap?: boolean; vaeLadrilhos?: boolean; threads?: number};
+type Pedido = {dit: string; llm: string; vae: string; prompt: string; largura: number; altura: number; passos: number; semente: number; saida: string; partida?: string; vaeLeve?: string; ruido?: number; forca?: number; mmap?: boolean; vaeLadrilhos?: boolean; threads?: number};
 type Nativo = {versao(): string; cancelar(): void; gerar(p: Pedido): Promise<{saida: string; segundos: number}>; addListener(e: 'progresso', f: (x: {etapa: string; feito: number; total: number}) => void): EventSubscription};
 const nativo = requireOptionalNativeModule<Nativo>('PdfAnimadoImagem');
 
@@ -50,12 +50,12 @@ export async function baixarNivel(n: Nivel, avisar: (p: Progresso) => void) {
 }
 
 /** Gera no aparelho. saida: caminho (file://) do PNG. */
-export async function gerarNovo(n: Nivel, p: {prompt: string; largura: number; altura: number; passos?: number; semente: number; saida: string; partida?: string; forca?: number}, avisar: (etapa: string, feito: number, total: number) => void) {
+export async function gerarNovo(n: Nivel, p: {prompt: string; largura: number; altura: number; passos?: number; semente: number; saida: string; partida?: string; forca?: number; ruido?: number}, avisar: (etapa: string, feito: number, total: number) => void) {
   if (!nativo) throw Error('Motor de imagem novo não está neste app.');
   const [dit, llm, vae, vaeLeve] = arquivosDoNivel(n).map(a => arq(a.nome).uri.replace(/^file:\/\//, ''));
   const s = nativo.addListener('progresso', x => avisar(x.etapa, x.feito, x.total));
   try {
     return await nativo.gerar({dit, llm, vae, prompt: p.prompt, largura: p.largura, altura: p.altura, passos: p.passos ?? n.passos, semente: p.semente,
-      saida: p.saida.replace(/^file:\/\//, ''), partida: p.partida?.replace(/^file:\/\//, ''), vaeLeve, forca: p.forca, mmap: true, vaeLadrilhos: true});
+      saida: p.saida.replace(/^file:\/\//, ''), partida: p.partida?.replace(/^file:\/\//, ''), vaeLeve, forca: p.forca, ruido: p.ruido, mmap: true, vaeLadrilhos: true});
   } finally { s.remove(); }
 }
