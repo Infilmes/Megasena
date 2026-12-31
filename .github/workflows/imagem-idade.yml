@@ -1,5 +1,5 @@
-name: imagem-app
-on: { push: { branches: [imagem-app] } }
+name: imagem-idade
+on: { push: { branches: [imagem-idade] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,13 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: cru-duas, k: cru, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: mulher-duas, k: mulher, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: mulher-direto, k: mulher, m: direto, dit: z_image_turbo-Q4_0.gguf }
-          - { v: idoso-duas, k: idoso, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: idoso-direto, k: idoso, m: direto, dit: z_image_turbo-Q4_0.gguf }
-          - { v: homem-duas, k: homem, m: duas, dit: z_image_turbo-Q4_0.gguf }
-          - { v: homem-direto, k: homem, m: direto, dit: z_image_turbo-Q4_0.gguf }
+          - { v: homem40, k: homem40, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mulher40, k: mulher40, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: noite38, k: noite38, m: duas, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
