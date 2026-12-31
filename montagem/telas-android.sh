@@ -66,6 +66,7 @@ for f in "$fl"/*.yaml; do n=$(basename "$f" .yaml); echo "$n" | grep -Eq "$filtr
   [ "$(timeout 20 adb get-state 2>/dev/null)" = device ] || { echo "$n: EMULADOR CAIU antes deste roteiro" >> "$relato"; break; }
   adb shell screenrecord --time-limit 180 /sdcard/$n.mp4 & rec=$!
   rodar() { lim=1500; case "$n" in 1[456]-*|04-*) lim=3000;; esac
+  case "$n" in 14-*) bash "$(dirname "$0")/queda-de-rede.sh" "$dados" "$relato" & ;; esac
   timeout -k 20 $lim maestro test -e APP_ID=$pkg --test-output-dir "$out/$n" "$f" > "$out/log-$n.txt" 2>&1; rc=$?; }
   rodar
   # Ferramenta de toque caiu sem reprovar passo nenhum: repete uma vez e deixa anotado.
