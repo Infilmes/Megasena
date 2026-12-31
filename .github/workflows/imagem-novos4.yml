@@ -1,5 +1,5 @@
-name: imagem-novos3
-on: { push: { branches: [imagem-novos3] } }
+name: imagem-novos4
+on: { push: { branches: [imagem-novos4] } }
 permissions: { contents: write }
 env:
   TOK: '${{ github.token }}'
@@ -8,7 +8,7 @@ jobs:
   arm:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 200
-    strategy: { fail-fast: false, matrix: { v: [realgen, dpo, snapshot] } }
+    strategy: { fail-fast: false, matrix: { v: [planoantes, planodepois, idade40, idade70] } }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -28,14 +28,16 @@ jobs:
           um(){ python3 -c "import sys;from huggingface_hub import HfApi;f=[x for x in HfApi().list_repo_files(sys.argv[1]) if x.endswith(sys.argv[3]) and sys.argv[2] in x.lower()];print(sorted(f,key=len)[0])" "$@"; }
           case ${{ matrix.v }} in
             iris) f=$(um speridlabs/iris-3b turbo .safetensors); g=$(um Qwen/Qwen3-VL-4B-Instruct-GGUF q4_k_m .gguf); python3 /tmp/b.py "speridlabs/iris-3b|$f|dit.safetensors" "Qwen/Qwen3-VL-4B-Instruct-GGUF|$g|llm.gguf";;
+            plano*|idade*) python3 /tmp/b.py $Z;;
             realgen) python3 /tmp/b.py $Z "nynxz/RealGen-V2|realgen_v2.safetensors|lora/l.safetensors";;
             dpo) f=$(um F16/z-image-turbo-flow-dpo "" .safetensors); python3 /tmp/b.py $Z "F16/z-image-turbo-flow-dpo|$f|lora/l.safetensors";;
             snapshot) f=$(um Yuuuna/RealisticSnapshotZImageTurbo "" .safetensors); python3 /tmp/b.py $Z "Yuuuna/RealisticSnapshotZImageTurbo|$f|lora/l.safetensors";;
-          esac; pip install -q --break-system-packages torch safetensors numpy --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple; python3 nat/ajeita_lora.py m/lora/l.safetensors; ls -la m m/lora
+          esac; ls -la m m/lora
           cmake -G Ninja -S nat/sd -B b -DCMAKE_BUILD_TYPE=Release -DSD_WEBP=OFF -DSD_WEBM=OFF -DGGML_NATIVE=ON | tail -2; cmake --build b --target sd-cli -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
           mkdir -p s; v=${{ matrix.v }}; P="$CRU"
-          case $v in realgen) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:1>";; iris) x="--diffusion-model m/dit.safetensors --type q8_0 --steps 4";; dpo) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:0.8>";; snapshot) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:0.6>";; esac
+          P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$v'])")
+          case $v in plano*|idade*) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --steps 8 --mmap";; realgen) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:1>";; iris) x="--diffusion-model m/dit.safetensors --type q8_0 --steps 4";; dpo) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:0.8>";; snapshot) x="--diffusion-model m/dit.gguf --vae m/vae.safetensors --vae-tiling --lora-model-dir m/lora --steps 8 --mmap"; P="$P<lora:l:0.6>";; esac
           timeout 9000 /usr/bin/time -v b/bin/sd-cli $x --llm m/llm.gguf -p "$P" --cfg-scale 1 --sampling-method euler -W 768 -H 1344 --seed 7 -t 4 -o s/$v.png > s/$v.txt 2>&1; echo rc=$?; tail -60 s/$v.txt | cut -c1-240; ls s/$v.png
       - if: always()
         run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:pele-${{ matrix.v }}
