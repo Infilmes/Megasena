@@ -1,34 +1,32 @@
 name: imagem-nativa
 on: { push: { branches: [imagem-nativa] } }
-permissions: { contents: read }
+permissions: { contents: write }
+env: { LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf, PESSOA: 'realistic photo of a smiling Brazilian woman with curly hair sitting on a bench in a sunny square, detailed skin', TOK: '${{ github.token }}' }
 jobs:
   arm:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 150
-    strategy: { fail-fast: false, matrix: { mem: [livre, 3G, 2G] } }
-    env: { PEDIDO: 'a blue lighthouse on the coast at dusk, realistic photo' , PESSOA: 'realistic photo of a smiling Brazilian woman with curly hair sitting on a bench in a sunny square, detailed skin' }
+    timeout-minutes: 100
+    strategy: { fail-fast: false, matrix: { v: [dotprod, i8mm] } }
     steps:
       - uses: actions/checkout@v5
       - run: |
-          set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub; python3 nat/prova/modelos.py $PWD/m; df -h .
-          cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
+          set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub; python3 nat/prova/modelos.py $PWD/m extra
+          o="-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16"; [ ${{ matrix.v }} = i8mm ] && o="-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DSEM_LLAMAFILE=1"
+          cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release $o | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
-          mkdir -p s; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
-          lim=""; [ ${{ matrix.mem }} = livre ] || lim="-p MemoryMax=${{ matrix.mem }} -p MemorySwapMax=0"
-          sudo systemd-run --pipe --wait --collect $lim -p WorkingDirectory=$PWD -p RuntimeMaxSec=6000 /usr/bin/time -v b/prova m 384 672 4 4 s/farol-${{ matrix.mem }}.png "$PEDIDO" 2>&1 | tee s/farol-${{ matrix.mem }}.txt | grep -vE "Average|signals|Socket|Page size"
-          [ ${{ matrix.mem }} = livre ] && b/prova m 512 896 4 4 s/pessoa.png "$PESSOA" | tee s/pessoa.txt || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: 'prova-${{ matrix.mem }}', path: s }
+          mkdir -p s; v=${{ matrix.v }}; r(){ echo "== $1"; DIT=$2 b/prova m 384 672 4 4 s/$1.png "$PESSOA" 2>&1 | tee s/$1.txt | grep -vE "loading"; }
+          LEVE=1 r q40-leve-$v z_image_turbo-Q4_0.gguf; LEVE=1 r q3-leve-$v z_image_turbo-Q3_K.gguf
+          [ $v = dotprod ] && r q3-cheio-$v z_image_turbo-Q3_K.gguf || true
+      - if: always()
+        run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:prova-img-${{ matrix.v }}
   metal:
     runs-on: macos-15
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
       - run: |
-          set -o pipefail; bash nat/baixar.sh nat/sd; python3 -m venv v; v/bin/pip install -q huggingface_hub; v/bin/python nat/prova/modelos.py $PWD/m; df -h .
+          set -o pipefail; bash nat/baixar.sh nat/sd; python3 -m venv v; v/bin/pip install -q huggingface_hub; v/bin/python nat/prova/modelos.py $PWD/m extra
           cmake -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release | tail -2; cmake --build b -j3 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
-          mkdir -p s; perl -e 'alarm 4200; exec @ARGV' /usr/bin/time -l b/prova m 384 672 4 0 s/metal.png "a blue lighthouse on the coast at dusk, realistic photo" 2>&1 | tee s/metal.txt | head -60
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: prova-metal, path: s }
+          mkdir -p s; DIT=z_image_turbo-Q4_0.gguf LEVE=1 perl -e 'alarm 5000; exec @ARGV' /usr/bin/time -l b/prova m 384 672 4 0 s/apple.png "$PESSOA" 2>&1 | tee s/apple.txt | grep -v loading | tail -60
+      - if: always()
+        run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:prova-img-apple

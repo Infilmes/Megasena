@@ -5,6 +5,20 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#ifdef __APPLE__
+#include <objc/message.h>
+#include <objc/runtime.h>
+extern "C" id MTLCreateSystemDefaultDevice(void);
+// As contas do motor na placa pedem a família Apple7 (A14, iPhone 12 em diante, e M1). Nos anteriores
+// (XS, XR, 11, SE 2) ele cairia sem aviso: ali o processador assume.
+static bool placa_serve() {
+  id d = MTLCreateSystemDefaultDevice();
+  if (!d) return false;
+  bool ok = ((BOOL(*)(id, SEL, long))objc_msgSend)(d, sel_registerName("supportsFamily:"), 1007);
+  ((void (*)(id, SEL))objc_msgSend)(d, sel_registerName("release"));
+  return ok;
+}
+#endif
 #ifdef __ANDROID__
 #include <android/log.h>
 #endif
@@ -55,6 +69,10 @@ extern "C" int pa_gerar(const pa_pedido* p, pa_progresso cb, void* dados, char* 
   CHECA(sd_opt_set_string((sd_opt_t*)co, "vae_path", p->vae), "vae");
   if (p->threads > 0) CHECA(sd_opt_set_int((sd_opt_t*)co, "n_threads", p->threads), "threads");
   CHECA(sd_opt_set_bool((sd_opt_t*)co, "enable_mmap", p->mmap != 0), "mmap");
+  if (p->vae_leve && *p->vae_leve) CHECA(sd_opt_set_string((sd_opt_t*)co, "taesd_path", p->vae_leve), "vae leve");
+#ifdef __APPLE__
+  if (!placa_serve()) CHECA(sd_opt_set_string((sd_opt_t*)co, "backend", "cpu"), "processador");
+#endif
   sd_opt_set_string((sd_opt_t*)co, "attn_type", "off,diffusion=flash");
   sd_ctx_t* ctx = nullptr;
   sd_status_t st = sd_ctx_create(co, &ctx);

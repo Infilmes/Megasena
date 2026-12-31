@@ -9,3 +9,11 @@ for r,v,c,n,s in M:
     with open(p,'rb') as f:
         for b in iter(lambda:f.read(1<<24),b''): h.update(b)
     assert h.hexdigest()==s,n; shutil.move(p,o+'/'+n)
+
+X=[('leejet/Z-Image-Turbo-GGUF','z_image_turbo-Q4_0.gguf','z_image_turbo-Q4_0.gguf'),('madebyollin/taef1','diffusion_pytorch_model.safetensors','taef1.safetensors')]
+if len(sys.argv)>2:
+  for r,c,n in X:
+    p=d(r,c,local_dir=o+'/hf'); h=hashlib.sha256()
+    with open(p,'rb') as f:
+        for b in iter(lambda:f.read(1<<24),b''): h.update(b)
+    print(n,os.path.getsize(p),h.hexdigest()); shutil.move(p,o+'/'+n)
