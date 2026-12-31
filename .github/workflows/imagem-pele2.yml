@@ -1,5 +1,5 @@
-name: imagem-idade2
-on: { push: { branches: [imagem-idade2] } }
+name: imagem-pele2
+on: { push: { branches: [imagem-pele2] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,10 +14,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: m40, k: m40, m: duas, sem: 22, dit: z_image_turbo-Q4_0.gguf }
-          - { v: h38, k: h38, m: duas, sem: 38, dit: z_image_turbo-Q4_0.gguf }
-          - { v: h70, k: h70, m: duas, sem: 5, dit: z_image_turbo-Q4_0.gguf }
-          - { v: corpo, k: corpo, m: duas, sem: 52, dit: z_image_turbo-Q4_0.gguf }
+          - { v: pm55, k: m40, m: duas, sem: 22, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
+          - { v: pm75, k: m40, m: duas, sem: 22, ruido: '0.75', dit: z_image_turbo-Q4_0.gguf }
+          - { v: pmdir, k: m40, m: direta, sem: 22, ruido: '0', dit: z_image_turbo-Q4_0.gguf }
+          - { v: ph55, k: h38, m: duas, sem: 38, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
+          - { v: pcorpo, k: corpo, m: duas, sem: 52, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -29,7 +30,7 @@ jobs:
           [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
           if [ ${{ matrix.m }} = duas ]; then
             b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
-            PARTIDA=/tmp/r.png FORCA=0.99 RUIDO=0.55 b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
+            PARTIDA=/tmp/r.png FORCA=0.99 RUIDO=${{ matrix.ruido }} b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
           else b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
           ls s/$v.png
       - if: always()
