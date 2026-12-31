@@ -9,6 +9,7 @@ import IllustrationStudio from './IllustrationStudio';
 import type {SpatialPair} from './SpatialStudio';
 import {gerar, montarPedido, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
 import {gradePara, FICHAS, type Grade} from './zimageGrade';
+import {resolverContradicoes} from './comandosCamera';
 import {escolherFichas} from './zimageRemendo';
 import {motorNovoDisponivel, nivelDoAparelho, prontosDoNivel, baixarNivel, baixaDoNivel, gerarNovo, cancelarMotor} from './motorImagemNativo';
 import {etapasPara} from './motorImagemNiveis';
@@ -79,8 +80,11 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   type Opcoes = {semente?: number; passos?: number; base?: ImagemGerada; partida?: Imagem; forca?: number; rotulo?: string};
   async function criar(o: Opcoes = {}) {
     if (ocupado) return;
-    const texto = (o.base && !prompt.trim() ? o.base.pedido : prompt).trim();
-    if (!texto) { setMensagem('Escreva no campo o que a imagem deve mostrar.'); return; }
+    const escrito = (o.base && !prompt.trim() ? o.base.pedido : prompt).trim();
+    if (!escrito) { setMensagem('Escreva no campo o que a imagem deve mostrar.'); return; }
+    // Dois comandos que não cabem na mesma foto ("plano aberto" e "close"): avisa e segue o primeiro.
+    const {texto, pares} = resolverContradicoes(escrito);
+    if (pares.length && !(await confirmar('Você pediu "' + pares[0].fica + '" e "' + pares[0].sai + '" na mesma imagem, e os dois não cabem juntos. Vou seguir "' + pares[0].fica + '". Continuar?'))) return;
     const nivel = motorNovoDisponivel() ? nivelDoAparelho() : null;
     if (!(nivel ? prontosDoNivel(nivel) : modeloPronto()) || !tradutorPronto()) { setPedirBaixa(true); return; }
     if (estadoDeFalhas(lerFalhas()).bloqueado && !(await confirmar('Este aparelho já fechou o app durante a geração. Tentar mesmo assim?'))) return;
@@ -93,7 +97,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       setEtapa({fase: 'texto', parte: 'tradutor', feito: 0, total: 1});
       const preparado = await pedidoParaOMotor(texto);
       if (cancelado.current) throw Error('Cancelado.');
-      const pedido = montarPedido(preparado.pedidoIngles, est);
+      const pedido = montarPedido(preparado.pedidoIngles, est, o.base || o.partida || referencia ? undefined : semente);
       if (nivel) {
         // Motor novo: stable-diffusion.cpp + Z-Image-Turbo GGUF, no tamanho do nível do aparelho (motorImagemNiveis).
         const {final: t, rascunho} = etapasPara(nivel, prop), id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8), dir = pastaResultados();

@@ -37,3 +37,13 @@ test('glossário não inventa cor: só aparecem cores que estão no pedido', () 
     assert.ok(!achadas.has('beige') && !achadas.has('black'), en);
   }
 });
+
+test('glossário entende enquadramento em português', () => {
+  for (const [pt, en] of [['plano aberto', 'wide shot'], ['em plano geral', 'wide shot'], ['plano fechado', 'close-up'], ['plano médio', 'medium shot from the waist up'], ['de corpo inteiro', 'full body shot from head to toe']]) assert.equal(aplicarGlossario(pt).texto, en);
+});
+
+test('glossário entende pele de sol e vida sofrida', () => {
+  assert.match(aplicarGlossario('homem de 40 anos com pele castigada pelo sol').texto, /sun-weathered skin/); assert.match(aplicarGlossario('mulher de vida sofrida').texto, /marked by a hard life/);
+});
+
+test('"rico em detalhes" não vira pessoa rica', () => { assert.doesNotMatch(aplicarGlossario('um palácio rico em detalhes').texto, /wealthy/); assert.match(aplicarGlossario('uma mulher rica').texto, /wealthy woman/); });

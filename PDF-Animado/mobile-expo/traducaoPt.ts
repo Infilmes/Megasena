@@ -1,3 +1,4 @@
+import {COMANDOS_IMAGEM, semMovimento} from './comandosCamera.ts';
 // Ilustrar em português: o motor de imagens (Z-Image Turbo) entende bem inglês e mal português.
 // Antes de desenhar, o pedido da pessoa é traduzido NO PRÓPRIO APARELHO por um tradutor pequeno de licença livre
 // (Helsinki-NLP opus-mt-ROMANCE-en, Marian, Apache-2.0; arquivos ONNX INT8 de Xenova/opus-mt-ROMANCE-en,
@@ -303,7 +304,8 @@ export type PedidoPreparado = {pedidoIngles: string; metodo: 'tradutor' | 'dicio
 /** Intérprete maior (Qwen3 1.7B, qwenTradutor.ts): recebe o pedido em português e devolve a descrição em inglês. */
 export type Interprete = (textoPt: string) => Promise<string>;
 export async function prepararPedido(textoPt: string, tradutor: Tradutor | null, interprete?: Interprete | null): Promise<PedidoPreparado> {
-  const t = textoPt.trim().replace(/\s+/g, ' ');
+  // Movimento de câmera é só para vídeo: na imagem parada fica apenas o enquadramento.
+  const t = semMovimento(textoPt.trim().replace(/\s+/g, ' ')).texto;
   if (!t) throw Error('Escreva o que a imagem deve mostrar.');
   if (pareceIngles(t)) return {pedidoIngles: t, metodo: 'ingles', faltando: []};
   // Pedido curto todo coberto pelo dicionário: o dicionário manda (o tradutor pequeno erra palavras soltas: "farol" -> "headlamp").
@@ -331,13 +333,11 @@ export async function prepararPedido(textoPt: string, tradutor: Tradutor | null,
 // Chave sem acento e minúscula; variações separadas por "|".
 export const GLOSSARIO: [string, string][] = [
   ['fotografia realista de fotografo profissional|foto realista de fotografo profissional|como se fosse uma fotografia realista de um fotografo|fotografia de fotografo profissional', 'realistic photograph taken by a professional photographer'],
-  ['camera grande angular|camera grande-angular|lente grande angular|lente grande-angular|grande angular|grande-angular|grandeangular', 'wide-angle lens'],
-  ['teleobjetiva|lente tele', 'telephoto lens'], ['lente macro|macro', 'macro lens'], ['olho de peixe', 'fisheye lens'],
-  ['fotografo profissional', 'professional photographer'], ['foto profissional|fotografia profissional', 'professional photograph'],
-  ['profundidade de campo rasa|fundo desfocado|desfoque de fundo|fundo borrado', 'shallow depth of field, blurred background bokeh'],
-  ['luz natural', 'natural light'], ['luz suave', 'soft light'], ['contraluz|contra luz', 'backlight'], ['hora dourada|por do sol dourado', 'golden hour light'],
+  // Planos (1 a 20) aceitam o "em" da frente: "em plano geral".
+  ...COMANDOS_IMAGEM.map(([n, pt, en]): [string, string] => [n <= 20 ? pt.split('|').flatMap(v => [v, 'em ' + v]).join('|') : pt, en]),
+  ['no primeiro plano', 'in the foreground'], ['descalca|descalco|pes descalcos', 'barefoot'], ['de meia-idade|de meia idade|meia-idade|meia idade', 'middle-aged'], ['recem-nascido|recem-nascida|recem nascido|recem nascida', 'newborn baby'], ['idosa', 'elderly woman'], ['idoso', 'elderly man'], ['mulher rica', 'wealthy woman'], ['homem rico', 'wealthy man'], ['de alta classe|com poder aquisitivo alto|de poder aquisitivo alto', 'wealthy'], ['pedreiro', 'construction worker'], ['castigada pelo sol|castigado pelo sol|queimada de sol|queimado de sol|marcada pelo sol|marcado pelo sol|que pega muito sol|pega muito sol|muito sol na pele', 'sun-weathered skin'],
+  ['que sofreu muito|sofreu muito|vida sofrida|vida dura|vida dificil|sofrida|sofrido', 'marked by a hard life'], ['trabalhador rural|trabalhadora rural|lavrador|lavradora|agricultor|agricultora', 'farm worker'], ['fotografo profissional', 'professional photographer'], ['foto profissional|fotografia profissional', 'professional photograph'],
   ['luz de estudio', 'studio lighting'], ['luz de janela', 'window light'],
-  ['corpo inteiro', 'full body shot'], ['plano americano', 'medium shot'], ['close no rosto|close do rosto|close-up|close', 'close-up'], ['meio corpo', 'half body shot'],
   ['pele com microporos visiveis|pele com microporos|microporos na pele|microporos visiveis|microporos|pele com poros visiveis|pele com poros|poros visiveis|poros da pele|pele realista|textura de pele', 'realistic skin texture with visible pores'],
   ['sorrindo com dentes brancos estilo hollywood|dentes brancos estilo hollywood|dentes hollywoodianos|dentes de hollywood|sorriso hollywoodiano|sorriso de hollywood|dentes estilo hollywood', 'bright white Hollywood smile'],
   ['sorrindo com dentes brancos', 'smiling with bright white teeth'],

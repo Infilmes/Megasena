@@ -4,7 +4,7 @@ import {createHash, randomBytes} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {Sha256, codificarPng, lerPng, quadrado} from './zimageArquivos.ts';
-import {ordenarEntradas, ordenarSaidas, niveis, ruido, recortar, montarPedido, fichas, gerar, TEXTO, type Motor, type Parte} from './zimagePipeline.ts';
+import {ordenarEntradas, ordenarSaidas, niveis, ruido, recortar, montarPedido, planoPedido, idadePedida, idadeAparente, comIdadeAparente, peleCastigada, fichas, gerar, TEXTO, type Motor, type Parte} from './zimagePipeline.ts';
 import {TokenizadorQwen, dividir} from './zimageTokenizer.ts';
 import {MANIFESTO_ZIMAGE, espacoNecessario, planoDeBaixa, estadoDeFalhas} from './zimageModelo.ts';
 
@@ -129,4 +129,45 @@ test('enquadramento: rosto inteiro para pessoas e corpo inteiro quando há calç
   // Farol saiu com mãos gigantes (run 52954915307): sem gente no pedido, nada de pele, mãos ou tecido.
   for (const x of ['a lighthouse at dusk', 'a blue lighthouse on the coast at dusk', 'a mango tree in the backyard', 'a red car on the road']) assert.doesNotMatch(montarPedido(x, 'Realista'), /face|shoes|hand|skin|anatomy|fabric/);
   for (const x of ['two children playing', 'a grandmother cooking', 'a couple on the beach']) assert.match(montarPedido(x, 'Realista'), /hands.*face/);
+});
+
+test('plano aberto é obedecido: nada de poro, rosto ou lente de retrato', () => {
+  const a = montarPedido('wide shot of a woman walking on the beach', 'Realista');
+  assert.match(a, /whole scene/); assert.match(a, /head to toe/); assert.doesNotMatch(a, /pores|face|50 mm|blur/);
+  assert.equal(planoPedido('close-up of an old man'), 'fechado'); assert.equal(planoPedido('a woman on a sofa'), null);
+  assert.doesNotMatch(montarPedido('close-up of a woman in high-heel pumps', 'Realista'), /full body|fingers/);
+});
+test('a pele acompanha a idade pedida', () => {
+  assert.equal(idadePedida('a 40-year-old woman'), 40); assert.equal(idadePedida('a man in his sixties'), 65); assert.equal(idadePedida('a 1970 car'), null);
+  assert.match(montarPedido('a 40-year-old man', 'Realista'), /30-year-old man.*visible pores/); assert.match(montarPedido('a 40-year-old woman', 'Realista'), /40-year-old woman.*mature woman/);
+  assert.match(montarPedido('a 70 years old man', 'Realista'), /natural wrinkles/);
+  assert.doesNotMatch(montarPedido('an 8-year-old boy', 'Realista'), /pores|wrinkles/);
+});
+
+test('lente, foco e luz pedidos mandam no estilo; de costas não se pede rosto', () => {
+  assert.doesNotMatch(montarPedido('a woman, shallow depth of field, golden hour light', 'Realista'), /everything in focus|natural daylight/);
+  assert.doesNotMatch(montarPedido('a man, rear view, seen from behind', 'Realista'), /face fully|expression/);
+  assert.doesNotMatch(montarPedido('extreme close-up of a woman eyes', 'Realista'), /whole head|fingers/);
+  assert.equal(planoPedido('medium close-up from the chest up'), 'medio');
+});
+
+test('cabelo escuro ou roupa clara não mudam a luz da cena', () => {
+  for (const x of ['a dark-haired woman', 'a man in a light blue shirt']) assert.match(montarPedido(x, 'Realista'), /natural daylight/);
+});
+
+test('dentro de casa ou à noite a luz é a do lugar, não a do dia', () => {
+  for (const x of ['a man in a bar at night', 'a woman in a living room']) { const m = montarPedido(x, 'Realista'); assert.match(m, /available light/); assert.doesNotMatch(m, /natural daylight/); }
+  assert.match(montarPedido('a woman on a beach', 'Realista'), /natural daylight/); assert.doesNotMatch(montarPedido('a woman in a kitchen, window light', 'Realista'), /available light/);
+});
+
+test('idade: adulto aparenta menos; criança, jovem e idoso ficam como pedidos', () => {
+  assert.deepEqual([5, 18, 25, 30, 38, 40, 49, 59, 70].map(idadeAparente), [5, 18, 25, 25, 29, 30, 39, 49, 70]);
+  for (let n = 30; n < 90; n++) assert.ok(idadeAparente(n) >= idadeAparente(n - 1) || n === 30, '' + n);
+  assert.equal(comIdadeAparente('a man in his forties'), 'a man in his mid thirties'); assert.equal(comIdadeAparente('a 40 year old man selling 40 cars'), 'a 30 year old man selling 40 cars'); assert.equal(comIdadeAparente('a woman in her thirties'), 'a woman in her thirties'); assert.doesNotMatch(montarPedido('an 8-year-old girl with her mother', 'Realista'), /adult woman|mature woman/);
+});
+
+test('sol e vida dura: aparenta mais idade, só quando o pedido diz; praia ou origem não contam', () => {
+  for (const x of ['a 40-year-old farmer man', 'a 35-year-old woman marked by a hard life']) { const m = montarPedido(x, 'Realista'); assert.match(m, /looks older.*sun-weathered/); assert.match(m, /^a (40|35)-year-old/); assert.doesNotMatch(m, /healthy unretouched/); }
+  for (const x of ['a 40-year-old man on a beach', 'a Brazilian woman from the Northeast', 'an African man']) assert.equal(peleCastigada(x), false);
+  assert.doesNotMatch(montarPedido('a farmer with his 8-year-old son', 'Realista'), /looks older/);
 });
