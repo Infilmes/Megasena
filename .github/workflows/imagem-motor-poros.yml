@@ -1,5 +1,5 @@
-name: imagem-poros2
-on: { push: { branches: [imagem-poros2] } }
+name: imagem-motor-poros
+on: { push: { branches: [imagem-motor-poros] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,10 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: b1, k: m40, m: duas, sem: 22, ruido: '0.55', grao: '6 1.2', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: b2, k: m40, m: duas, sem: 22, ruido: '0.70', grao: '6 1.2', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: b3, k: m40, m: duas, sem: 22, ruido: '0.70', grao: '10 1.6', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: b4, k: m40, m: duas, sem: 22, ruido: '0.80', grao: '8 0.9', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: n40, k: n40, m: duas, sem: 22, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: n38, k: n38, m: duas, sem: 38, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: n30, k: n30, m: duas, sem: 23, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: nbaixa, k: nbaixa, m: duas, sem: 4, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -29,8 +29,7 @@ jobs:
           [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
           if [ ${{ matrix.m }} = duas ]; then
             b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
-            python3 nat/grao.py /tmp/r.png /tmp/r2.png ${{ matrix.grao }}
-            PARTIDA=/tmp/r2.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
+            POROS=6 PARTIDA=/tmp/r.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
           else b/prova m 768 1344 ${{ matrix.passos }} 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
           ls s/$v.png
       - if: always()
