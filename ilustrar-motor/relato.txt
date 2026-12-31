@@ -1,0 +1,55 @@
+14
+MemTotal:        6074344 kB
+MemFree:         1628132 kB
+MemAvailable:    5040168 kB
+Performing Streamed Install
+Success
+/data/user/0/com.aistudio.pdfanimado.k7m2vx/files/motor-sdcpp-v1:
+total 5797408
+-rw-rw-rw- 1 u0_a192 u0_a192 2075618400 2026-12-31 08:04 Qwen3-4B-Instruct-2507-Q3_K_M.gguf
+-rw-rw-rw- 1 u0_a192 u0_a192        385 2026-12-31 08:04 conferidos.json
+-rw-rw-rw- 1 u0_a192 u0_a192    9848636 2026-12-31 08:04 taef1.safetensors
+-rw-rw-rw- 1 u0_a192 u0_a192 3683370944 2026-12-31 08:03 z_image_turbo-Q4_0.gguf
+-rw-rw-rw- 1 u0_a192 u0_a192  167666902 2026-12-31 08:04 z_image_vae.safetensors
+
+/data/user/0/com.aistudio.pdfanimado.k7m2vx/files/tradutor-pt-en-v1:
+total 112464
+-rw-rw-rw- 1 u0_a192 u0_a192      364 2026-12-31 08:04 conferidos.json
+-rw-rw-rw- 1 u0_a192 u0_a192 59842101 2026-12-31 08:04 decoder_model_quantized.onnx
+-rw-rw-rw- 1 u0_a192 u0_a192 52899741 2026-12-31 08:04 encoder_model_quantized.onnx
+-rw-rw-rw- 1 u0_a192 u0_a192   800087 2026-12-31 08:04 source.spm
+-rw-rw-rw- 1 u0_a192 u0_a192  1590308 2026-12-31 08:04 vocab.json
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+Running on test
+ > Flow 20 Ilustrar com o motor novo (stable-diffusion.cpp)
+Launch app "${APP_ID}"... COMPLETED
+Wait for animation to end within 10000 ms... COMPLETED
+Run ../fluxos/comum/abrir-tela.yaml...
+  Tap on (Optional) "Menu lateral"... WARNED
+  Wait for animation to end within 3000 ms... COMPLETED
+  Scrolling DOWN until "${TELA}" is visible with speed 40, visibility percentage 100%, timeout 8000 ms, with centering disabled...o app fechou sozinho em 108 s
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/Megasena/Megasena/_saida/ilustrar-motor/maestro/2026-12-31_080715
+Exception in thread "Thread-5" java.io.IOException: Command failed (host:transport:emulator-5554): device 'emulator-5554' not found
+	at dadb.adbserver.AdbServer.send$dadb(AdbServer.kt:103)
+	at dadb.adbserver.AdbServerDadb.open(AdbServer.kt:148)
+	at dadb.Dadb$DefaultImpls.openShell(Dadb.kt:42)
+	at dadb.adbserver.AdbServerDadb.openShell(AdbServer.kt:122)
+	at dadb.Dadb$DefaultImpls.shell(Dadb.kt:35)
+	at dadb.adbserver.AdbServerDadb.shell(AdbServer.kt:122)
+	at maestro.android.AndroidDeviceConnection.shell(AndroidDeviceConnection.kt:153)
+	at maestro.drivers.AndroidDriver.shell(AndroidDriver.kt:1369)
+	at maestro.drivers.AndroidDriver.isPackageInstalled(AndroidDriver.kt:1352)
+	at maestro.drivers.AndroidDriver.bestEffortUninstall(AndroidDriver.kt:1327)
+	at maestro.drivers.AndroidDriver.uninstallMaestroDriverApp$lambda$93(AndroidDriver.kt:1313)
+	at maestro.utils.Metrics.measured(Metrics.kt:48)
+	at maestro.drivers.AndroidDriver.uninstallMaestroDriverApp(AndroidDriver.kt:1312)
+	at maestro.drivers.AndroidDriver.close(AndroidDriver.kt:183)
+	at maestro.Maestro.close(Maestro.kt:606)
+	at maestro.cli.session.MaestroSessionManager$MaestroSession.close(MaestroSessionManager.kt:469)
+	at maestro.cli.session.MaestroSessionManager.newSession$lambda$1(MaestroSessionManager.kt:127)
+	at kotlin.concurrent.ThreadsKt$thread$thread$1.run(Thread.kt:30)
+maestro saída 1, 109 s
