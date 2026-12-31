@@ -29,36 +29,7 @@ jobs:
       - name: Memória virtual extra
         run: sudo fallocate -l 8G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile || true
       - uses: actions/download-artifact@v4
-        with: { name: apk-ilustrar, run-id: 52925033597, github-token: '${{ github.token }}', path: _saida }
-      - name: Arquivos do motor (Q3_K, texto Q3_K_M, VAE) e do tradutor, com SHA-256
-        run: |
-          sudo mkdir -p /mnt/m && sudo chown $USER /mnt/m && mkdir -p /mnt/m/motor /mnt/m/tradutor
-          pip install -q huggingface_hub
-          python - <<'PY'
-          import hashlib, json, os, shutil
-          from huggingface_hub import hf_hub_download as d
-          M = [('leejet/Z-Image-Turbo-GGUF', 'c61c0e422dc8b541b7548cf33a4ef8302b0f8085', 'z_image_turbo-Q4_0.gguf', 'z_image_turbo-Q4_0.gguf', '2bc57986874c84f7ec6d02d9d7070a53b0029954a0e38a6e1342eb91095572f5'),
-               ('unsloth/Qwen3-4B-Instruct-2507-GGUF', 'a06e946bb6b655725eafa393f4a9745d460374c9', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', 'Qwen3-4B-Instruct-2507-Q3_K_M.gguf', '9c6e0763577125a994a9bea0bbd7a737ac4498b8a6a4e0f788727553af1806c9'),
-               ('Tongyi-MAI/Z-Image-Turbo', 'f332072aa78be7aecdf3ee76d5c247082da564a6', 'vae/diffusion_pytorch_model.safetensors', 'z_image_vae.safetensors', 'f5b59a26851551b67ae1fe58d32e76486e1e812def4696a4bea97f16604d40a3'),
-               ('madebyollin/taef1', 'b1b2d00e9e440cfbf3dedb34266864da86016ceb', 'diffusion_pytorch_model.safetensors', 'taef1.safetensors', '47a6c2bff850da04b267cab70fe3553fef57255eb9a8e76852baa0a87850e54d')]
-          c = {}
-          for repo, rev, cam, nome, sha in M:
-              p = d(repo, cam, revision=rev, local_dir='/mnt/m/hf'); h = hashlib.sha256()
-              with open(p, 'rb') as f:
-                  for b in iter(lambda: f.read(1 << 24), b''): h.update(b)
-              assert h.hexdigest() == sha, nome
-              shutil.move(p, '/mnt/m/motor/' + nome); c[nome] = sha
-          json.dump(c, open('/mnt/m/motor/conferidos.json', 'w'))
-          T = [('source.spm', 'source.spm', 'baeab21ec00d0b490382b82499ef0348235c5a8e75de28aec8290adf62b007c4'), ('vocab.json', 'vocab.json', '32c8eeec099b448425a7da4e09ec10acbe424a733780c9bcec2062846f03e706'),
-               ('onnx/encoder_model_quantized.onnx', 'encoder_model_quantized.onnx', '13750ba31ee80c88f6bbb28aa03320674c50394efb95f791d5c4f5c8894232bf'), ('onnx/decoder_model_quantized.onnx', 'decoder_model_quantized.onnx', '955cc7be5a942ddef39e9721b7abd888837f41ba65983a86eb428b1bbf23e05c')]
-          c = {}
-          for cam, nome, sha in T:
-              p = d('EuMauricio80/pdfanimado-opus-mt-romance-en-onnx', cam, revision='7011a41b3198a2ae617ef441fe0cad39f7404c2f', local_dir='/mnt/m/hft')
-              assert hashlib.sha256(open(p, 'rb').read()).hexdigest() == sha, nome
-              shutil.copy(p, '/mnt/m/tradutor/' + nome); c[nome] = sha
-          json.dump(c, open('/mnt/m/tradutor/conferidos.json', 'w'))
-          PY
-          ls -l /mnt/m/motor /mnt/m/tradutor | tee "$SAIDA/arquivos-no-aparelho.txt"
+        with: { name: apk-ilustrar, run-id: 52949417451, github-token: '${{ github.token }}', path: _saida }
       - name: Ligar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

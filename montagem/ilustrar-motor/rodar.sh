@@ -13,10 +13,7 @@ adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
 dados=/data/user/0/$pkg/files; uid=$(adb shell stat -c %u /data/data/$pkg | tr -d '\r')
 adb push "$GITHUB_WORKSPACE/montagem/consentimento-teste.json" $dados/pdfanimado-legal-consent.json >/dev/null
 echo '{"idioma":"pt"}' > /tmp/pmi-idioma.json; adb push /tmp/pmi-idioma.json $dados/pmi-idioma.json >/dev/null
-adb shell mkdir -p $dados/motor-sdcpp-v1 $dados/tradutor-pt-en-v1
-for f in /mnt/m/motor/*; do adb push "$f" $dados/motor-sdcpp-v1/ >/dev/null || echo "push falhou $f" >> "$relato"; done
-for f in /mnt/m/tradutor/*; do adb push "$f" $dados/tradutor-pt-en-v1/ >/dev/null; done
-adb shell chown -R $uid:$uid $dados; adb shell restorecon -R $dados; adb shell ls -l $dados/motor-sdcpp-v1 $dados/tradutor-pt-en-v1 >> "$relato"
+adb shell chown -R $uid:$uid $dados; adb shell restorecon -R $dados
 adb unroot >/dev/null 2>&1; sleep 3; adb wait-for-device
 command -v maestro >/dev/null || { curl -Ls https://get.maestro.mobile.dev | bash >/dev/null 2>&1; export PATH="$PATH:$HOME/.maestro/bin"; }
 adb logcat -c; (adb logcat -b main,system,crash -v time PdfAnimadoImagem:V ReactNativeJS:V AndroidRuntime:E lowmemorykiller:V ActivityManager:I libc:V DEBUG:V crash_dump64:V tombstoned:V linker:W "*:S" > "$out/logcat.txt" &)
@@ -25,6 +22,11 @@ telas=$!
 ( while true; do adb shell "pid=\$(pidof $pkg); [ -n \"\$pid\" ] && grep -E 'VmRSS|RssAnon|RssFile|VmHWM' /proc/\$pid/status | tr '\n' ' '" 2>/dev/null | sed "s/^/$(date +%s) /" >> "$out/memoria.txt"; echo >> "$out/memoria.txt"; sleep 5; done ) &
 amostra=$!
 t0=$(date +%s)
+cat > /tmp/queda.sh <<'D'
+f=$1/motor-sdcpp-v1/z_image_turbo-Q4_0.gguf.baixando; tam(){ stat -c %s $f 2>/dev/null; }
+i=0; while [ $i -lt 40000 ]; do t=$(tam); if [ "${t:-0}" -gt 400000000 ]; then svc wifi disable; svc data disable; echo "rede desligada com $t bytes guardados"; sleep 25; echo "ainda sem rede: $(tam)"; svc wifi enable; svc data enable; echo "rede religada"; sleep 40; echo "40 s depois: $(tam)"; exit; fi; sleep 0.2; i=$((i+1)); done
+D
+adb push /tmp/queda.sh /data/local/tmp/queda.sh >/dev/null; ( adb shell "su 0 sh /data/local/tmp/queda.sh $dados" >> "$relato" 2>&1 ) &
 ( sleep 60; while adb shell pidof $pkg >/dev/null; do sleep 5; done; echo "o app fechou sozinho em $(( $(date +%s) - t0 )) s" >> "$relato"; sleep 8; touch /tmp/caiu ) & vigia=$!
 maestro test "$aqui/20-ilustrar-motor-novo.yaml" --test-output-dir "$out/maestro" >> "$relato" 2>&1; st=$?
 echo "maestro saída $st, $(( $(date +%s) - t0 )) s" >> "$relato"; 
