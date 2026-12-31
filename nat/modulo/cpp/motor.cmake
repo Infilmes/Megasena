@@ -12,7 +12,7 @@ endforeach()
 if(APPLE)
   set(SD_METAL ON CACHE BOOL "" FORCE)
   set(GGML_METAL_EMBED_LIBRARY ON CACHE BOOL "" FORCE)
-elseif(ANDROID_ABI STREQUAL "arm64-v8a" AND PDFANIMADO_VULKAN)
+elseif(ANDROID_ABI STREQUAL "arm64-v8a" AND PDFANIMADO_VULKAN AND IMAGEM_NOME STREQUAL "pdfanimado_imagem_placa")
   # VK_DIR: pasta com Vulkan-Headers e SPIRV-Headers (o NDK só traz os cabeçalhos em C).
   set(SD_VULKAN ON CACHE BOOL "" FORCE)
   set(Vulkan_INCLUDE_DIR "${VK_DIR}/vulkan/include" CACHE PATH "" FORCE)
