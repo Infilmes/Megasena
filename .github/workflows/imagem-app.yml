@@ -1,5 +1,5 @@
-name: imagem-nativa
-on: { push: { branches: [imagem-nativa] } }
+name: imagem-app
+on: { push: { branches: [imagem-app] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,21 +14,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: a-app-4p-leve, dit: z_image_turbo-Q4_0.gguf, p: APP, n: 4, leve: '1' }
-          - { v: b-app-4p-cheio, dit: z_image_turbo-Q4_0.gguf, p: APP, n: 4, leve: '' }
-          - { v: c-app-8p-cheio, dit: z_image_turbo-Q4_0.gguf, p: APP, n: 8, leve: '' }
-          - { v: d-app-8p-q8, dit: z_image_turbo-Q8_0.gguf, p: APP, n: 8, leve: '' }
-          - { v: e-cru-4p-cheio, dit: z_image_turbo-Q4_0.gguf, p: CRU, n: 4, leve: '' }
-          - { v: f-cru-8p-cheio, dit: z_image_turbo-Q4_0.gguf, p: CRU, n: 8, leve: '' }
-          - { v: g-cru-8p-q8, dit: z_image_turbo-Q8_0.gguf, p: CRU, n: 8, leve: '' }
-          - { v: h-cru-4p-leve, dit: z_image_turbo-Q4_0.gguf, p: CRU, n: 4, leve: '1' }
+          - { v: cru-duas, k: cru, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mulher-duas, k: mulher, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: mulher-direto, k: mulher, m: direto, dit: z_image_turbo-Q4_0.gguf }
+          - { v: idoso-duas, k: idoso, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: idoso-direto, k: idoso, m: direto, dit: z_image_turbo-Q4_0.gguf }
+          - { v: homem-duas, k: homem, m: duas, dit: z_image_turbo-Q4_0.gguf }
+          - { v: homem-direto, k: homem, m: direto, dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
           set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub; [ ${{ matrix.dit }} = z_image_turbo-Q8_0.gguf ] && export MAIS=${{ matrix.dit }}; python3 nat/prova/modelos.py $PWD/m extra
           cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DIMAGEM_LLAMAFILE=OFF | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
-          mkdir -p s; [ -n "${{ matrix.leve }}" ] && export LEVE=1; export DIT=${{ matrix.dit }}
-          b/prova m 768 1344 ${{ matrix.n }} 4 s/${{ matrix.v }}.png "$${{ matrix.p }}" 2>&1 | tee s/${{ matrix.v }}.txt | grep -v loading
+          mkdir -p s; export LEVE=1 DIT=${{ matrix.dit }}; v=${{ matrix.v }}; k=${{ matrix.k }}
+          [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
+          if [ ${{ matrix.m }} = duas ]; then
+            b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
+            PARTIDA=/tmp/r.png FORCA=0.99 RUIDO=0.55 b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
+          else b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
+          ls s/$v.png
       - if: always()
-        run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:pele-${{ matrix.v }}
+        run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:app-${{ matrix.v }}
