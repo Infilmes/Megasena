@@ -1,5 +1,5 @@
-name: imagem-descrito2
-on: { push: { branches: [imagem-descrito2] } }
+name: imagem-poros
+on: { push: { branches: [imagem-poros] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,12 +14,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: baixa2, k: baixa2, m: duas, sem: 4, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
-          - { v: unhaq2, k: unhaq2, m: duas, sem: 9, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
+          - { v: g10, k: m40, m: duas, sem: 22, ruido: '0.55', grao: '10', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: g18, k: m40, m: duas, sem: 22, ruido: '0.65', grao: '18', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: p2, k: m40, m: duas, sem: 22, ruido: '0', grao: '8', forca: '0.5', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: d3, k: m40, m: direta, sem: 22, ruido: '0', grao: '0', forca: '0', passos: '3', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
-          set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub; [ ${{ matrix.dit }} = z_image_turbo-Q8_0.gguf ] && export MAIS=${{ matrix.dit }}; python3 nat/prova/modelos.py $PWD/m extra
+          set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub pillow numpy; [ ${{ matrix.dit }} = z_image_turbo-Q8_0.gguf ] && export MAIS=${{ matrix.dit }}; python3 nat/prova/modelos.py $PWD/m extra
           cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DIMAGEM_LLAMAFILE=OFF | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
           mkdir -p s; export LEVE=1 SEM=${{ matrix.sem }} DIT=${{ matrix.dit }}; v=${{ matrix.v }}; k=${{ matrix.k }}
@@ -27,8 +29,9 @@ jobs:
           [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
           if [ ${{ matrix.m }} = duas ]; then
             b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
-            PARTIDA=/tmp/r.png FORCA=0.99 RUIDO=${{ matrix.ruido }} b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
-          else b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
+            python3 nat/grao.py /tmp/r.png /tmp/r2.png ${{ matrix.grao }}
+            PARTIDA=/tmp/r2.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
+          else b/prova m 768 1344 ${{ matrix.passos }} 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
           ls s/$v.png
       - if: always()
         run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:app-${{ matrix.v }}
