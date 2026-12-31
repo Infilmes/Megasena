@@ -1,8 +1,9 @@
 #!/bin/bash
 # No emulador: instala o APK, põe os arquivos do motor novo e do tradutor no app (com conferidos.json = SHA-256),
 # roda o fluxo 20 e puxa o PNG gerado. Emulador x86_64 (CPU) não é aparelho físico.
-set -uo pipefail
+set -uo pipefail; mkdir -p "$SAIDA/ilustrar-motor"; exec 9>"$SAIDA/ilustrar-motor/passos.txt"; BASH_XTRACEFD=9; PS4="+\t "; set -x
 aqui=$(cd "$(dirname "$0")" && pwd); out="$SAIDA/ilustrar-motor"; mkdir -p "$out"; relato="$out/relato.txt"
+( while sleep 45; do { date -u +%T; ps -eo etimes,args --sort=-etimes | grep -E "adb |maestro|rodar|publicar" | grep -v grep | cut -c1-160 | tail -12; free -m | sed -n 2,3p; uptime; tail -c 300 "$out/memoria.txt" 2>/dev/null; } > "$out/agora.txt" 2>&1; bash "$aqui/publicar.sh" vigia; done ) >/dev/null 2>&1 & 
 pkg=com.aistudio.pdfanimado.k7m2vx
 adb wait-for-device; adb shell getprop ro.build.version.release >> "$relato"; adb shell "cat /proc/meminfo | head -3; grep -m1 flags /proc/cpuinfo" >> "$relato"
 adb install -r "$SAIDA/pdf-animado-android-x86_64.apk" >> "$relato" 2>&1 || { echo "instalação falhou" >> "$relato"; exit 1; }
@@ -30,7 +31,7 @@ ok=1; for i in $(seq 1 560); do
   n=$(adb shell "su 0 ls $dados/ilustrar-resultados 2>/dev/null" | grep -c '\.json')
   if [ "${n:-0}" -ge 1 ]; then echo "imagem pronta em $(( $(date +%s) - t0 )) s" >> "$relato"; ok=0; break; fi
   [ -e /tmp/caiu ] && break
-  if [ $((i%9)) = 0 ]; then echo "$(( $(date +%s) - t0 )) s: $(tail -2 "$out/memoria.txt" | tr '\n' ' ') $(adb shell "su 0 lsof -p \$(pidof $pkg) 2>/dev/null" | grep -o 'libpdfanimado_imagem[a-z_]*.so' | sort -u | tr '\n' ' ') $(adb shell top -b -n1 -m2 | tail -2 | tr '\n' '|')" >> "$relato"; bash "$aqui/publicar.sh" meio; fi
+  if [ $((i%9)) = 0 ]; then echo "$(( $(date +%s) - t0 )) s: $(tail -2 "$out/memoria.txt" | tr '\n' ' ') $(adb shell "su 0 lsof -p \$(pidof $pkg) 2>/dev/null" | grep -o 'libpdfanimado_imagem[a-z_]*.so' | sort -u | tr '\n' ' ') $(adb shell top -b -n1 -m2 | tail -2 | tr '\n' '|')" >> "$relato"; fi
   sleep 15; done
 sleep 6; adb exec-out screencap -p > "$out/20-resultado.png"; st=$ok
 kill $amostra $telas $vigia 2>/dev/null
@@ -39,4 +40,4 @@ adb shell ls -l /data/tombstones >> "$relato" 2>&1; adb pull /data/tombstones "$
 adb shell ls -l $dados/ilustrar-resultados >> "$relato" 2>&1
 for f in $(adb shell ls $dados/ilustrar-resultados | tr -d '\r'); do adb pull $dados/ilustrar-resultados/$f "$out/" >/dev/null 2>&1; done
 grep -iE "PdfAnimadoImagem|FATAL|AndroidRuntime|lowmemory|Killing" "$out/logcat.txt" | tail -400 > "$out/logcat-filtrado.txt"; tail -c 20000000 "$out/logcat.txt" > "$out/l.tmp" && mv "$out/l.tmp" "$out/logcat.txt"
-exit $st
+kill $(jobs -p) 2>/dev/null; exit $st
