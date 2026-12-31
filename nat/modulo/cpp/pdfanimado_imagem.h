@@ -19,6 +19,7 @@ typedef struct {
   const char* saida_png;  // caminho do PNG de saída
   const char* partida_png;// opcional: imagem de partida (Editar/Variar)
   float forca;            // 0..1 com partida
+  float ruido;            // >0 com partida: acabamento em um passo só, começando neste ruído (0..1)
   const char* vae_leve;   // opcional: decodificador leve (TAEF1, MIT) no lugar do VAE completo
 } pa_pedido;
 // etapa: "texto", "imagem", "vae", "carregando"... ; feito/total podem ser 0 quando desconhecidos.
