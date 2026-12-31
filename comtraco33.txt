@@ -1,0 +1,34 @@
+[I] Detected model family: Z-Image (dit.gguf) --- generation.cpp:140
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/dit.gguf' --- model_loader.cpp:980
+[I] flash attention auto: CPU -> on (CPU) --- flash_attn.cpp:74
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 3512.71 MiB --- model_runtime.cpp:513
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/llm.gguf' --- model_loader.cpp:980
+[I] Conditioner model weights: 1973.78 MiB --- model_runtime.cpp:513
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/vae.safetensors' --- model_loader.cpp:980
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.00 MiB --- model_runtime.cpp:513
+[I] memory-mapped 386 tensors in 1 files (1927.58 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 386/398 tensors from /home/runner/work/Megasena/Megasena/m/llm.gguf --- model_loader.cpp:1319
+  |###                                               |  20/386 -   0.00MB/s[K  |##################################################| 386/386 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[I] encode_prompt completed in 11.35 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] get_sigmas with discrete scheduler --- denoiser.hpp:1131
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] memory-mapped 452 tensors in 1 files (3512.69 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 452/453 tensors from /home/runner/work/Megasena/Megasena/m/dit.gguf --- model_loader.cpp:1319
+  |#########                                         |  74/452 -   0.00MB/s[K  |##################################################| 452/452 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+  |============>                                     | 1/4 - 233.49s/it - ETA 11:40[K  |=========================>                        | 2/4 - 233.78s/it - ETA 07:47[K  |=====================================>            | 3/4 - 233.97s/it - ETA 03:53[K  |==================================================| 4/4 - 234.08s/it[K
+[I] sample completed in 935.33 s --- executor.cpp:22
+[I] memory-mapped 4 tensors in 1 files (2.00 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 138/244 tensors from /home/runner/work/Megasena/Megasena/m/vae.safetensors --- model_loader.cpp:1319
+  |###                                               |   6/138 -   0.00MB/s[K  |##################################################| 138/138 - 462.50MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.03s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+  |==>                                               |  1/18 -  26.10s/it - ETA 07:23[K  |=====>                                            |  2/18 -  25.83s/it - ETA 06:55[K  |========>                                         |  3/18 -  25.84s/it - ETA 06:28[K  |===========>                                      |  4/18 -  25.86s/it - ETA 06:02[K  |=============>                                    |  5/18 -  25.83s/it - ETA 05:36[K  |================>                                 |  6/18 -  25.82s/it - ETA 05:10[K  |===================>                              |  7/18 -  25.82s/it - ETA 04:44[K  |======================>                           |  8/18 -  25.83s/it - ETA 04:18[K  |=========================>                        |  9/18 -  25.85s/it - ETA 03:52[K  |===========================>                      | 10/18 -  25.85s/it - ETA 03:26[K  |==============================>                   | 11/18 -  25.85s/it - ETA 03:01[K  |=================================>                | 12/18 -  25.84s/it - ETA 02:35[K  |====================================>             | 13/18 -  25.81s/it - ETA 02:09[K  |======================================>           | 14/18 -  25.81s/it - ETA 01:43[K  |=========================================>        | 15/18 -  25.83s/it - ETA 01:17[K  |============================================>     | 16/18 -  25.84s/it - ETA 00:51[K  |===============================================>  | 17/18 -  25.83s/it - ETA 00:25[K  |==================================================| 18/18 -  25.85s/it[K
+[I] vae_decode completed in 465.33 s --- executor.cpp:22
+[I] DGL execution completed in 1412.31 s --- executor.cpp:22
+[I] save result image 0 to 's/comtraco33.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557
