@@ -10,8 +10,8 @@ import type {SpatialPair} from './SpatialStudio';
 import {gerar, montarPedido, ajustar, codificarImagem, ESTILOS_EXTRAS, type Etapa} from './zimagePipeline';
 import {gradePara, FICHAS, type Grade} from './zimageGrade';
 import {escolherFichas} from './zimageRemendo';
-import {motorNovoDisponivel, nivelDoAparelho, prontosDoNivel, baixarNivel, gerarNovo, cancelarMotor} from './motorImagemNativo';
-import {tamanhoPara} from './motorImagemNiveis';
+import {motorNovoDisponivel, nivelDoAparelho, prontosDoNivel, baixarNivel, baixaDoNivel, gerarNovo, cancelarMotor} from './motorImagemNativo';
+import {etapasPara} from './motorImagemNiveis';
 import type {Imagem} from './profundidadeImagem';
 import {codificarPng, lerPng} from './zimageArquivos';
 import {decodificarImagem} from './profundidadeImagem';
@@ -49,7 +49,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   const [prompt, setPrompt] = useState(p.initialPrompt), [estilo, setEstilo] = useState('Realista'), [proporcao, setProporcao] = useState('9:16');
   const [resultados, setResultados] = useState<ImagemGerada[]>([]), [sel, setSel] = useState(0), [aberto, setAberto] = useState<ImagemGerada | null>(null);
   const [mensagem, setMensagem] = useState(''), [ocupado, setOcupado] = useState(false);
-  const [baixa, setBaixa] = useState<Progresso | null>(null), [pedirBaixa, setPedirBaixa] = useState(false), [etapa, setEtapa] = useState<Etapa | null>(null);
+  const [baixa, setBaixa] = useState<Progresso | null>(null), [pedirBaixa, setPedirBaixa] = useState(false), [etapa, setEtapa] = useState<Etapa | null>(null), [previa, setPrevia] = useState('');
   const [avancado, setAvancado] = useState(false);
   const [referencia, setReferencia] = useState<{uri: string; img: Imagem} | null>(null), [verMais, setVerMais] = useState(false), [ouvindo, setOuvindo] = useState(false);
   const cancelado = useRef(false), ditado = useRef<Ditado | null>(null);
@@ -57,7 +57,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
   useEffect(() => { if (p.initialPrompt) { setPrompt(p.initialPrompt); p.onConsumedPrompt(); } }, [p.initialPrompt]);
   useEffect(() => {
     setResultados(carregarResultados());
-    const f = estadoDeFalhas(lerFalhas()), m = avisoDeMemoria(memoriaDoAparelho());
+    const f = estadoDeFalhas(lerFalhas()), m = motorNovoDisponivel() && nivelDoAparelho() ? '' : avisoDeMemoria(memoriaDoAparelho());
     if (f.aviso || m) setMensagem([f.aviso, m].filter(Boolean).join(' '));
     return () => ditado.current?.parar();
   }, []);
@@ -96,7 +96,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       const pedido = montarPedido(preparado.pedidoIngles, est);
       if (nivel) {
         // Motor novo: stable-diffusion.cpp + Z-Image-Turbo GGUF, no tamanho do nível do aparelho (motorImagemNiveis).
-        const t = tamanhoPara(nivel, prop), id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8), dir = pastaResultados();
+        const {final: t, rascunho} = etapasPara(nivel, prop), id = new Date().toISOString().replace(/[:.]/g, '-') + '-' + Crypto.randomUUID().slice(0, 8), dir = pastaResultados();
         const fi = new File(dir, id + '.png');
         let partidaUri: string | undefined;
         const partidaImg = o.partida ?? (o.base ? undefined : referencia?.img);
@@ -106,13 +106,28 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
           const b = new Uint8Array(rgb.length); for (let i = 0; i < rgb.length; i++) b[i] = Math.round(Math.max(0, Math.min(1, rgb[i])) * 255);
           const fp = new File(dir, id + '-partida.png'); fp.create(); fp.writeSync(codificarPng(t.largura, t.altura, b)); partidaUri = fp.uri;
         }
-        const total = nivel.passos;
-        const r = await gerarNovo(nivel, {prompt: pedido, largura: t.largura, altura: t.altura, semente, saida: fi.uri, partida: partidaUri, forca: partidaUri ? (o.forca ?? FORCA.referencia) : undefined},
-          (etapa, feito, tot) => setEtapa(etapa === 'sampling' ? {fase: 'passo', parte: 'motor', feito, total: tot || total, passo: feito, passos: tot || total} : etapa === 'vae' || /decode/i.test(etapa) ? {fase: 'decodificar', parte: 'vae', feito, total: tot || 1} : {fase: 'texto', parte: etapa, feito, total: tot || 1}));
+        const andar = (parte: string, total: number) => (etapa: string, feito: number, tot: number) => setEtapa(etapa === 'sampling' ? {fase: 'passo', parte, feito, total: tot || total, passo: feito, passos: tot || total} : etapa === 'vae' || /decode/i.test(etapa) ? {fase: 'decodificar', parte: 'vae', feito, total: tot || 1} : {fase: 'texto', parte: etapa, feito, total: tot || 1});
+        const comum = {prompt: pedido, semente, partida: partidaUri, forca: partidaUri ? (o.forca ?? FORCA.referencia) : undefined};
+        let segundos = 0, saiu = t, sobrou = '';
+        if (nivel.rascunho && rascunho) {
+          // Duas etapas: a prévia aparece logo; depois a mesma foto é refeita no dobro do tamanho, com dentes, olhos e fios definidos.
+          const fr = new File(dir, id + '-previa.png');
+          segundos += (await gerarNovo(nivel, {...comum, ...rascunho, saida: fr.uri}, andar('motor', nivel.passos))).segundos;
+          if (cancelado.current) { fr.delete(); throw Error('Cancelado.'); }
+          setPrevia(fr.uri);
+          try {
+            segundos += (await gerarNovo(nivel, {prompt: pedido, semente, ...t, saida: fi.uri, partida: fr.uri, forca: nivel.rascunho.forca}, andar('nitidez', 2))).segundos;
+            setPrevia(''); fr.delete();
+          } catch (e) {
+            // Cancelou ou falhou na segunda etapa: a pessoa não perde o que já esperou.
+            setPrevia(''); if (fi.exists) fi.delete(); fr.moveSync(fi); saiu = rascunho;
+            sobrou = cancelado.current ? 'Você parou antes do acabamento: a prévia ficou guardada, com menos nitidez.' : 'O acabamento não terminou; a prévia ficou guardada, com menos nitidez. ' + String(e instanceof Error ? e.message : e);
+          }
+        } else segundos = (await gerarNovo(nivel, {...comum, ...t, saida: fi.uri}, andar('motor', nivel.passos))).segundos;
         terminouGeracao(true);
-        const img: ImagemGerada = {id, uri: fi.uri, nome: 'ilustracao-' + id.slice(0, 10) + '.png', largura: t.largura, altura: t.altura, pedido: texto, estilo: est, proporcao: prop, semente, passos: nivel.passos, segundos: r.segundos, quadrado: fi.uri, motor: 'sdcpp-' + nivel.dit};
+        const img: ImagemGerada = {id, uri: fi.uri, nome: 'ilustracao-' + id.slice(0, 10) + '.png', largura: saiu.largura, altura: saiu.altura, pedido: texto, estilo: est, proporcao: prop, semente, passos: nivel.passos, segundos, quadrado: fi.uri, motor: 'sdcpp-' + nivel.dit};
         const meta = new File(dir, id + '.json'); meta.create(); meta.writeSync(JSON.stringify(img));
-        setResultados(l => [img, ...l.filter(x => x.id !== img.id)].slice(0, 4)); setSel(0); setAberto(img);
+        setResultados(l => [img, ...l.filter(x => x.id !== img.id)].slice(0, 4)); setSel(0); setAberto(img); if (sobrou) setMensagem(sobrou);
         avisar({titulo: o.rotulo ?? 'Ilustração pronta', texto: texto.slice(0, 80), tipo: 'sucesso'});
         return;
       }
@@ -147,7 +162,7 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     } catch (e) {
       terminouGeracao(false);
       setMensagem(String(e instanceof Error ? e.message : e));
-    } finally { setEtapa(null); setOcupado(false); try { deactivateKeepAwake('ilustrar'); } catch { /* nada */ } }
+    } finally { setEtapa(null); setPrevia(''); setOcupado(false); try { deactivateKeepAwake('ilustrar'); } catch { /* nada */ } }
   }
 
   function confirmar(texto: string, sim = 'Tentar') { return new Promise<boolean>(r => Alert.alert('Ilustrar', texto, [{text: 'Cancelar', style: 'cancel', onPress: () => r(false)}, {text: sim, onPress: () => r(true)}])); }
@@ -248,9 +263,10 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
     }
   }
 
-  const fase = etapa?.parte === 'ampliar' ? 'Aprimorando a imagem — bloco ' + etapa.feito + ' de ' + etapa.total : etapa?.parte === 'enc' ? 'Lendo a imagem de partida' : etapa ? NOMES_FASE[etapa.fase] + (etapa.passo ? ' — passo ' + etapa.passo + ' de ' + etapa.passos : '') : '';
+  const fase = etapa?.parte === 'nitidez' ? 'Dando nitidez à imagem — passo ' + (etapa.passo ?? 0) + ' de ' + (etapa.passos ?? 2) : etapa?.parte === 'ampliar' ? 'Aprimorando a imagem — bloco ' + etapa.feito + ' de ' + etapa.total : etapa?.parte === 'enc' ? 'Lendo a imagem de partida' : etapa ? NOMES_FASE[etapa.fase] + (etapa.passo ? ' — passo ' + etapa.passo + ' de ' + etapa.passos : '') : '';
   const frac = baixa ? baixa.bytesFeitos / Math.max(1, baixa.bytesTotal) : etapa ? etapa.feito / Math.max(1, etapa.total) : 0;
-  const precisa = espacoNecessario(MANIFESTO_ZIMAGE, pedirBaixa ? arquivosProntos() : new Set()) + (pedirBaixa && tradutorPronto() ? 0 : bytesTradutor());
+  const nivelBaixa = pedirBaixa && motorNovoDisponivel() ? nivelDoAparelho() : null, novo = nivelBaixa ? baixaDoNivel(nivelBaixa) : null;
+  const precisa = (novo ? novo.livres : espacoNecessario(MANIFESTO_ZIMAGE, pedirBaixa ? arquivosProntos() : new Set())) + (pedirBaixa && tradutorPronto() ? 0 : bytesTradutor());
   const todosEstilos = [...ESTILOS.map(e => ({nome: e.nome, img: null})), ...ESTILOS_EXTRAS.map(n => ({nome: n, img: ESTILOS_EXTRAS_IMG[n]}))];
   // Folhas da tela: ficam por cima da página e usam as mesmas medidas (kit PMI).
   const folhas = <>
@@ -266,13 +282,14 @@ export default function IlustrarTela(p: {initialPrompt: string; onConsumedPrompt
       <Botao rotulo="Fechar" onPress={() => setVerMais(false)}/>
     </Folha>
     <Folha visivel={pedirBaixa} titulo="Baixar o motor de imagens" onFechar={() => setPedirBaixa(false)}>
-      <T tam={14}>Para desenhar no próprio aparelho, o Ilustrar precisa baixar o motor e o tradutor uma única vez ({gb(totalBytes(MANIFESTO_ZIMAGE) + bytesTradutor())}, licença Apache-2.0). Use Wi-Fi. Precisa de {gb(precisa)} livres. Depois, funciona sem internet.</T>
+      <T tam={14}>Para desenhar no próprio aparelho, o Ilustrar precisa baixar o motor e o tradutor uma única vez ({gb((novo ? novo.total : totalBytes(MANIFESTO_ZIMAGE)) + bytesTradutor())}, licenças Apache-2.0 e MIT). Use Wi-Fi: se a internet cair, continua de onde parou. Precisa de {gb(precisa)} livres. Depois, funciona sem internet.</T>
       <Colunas cols={2}>{[<Botao key="n" rotulo="Agora não" onPress={() => setPedirBaixa(false)}/>, <Botao key="b" rotulo="Baixar" teal onPress={() => void baixar()}/>]}</Colunas>
     </Folha>
     <Folha visivel={!!baixa || !!etapa} titulo={baixa ? (baixa.fase === 'baixando' ? 'Baixando o motor' : 'Conferindo o motor') : fase || 'Preparando'} onFechar={() => {}}>
       <BarraProgresso fracao={frac}/>
+      {previa && !baixa ? <><Image testID="ilustrar-previa" accessibilityLabel="Prévia da imagem" source={{uri: previa}} resizeMode="contain" style={{width: '100%', height: 260, borderRadius: 14}}/><T tam={13} c={cor.apoio}>Esta é a prévia. O acabamento deixa rosto, olhos e detalhes nítidos.</T></> : null}
       <T tam={14}>{baixa ? 'Arquivo ' + baixa.indice + ' de ' + baixa.total + ' · ' + gb(baixa.bytesFeitos) + ' de ' + gb(baixa.bytesTotal) : Math.round(frac * 100) + '% · deixe o app aberto; a tela fica acesa.'}</T>
-      <Botao rotulo="Cancelar" onPress={() => { if (baixa) { cancelarBaixa(); cancelarBaixaTradutor(); } else { cancelado.current = true; cancelarMotor(); } }}/>
+      <Botao rotulo="Cancelar" onPress={() => { if (baixa) { cancelarBaixa(); cancelarMotor(); cancelarBaixaTradutor(); } else { cancelado.current = true; cancelarMotor(); } }}/>
     </Folha>
     <Modal visible={!!aberto} animationType="slide" onRequestClose={() => setAberto(null)}>
       {aberto && <IlustrarResultado imagem={aberto} ocupado={ocupado} onFechar={() => setAberto(null)}

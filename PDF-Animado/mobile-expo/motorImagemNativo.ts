@@ -25,15 +25,22 @@ const pronto = (a: ReturnType<typeof arquivosDoNivel>[number]) => { const f = ar
 export function prontosDoNivel(n: Nivel) {
   return arquivosDoNivel(n).every(pronto);
 }
+/** Quanto baixar ao todo, quanto ainda falta e o espaço livre pedido (o que já está guardado não conta de novo). */
+export function baixaDoNivel(n: Nivel) {
+  const todos = arquivosDoNivel(n), falta = todos.filter(a => !pronto(a));
+  const guardado = falta.reduce((s, a) => { const f = arq(a.nome + '.baixando'); return s + (f.exists ? f.size ?? 0 : 0); }, 0);
+  const total = todos.reduce((s, a) => s + a.bytes, 0), faltam = falta.reduce((s, a) => s + a.bytes, 0);
+  return {total, falta, faltam, livres: falta.length ? faltam - guardado + 600e6 : 0};
+}
 let cancelarBaixa = false;
 export function cancelarMotor() { cancelarBaixa = true; nativo?.cancelar(); }
 
 /** Baixa o que falta do nível em pedaços: se a internet cair, continua de onde parou. Confere tamanho e SHA-256. */
 export async function baixarNivel(n: Nivel, avisar: (p: Progresso) => void) {
   cancelarBaixa = false;
-  const falta = arquivosDoNivel(n).filter(a => !pronto(a)), total = falta.reduce((s, a) => s + a.bytes, 0);
-  const guardado = falta.reduce((s, a) => { const f = arq(a.nome + '.baixando'); return s + (f.exists ? f.size ?? 0 : 0); }, 0);
-  if (Number.isFinite(Paths.availableDiskSpace) && Paths.availableDiskSpace < total - guardado + 600e6) throw Error('Espaço livre insuficiente para o motor de imagem.');
+  const {falta, faltam: total, livres} = baixaDoNivel(n);
+  if (!falta.length) return;
+  if (Number.isFinite(Paths.availableDiskSpace) && Paths.availableDiskSpace < livres) throw Error('Espaço livre insuficiente para o motor de imagem.');
   const CONFERINDO = 'conferindo';
   await baixarArquivos(pastaMotor(), falta, {baixando: 'baixando', conferindo: CONFERINDO, falhou: 'Um arquivo do motor de imagem veio com defeito e foi descartado. Toque em Baixar de novo.'}, (fase, fracao) => {
     const feitos = fracao * total; let soma = 0, i = 0;
