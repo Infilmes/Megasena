@@ -1,5 +1,5 @@
-name: imagem-pele2
-on: { push: { branches: [imagem-pele2] } }
+name: imagem-descrito2
+on: { push: { branches: [imagem-descrito2] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,11 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: pm55, k: m40, m: duas, sem: 22, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
-          - { v: pm75, k: m40, m: duas, sem: 22, ruido: '0.75', dit: z_image_turbo-Q4_0.gguf }
-          - { v: pmdir, k: m40, m: direta, sem: 22, ruido: '0', dit: z_image_turbo-Q4_0.gguf }
-          - { v: ph55, k: h38, m: duas, sem: 38, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
-          - { v: pcorpo, k: corpo, m: duas, sem: 52, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
+          - { v: baixa2, k: baixa2, m: duas, sem: 4, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
+          - { v: unhaq2, k: unhaq2, m: duas, sem: 9, ruido: '0.55', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
