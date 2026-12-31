@@ -2,15 +2,33 @@ name: imagem-nativa
 on: { push: { branches: [imagem-nativa] } }
 permissions: { contents: read }
 jobs:
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy: { fail-fast: false, matrix: { vulkan: ['ON'] } }
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    strategy: { fail-fast: false, matrix: { mem: [livre, 3G, 2G] } }
+    env: { PEDIDO: 'a blue lighthouse on the coast at dusk, realistic photo' , PESSOA: 'realistic photo of a smiling Brazilian woman with curly hair sitting on a bench in a sunny square, detailed skin' }
     steps:
       - uses: actions/checkout@v5
       - run: |
-          set -o pipefail; bash nat/baixar.sh nat/sd; extra=""
-          if [ ${{ matrix.vulkan }} = ON ]; then sudo apt-get update -qq; sudo apt-get install -y -qq glslc >/dev/null; mkdir vk; git clone -q --depth 1 --branch v1.4.341 https://github.com/KhronosGroup/Vulkan-Headers vk/vulkan; git clone -q --depth 1 https://github.com/KhronosGroup/SPIRV-Headers vk/spirv; cmake -S vk/spirv -B vk/b -DCMAKE_INSTALL_PREFIX=$PWD/vk/spirv/pronto >/dev/null; cmake --install vk/b >/dev/null; extra="-DVK_DIR=$PWD/vk"; fi
-          cmake -G Ninja -S nat/modulo/android -B b -DSD_DIR=$PWD/nat/sd -DPDFANIMADO_VULKAN=${{ matrix.vulkan }} -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_LATEST_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release -DCMAKE_LIBRARY_OUTPUT_DIRECTORY=$PWD/libs $extra | tail -5
-          cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined|FAILED' log.txt | head -40; exit 1; }; ls -la libs
-          for f in libs/*.so; do echo $f; $ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only $f | head -8; done
+          set -o pipefail; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub; python3 nat/prova/modelos.py $PWD/m; df -h .
+          cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
+      - run: |
+          mkdir -p s; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
+          lim=""; [ ${{ matrix.mem }} = livre ] || lim="-p MemoryMax=${{ matrix.mem }} -p MemorySwapMax=0"
+          sudo systemd-run --pipe --wait --collect $lim -p WorkingDirectory=$PWD -p RuntimeMaxSec=6000 /usr/bin/time -v b/prova m 384 672 4 4 s/farol-${{ matrix.mem }}.png "$PEDIDO" 2>&1 | tee s/farol-${{ matrix.mem }}.txt | grep -vE "Average|signals|Socket|Page size"
+          [ ${{ matrix.mem }} = livre ] && b/prova m 512 896 4 4 s/pessoa.png "$PESSOA" | tee s/pessoa.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'prova-${{ matrix.mem }}', path: s }
+  metal:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -o pipefail; bash nat/baixar.sh nat/sd; python3 -m venv v; v/bin/pip install -q huggingface_hub; v/bin/python nat/prova/modelos.py $PWD/m; df -h .
+          cmake -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release | tail -2; cmake --build b -j3 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
+          mkdir -p s; perl -e 'alarm 4200; exec @ARGV' /usr/bin/time -l b/prova m 384 672 4 0 s/metal.png "a blue lighthouse on the coast at dusk, realistic photo" 2>&1 | tee s/metal.txt | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: prova-metal, path: s }

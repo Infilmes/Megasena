@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22)
+project(prova LANGUAGES C CXX)
+include("${CMAKE_CURRENT_LIST_DIR}/../modulo/cpp/motor.cmake")
+add_executable(prova main.cpp)
+target_link_libraries(prova PRIVATE pdfanimado_imagem_motor)
