@@ -10,14 +10,17 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class ImagemErro(m: String) : CodedException("ERR_PDFANIMADO_IMAGEM", m, null)
 
 object MotorNativo {
-  // Aparelho com as instruções novas (quase todos desde 2018) usa a versão rápida; os antigos, a comum.
-  private fun novo(): Boolean = try {
-    val f = java.io.File("/proc/cpuinfo").readLines().filter { it.startsWith("Features") }
-    f.isNotEmpty() && f.all { l -> val t = l.substringAfter(':').trim().split(' '); "asimddp" in t && "fphp" in t && "asimdhp" in t }
-  } catch (e: Exception) { false }
+  // Escolhe a versão pelo processador: _nova (i8mm), _rapida (dotprod no ARM, AVX2 no Intel) ou a comum, que roda em todos.
+  private fun versoes(): List<String> = try {
+    val f = java.io.File("/proc/cpuinfo").readLines().filter { it.startsWith("Features") || it.startsWith("flags") }.map { it.substringAfter(':').trim().split(' ').toSet() }
+    fun todos(vararg x: String) = f.isNotEmpty() && f.all { t -> x.all { it in t } }
+    val arm = todos("asimddp", "fphp", "asimdhp")
+    listOfNotNull(if (arm && todos("i8mm")) "_nova" else null, if (arm || todos("avx2", "fma", "f16c")) "_rapida" else null, "")
+  } catch (e: Exception) { listOf("") }
   init {
-    val rapida = novo() && try { System.loadLibrary("pdfanimado_imagem_rapida"); true } catch (e: UnsatisfiedLinkError) { false }
-    if (!rapida) System.loadLibrary("pdfanimado_imagem")
+    var erro: UnsatisfiedLinkError? = null
+    val certa = versoes().firstOrNull { v -> try { System.loadLibrary("pdfanimado_imagem$v"); android.util.Log.i("PdfAnimadoImagem", "motor: pdfanimado_imagem$v"); true } catch (e: UnsatisfiedLinkError) { erro = e; false } }
+    if (certa == null) throw erro!!
   }
   external fun gerar(textos: Array<String>, numeros: IntArray, semente: Long, forca: Float, ouvinte: Any): String?
   external fun cancelar()
