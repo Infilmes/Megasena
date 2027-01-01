@@ -468,7 +468,7 @@ export function montarPedido(texto: string, estilo: string, semente?: number) {
   if (castigada && !(idade !== null && idade >= 60)) extra.push('looks a little older than their age, tanned sun-marked skin with visible pores, expression lines and a few sun spots');
   if (real && adulto && !castigada && MULHER.test(t) && !semRosto && plano !== 'aberto' && plano !== 'detalhe') extra.push(idade === null || idade < 30 ? 'clearly an adult woman with adult facial features' : 'clearly an adult woman');
   const epoca = epocaPedida(t);
-  if (real && gente && plano !== 'detalhe' && plano !== 'aberto') { const c = aparenciaDaClasse(t, epoca); classe = c; }
+  if (real && gente && plano !== 'detalhe' && plano !== 'aberto') { const c = aparenciaDaClasse(t, epoca, semente); classe = c; }
   if (epoca) extra.push('clothing, buildings and objects accurate to ' + epoca + ', nothing modern');
   // Calçado pedido precisa aparecer (run 51665151180 saiu descalça), menos quando a própria pessoa escolheu o plano.
   if (!plano && /\b(shoes?|pumps|heels|high-heels?|sneakers|boots|sandals|scarpins?|loafers|slippers)\b/i.test(t)) extra.push('full body shot showing the legs, feet and the shoes clearly');

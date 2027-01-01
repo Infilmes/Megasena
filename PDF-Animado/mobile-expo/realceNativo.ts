@@ -4,9 +4,9 @@
 // Tamanhos, SHA-256, entrada [1,128,128,3] e saída [1,512,512,3] (RGB 0..1) conferidos no teste público
 // Infilmes/Megasena, ramo ilustrar-v2, run 51053871599.
 import {Directory, File, Paths} from 'expo-file-system';
-import {createDownloadResumable} from 'expo-file-system/legacy';
 import {loadTensorflowModel} from 'react-native-fast-tflite';
 import {unzipSync} from 'fflate';
+import {baixarParaArquivo} from './baixarMotor';
 import {conferirSha, type Progresso} from './zimageNativo';
 import {BLOCO, ESCALA, type Ampliador} from './realce';
 
@@ -28,8 +28,7 @@ export async function baixarAmpliador(avisar: (p: Progresso) => void) {
   const zip = new File(pasta(), 'ampliador.zip.parte');
   if (zip.exists) zip.delete();
   const aviso = (feito: number, fase: Progresso['fase']) => avisar({arquivo: 'ampliador', indice: 1, total: 1, bytesFeitos: feito, bytesTotal: ZIP_AMPLIADOR.bytes, fase});
-  const r = await createDownloadResumable(URL_AMPLIADOR, zip.uri, {}, p => aviso(p.totalBytesWritten, 'baixando')).downloadAsync();
-  if (!r || r.status < 200 || r.status >= 300) throw Error('Não foi possível baixar o ampliador (servidor respondeu ' + (r?.status ?? 'sem resposta') + ').');
+  await baixarParaArquivo(URL_AMPLIADOR, zip, ZIP_AMPLIADOR.bytes, n => aviso(n, 'baixando'));
   const z = new File(zip.uri);
   try {
     if (z.size !== ZIP_AMPLIADOR.bytes) throw Error('O ampliador veio com tamanho errado.');

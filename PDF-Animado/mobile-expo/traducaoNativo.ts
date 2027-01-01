@@ -2,8 +2,8 @@
 // com progresso, cancelamento e SHA-256), abre as sessões no onnxruntime-react-native e libera antes de desenhar,
 // para a memória ficar toda para o motor de imagens. Depois de baixado, funciona sem internet.
 import {Directory, File, Paths} from 'expo-file-system';
-import {createDownloadResumable, type DownloadResumable} from 'expo-file-system/legacy';
 import {InferenceSession, Tensor} from 'onnxruntime-react-native';
+import {baixarParaArquivo} from './baixarMotor';
 import {conferirSha, type Progresso} from './zimageNativo';
 import {MANIFESTO_TRADUTOR, enderecosTradutor} from './traducaoModelo';
 import {TokenizadorMarian, prepararPedido, type Ort, type SessaoOrt, type Tradutor, type PedidoPreparado} from './traducaoPt';
@@ -18,8 +18,8 @@ export function tradutorPronto() {
 }
 export const bytesTradutor = () => MANIFESTO_TRADUTOR.arquivos.reduce((s, a) => s + a.bytes, 0);
 
-let atual: DownloadResumable | null = null, cancelar = false;
-export function cancelarBaixaTradutor() { cancelar = true; void atual?.pauseAsync().catch(() => {}); }
+let cancelar = false;
+export function cancelarBaixaTradutor() { cancelar = true; }
 
 /** Baixa o que falta do tradutor (mesmo aviso de progresso do motor de imagens). */
 export async function baixarTradutor(avisar: (p: Progresso) => void) {
@@ -35,10 +35,8 @@ export async function baixarTradutor(avisar: (p: Progresso) => void) {
       if (cancelar) break;
       try {
         if (parte.exists) parte.delete();
-        atual = createDownloadResumable(url, parte.uri, {}, p => aviso(p.totalBytesWritten, 'baixando'));
-        const r = await atual.downloadAsync(); atual = null;
+        await baixarParaArquivo(url, parte, a.bytes, n => aviso(n, 'baixando'), () => cancelar);
         if (cancelar) break;
-        if (!r || r.status < 200 || r.status >= 300) throw Error('Servidor respondeu ' + (r?.status ?? 'sem resposta'));
         const baixado = new File(parte.uri);
         if (baixado.size !== a.bytes) throw Error(a.nome + ' veio com tamanho errado.');
         const sha = await conferirSha(baixado, a.bytes, f => aviso(f, 'conferindo'), () => cancelar);
@@ -47,10 +45,10 @@ export async function baixarTradutor(avisar: (p: Progresso) => void) {
         baixado.moveSync(final);
         const n = conferidos(); n[a.nome] = sha; const f = arquivo('conferidos.json'); if (!f.exists) f.create(); f.writeSync(JSON.stringify(n));
         ok = true; break;
-      } catch (e) { atual = null; erro = e; try { if (parte.exists) parte.delete(); } catch { /* segue */ } }
+      } catch (e) { erro = e; try { if (parte.exists) parte.delete(); } catch { /* segue */ } }
     }
     if (cancelar) throw Error('Baixa cancelada. O que já foi baixado e conferido fica guardado.');
-    if (!ok) throw Error('Não foi possível baixar o tradutor (' + a.nome + '): ' + String(erro));
+    if (!ok) { console.warn('tradutor', a.nome, String(erro)); throw Error('Faltou baixar o tradutor do pedido. O motor de imagens já está guardado: confira a internet e toque em Gerar imagem para continuar.'); }
     antes += a.bytes;
   }
 }

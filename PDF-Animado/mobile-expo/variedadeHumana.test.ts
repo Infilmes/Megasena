@@ -10,7 +10,10 @@ test('o que a pessoa descreveu não é trocado', () => {
   for (let i = 0; i < 100; i++) assert.doesNotMatch(tracosDaPessoa('a man with a big nose, green eyes and long fingers', i).join(', '), /nose|eyes|fingers/);
 });
 test('criança, plano aberto, de costas e paisagem não recebem traços', () => {
-  for (const x of ['a 5-year-old girl smiling', 'a boy playing', 'a woman on a beach, wide shot', 'a man, rear view, seen from behind', 'a lighthouse']) assert.equal(montarPedido(x, 'Realista', 3), montarPedido(x, 'Realista'), x);
+  for (const x of ['a 5-year-old girl smiling', 'a boy playing', 'a woman on a beach, wide shot', 'a man, rear view, seen from behind', 'a lighthouse']) {
+    // Só a roupa pode variar: nem rosto, nem cabelo, nem corpo.
+    const semRoupa = (m: string) => m.replace(/good quality |, wearing an? [^,.]+/g, ''); assert.equal(semRoupa(montarPedido(x, 'Realista', 3)), semRoupa(montarPedido(x, 'Realista')), x);
+  }
 });
 test('época pedida: nada moderno; ano de objeto ou de hoje não conta', () => {
   assert.equal(epocaPedida('a Chinese village in 1820'), '1820'); assert.equal(epocaPedida('an 18th-century village'), '18th-century'); assert.equal(epocaPedida('a street in 2026'), null); assert.equal(epocaPedida('a 1970 car'), null);

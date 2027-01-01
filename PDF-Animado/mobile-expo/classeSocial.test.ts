@@ -13,3 +13,8 @@ test('classe média vai junto da pessoa; rico parece mais novo', () => {
   assert.match(montarPedido('a wealthy 45-year-old woman', 'Realista'), /^a wealthy 45-year-old/); assert.match(montarPedido('a wealthy 52-year-old man', 'Realista'), /^a wealthy 41-year-old/);
   for (const x of ['a poor man', 'an 8-year-old girl', 'a man in 1820', 'a red car']) assert.doesNotMatch(montarPedido(x, 'Realista'), /^a middle-class/, x);
 });
+test('roupa varia quando ninguém a descreve; roupa pedida fica; a classe média não muda o lugar', () => {
+  const r = (x: string) => new Set(Array.from({length: 30}, (_, i) => /wearing (an? [^,.]+)/.exec(montarPedido(x, 'Realista', i))?.[1]));
+  assert.ok(r('a 40-year-old woman on a bench in a town square').size >= 6); assert.ok(r('a 40-year-old man').size >= 6);
+  for (let i = 0; i < 15; i++) { assert.doesNotMatch(montarPedido('a woman on a bench in a town square', 'Realista', i), /surroundings/); const m = montarPedido('a man wearing a black suit', 'Realista', i); assert.equal(m.match(/wearing/g)?.length, 1, m); }
+});

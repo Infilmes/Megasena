@@ -31,7 +31,7 @@ export default function IlustrarLimpo(p:Props){
 /** Aviso por cima da tela; toque para fechar. */
 function Mensagem({texto,onFechar}:{texto:string;onFechar?:()=>void}){const m=usePmi(),inset=useSafeAreaInsets(),fechar=useRef(onFechar);fechar.current=onFechar;
   // Some sozinha depois de um tempo para não cobrir Salvar e Exportar.
-  useEffect(()=>{const k=setTimeout(()=>fechar.current?.(),9000);return()=>clearTimeout(k)},[texto]);return <View pointerEvents="box-none" style={{position:'absolute',left:m.margem,right:m.margem,top:inset.top+m.d(124),alignItems:'center'}}><View style={{maxWidth:m.d(720)}}><Faixa testID="ilustrar-aviso" texto={texto} onFechar={onFechar}/></View></View>}
+  useEffect(()=>{const k=setTimeout(()=>fechar.current?.(),/instalado e conferido|Faltou|caiu|insuficiente|defeito/.test(texto)?30000:9000);return()=>clearTimeout(k)},[texto]);return <View pointerEvents="box-none" style={{position:'absolute',left:m.margem,right:m.margem,top:inset.top+m.d(124),alignItems:'center'}}><View style={{maxWidth:m.d(720)}}><Faixa testID="ilustrar-aviso" texto={texto} onFechar={onFechar}/></View></View>}
 function Pagina(p:Props){
   const m=usePmi(),largo=m.formato==='desktop',a=p.onAcao;
   const vistos=p.estiloExtra?[...ESTILOS.slice(0,5),p.estiloExtra]:ESTILOS;
