@@ -1,5 +1,5 @@
-name: imagem-motor-poros
-on: { push: { branches: [imagem-motor-poros] } }
+name: imagem-praca
+on: { push: { branches: [imagem-praca] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,10 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: n40, k: n40, m: duas, sem: 22, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: n38, k: n38, m: duas, sem: 38, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: n30, k: n30, m: duas, sem: 23, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: nbaixa, k: nbaixa, m: duas, sem: 4, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: praca, k: praca, m: duas, sem: 3, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
