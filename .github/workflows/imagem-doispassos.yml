@@ -1,0 +1,29 @@
+name: imagem-doispassos
+on: { push: { branches: [imagem-doispassos] } }
+permissions: { contents: write }
+env: { TOK: '${{ github.token }}' }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { v: l2b, k: banco, sem: 3, f: '1.0', s: '1.0,0.65,0.0' }
+          - { v: l2r, k: rua, sem: 22, f: '1.0', s: '1.0,0.65,0.0' }
+          - { v: l2h, k: h38, sem: 38, f: '1.0', s: '1.0,0.65,0.0' }
+          - { v: l2f, k: h38, sem: 38, f: '1.2', s: '1.0,0.8,0.0' }
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -eo pipefail; mkdir -p s; bash nat/baixar.sh nat/sd; pip install -q --break-system-packages huggingface_hub pillow numpy
+          python3 nat/prova/modelos.py $PWD/m extra | tail -3; rm -f m/z_image_turbo*; python3 nat/doispassos.py | tee s/arquivos.txt
+          cmake -G Ninja -S nat/sd -B b -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DGGML_LLAMAFILE=OFF -DSD_WEBP=OFF -DSD_WEBM=OFF | tail -2
+          cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
+      - run: |
+          set -o pipefail; P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['${{ matrix.k }}'])")
+          /usr/bin/time -v b/bin/sd-cli --diffusion-model m/base.gguf --llm m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf --vae m/z_image_vae.safetensors --taesd m/taef1.safetensors --lora-model-dir m/lora --lora-apply-mode at_runtime --mmap --diffusion-fa --cfg-scale 1 --steps 2 --sigmas "${{ matrix.s }}" -W 768 -H 1344 -s ${{ matrix.sem }} -t 4 -v -o s/${{ matrix.v }}.png -p "$P<lora:dois:${{ matrix.f }}>" 2>&1 | tee s/${{ matrix.v }}.txt | grep -iE 'lora|sampling|error|Elapsed|Maximum' | tail -30
+          ls -la s/${{ matrix.v }}.png
+      - if: always()
+        run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:app-${{ matrix.v }}
