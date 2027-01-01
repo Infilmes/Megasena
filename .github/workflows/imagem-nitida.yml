@@ -1,5 +1,5 @@
-name: imagem-rapida
-on: { push: { branches: [imagem-rapida] } }
+name: imagem-nitida
+on: { push: { branches: [imagem-nitida] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,8 +14,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: lad1, k: praca, m: duas, sem: 3, ladr: '1', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
-          - { v: lad0, k: praca, m: duas, sem: 3, ladr: '0', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: bd6, k: banco, m: duas, sem: 3, poros: 6, ladr: '1', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: bd0, k: banco, m: duas, sem: 3, poros: 0, ladr: '1', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: bdir, k: banco, m: direta, sem: 3, poros: 0, ladr: '1', ruido: '0', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: rd6, k: rua, m: duas, sem: 22, poros: 6, ladr: '1', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: rdir, k: rua, m: direta, sem: 22, poros: 0, ladr: '1', ruido: '0', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: hd6, k: h38, m: duas, sem: 38, poros: 6, ladr: '1', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -27,7 +31,7 @@ jobs:
           [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
           if [ ${{ matrix.m }} = duas ]; then
             LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
-            POROS=6 PARTIDA=/tmp/r.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
+            POROS=${{ matrix.poros }} PARTIDA=/tmp/r.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
           else LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 768 1344 ${{ matrix.passos }} 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
           ls s/$v.png
       - if: always()
