@@ -1,0 +1,106 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:774
+[V] version: stable-diffusion.cpp version unknown, commit 0a45f1e --- main.cpp:607
+[V] System Info: 
+   NEON = 1 |    ARM_FMA = 1 |    FP16_VA = 1 |    MATMUL_INT8 = 1 |    DOTPROD = 1 |    OPENMP = 1 |    REPACK = 1 |  --- main.cpp:608
+[V] parse 'm/base.gguf' using gguf format, prefix = '' --- model_loader.cpp:224
+[V] GGUF v3, tensor_count=453, metadata_kv_count=3 --- gguf_reader_ext.h:224
+[I] Detected model family: Z-Image (base.gguf) --- generation.cpp:140
+[V] parse 'm/lora/dois.safetensors' using safetensors format, prefix = '' --- model_loader.cpp:230
+[V] parse '/home/runner/work/Megasena/Megasena/m/base.gguf' using gguf format, prefix = '' --- model_loader.cpp:224
+[V] GGUF v3, tensor_count=453, metadata_kv_count=3 --- gguf_reader_ext.h:224
+[V] Initializing backend: CPU --- ggml_extend_backend.cpp:562
+[V] using mmap for I/O --- model_loader.cpp:974
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/base.gguf' --- model_loader.cpp:980
+[V] z_image: num_layers = 30, num_refiner_layers = 2, hidden_size = 3840, num_heads = 30, num_kv_heads = 30, in_channels = 16, out_channels = 16 --- z_image.hpp:118
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 4374.27 MiB --- model_runtime.cpp:513
+[V] parse '/home/runner/work/Megasena/Megasena/m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf' using gguf format, prefix = '' --- model_loader.cpp:224
+[V] GGUF v3, tensor_count=398, metadata_kv_count=42 --- gguf_reader_ext.h:224
+[V] using mmap for I/O --- model_loader.cpp:974
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf' --- model_loader.cpp:980
+[V] llm: num_layers = 36, vocab_size = 151936, hidden_size = 2560, intermediate_size = 9728 --- llm.hpp:460
+[I] Conditioner model weights: 1973.78 MiB --- model_runtime.cpp:513
+[V] parse '/home/runner/work/Megasena/Megasena/m/taef1.safetensors' using safetensors format, prefix = '' --- model_loader.cpp:230
+[V] using mmap for I/O --- model_loader.cpp:974
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/taef1.safetensors' --- model_loader.cpp:980
+[I] VAE weights: 4.70 MiB --- model_runtime.cpp:513
+[V] auto-fit plan: 3 models, 3 phases, 13400.79 MiB RAM for weights --- run_plan.cpp:76
+[V]   load_dit: 4374.27 MiB params, compute CPU, params CPU --- run_plan.cpp:84
+[V]   load_text_encoder: 1973.78 MiB params, compute CPU, params CPU --- run_plan.cpp:84
+[V]   load_tae: 4.70 MiB params, compute CPU, params CPU --- run_plan.cpp:84
+[V]   phase encode_prompt: load_text_encoder --- run_plan.cpp:97
+[V]   phase sample: load_dit --- run_plan.cpp:97
+[V]   phase vae_decode: load_tae --- run_plan.cpp:97
+[V] z_image: num_layers = 30, num_refiner_layers = 2, hidden_size = 3840, num_heads = 30, num_kv_heads = 30, in_channels = 16, out_channels = 16 --- z_image.hpp:118
+[I] Diffusion model weights: 4374.27 MiB --- model_runtime.cpp:513
+[V] parse '/home/runner/work/Megasena/Megasena/m/lora/dois.safetensors' using safetensors format, prefix = '' --- model_loader.cpp:230
+[I] LoRA apply mode: forward --- lora.cpp:151
+[V] parse '<|im_start|>user\nmedium shot photo taken from about three meters away, head, torso and arms visible with plenty of the place around, the face filling only a small part of the frame: a middle-class 40-year-old Brazilian woman with angular face with a soft chin, hair tied in a low bun and heavyset build smiling with her teeth showing on a city street, medium shot from the waist up. Bare real skin with visible pores and small moles, a few fine lines around the eyes. Comfortable middle-class person, well-groomed hair, well-fitting casual clothes, wearing a patterned blouse. sharp high-resolution unretouched photograph taken with a modern full-frame camera and a very sharp lens, crisp fine detail throughout the picture, everyday place, true-to-life colors, natural daylight, deep depth of field, everything in focus, natural fabric folds, the whole head and face fully inside the frame, thick straight eyebrows, long straight nose, small narrow eyes, natural hair with flyaways, clearly an adult woman<|im_end|>\n<|im_start|>assistant\n' to [['<|im_start|>user\n', 1], ['medium shot photo taken from about three meters away, head, torso and arms visible with plenty of the place around, the face filling only a small part of the frame: a middle-class 40-year-old Brazilian woman with angular face with a soft chin, hair tied in a low bun and heavyset build smiling with her teeth showing on a city street, medium shot from the waist up. Bare real skin with visible pores and small moles, a few fine lines around the eyes. Comfortable middle-class person, well-groomed hair, well-fitting casual clothes, wearing a patterned blouse. sharp high-resolution unretouched photograph taken with a modern full-frame camera and a very sharp lens, crisp fine detail throughout the picture, everyday place, true-to-life colors, natural daylight, deep depth of field, everything in focus, natural fabric folds, the whole head and face fully inside the frame, thick straight eyebrows, long straight nose, small narrow eyes, natural hair with flyaways, clearly an adult woman', 1], ['<|im_end|>\n<|im_start|>assistant\n', 1], ] --- llm_conditioner.cpp:344
+[V] split prompt "<|im_start|>user\n" to 3 tokens ["<|im_start|>", "user", "Ċ", ] --- bpe_tokenizer.cpp:245
+[V] split prompt "medium shot photo taken from about three meters away, head, torso and arms visible with plenty of the place around, the face filling only a small part of the frame: a middle-class 40-year-old Brazilian woman with angular face with a soft chin, hair tied in a low bun and heavyset build smiling with her teeth showing on a city street, medium shot from the waist up. Bare real skin with visible pores and small moles, a few fine lines around the eyes. Comfortable middle-class person, well-groomed hair, well-fitting casual clothes, wearing a patterned blouse. sharp high-resolution unretouched photograph taken with a modern full-frame camera and a very sharp lens, crisp fine detail throughout the picture, everyday place, true-to-life colors, natural daylight, deep depth of field, everything in focus, natural fabric folds, the whole head and face fully inside the frame, thick straight eyebrows, long straight nose, small narrow eyes, natural hair with flyaways, clearly an adult woman" to 205 tokens ["medium", "Ġshot", "Ġphoto", "Ġtaken", "Ġfrom", "Ġabout", "Ġthree", "Ġmeters", "Ġaway", ",", "Ġhead", ",", "Ġtorso", "Ġand", "Ġarms", "Ġvisible", "Ġwith", "Ġplenty", "Ġof", "Ġthe", "Ġplace", "Ġaround", ",", "Ġthe", "Ġface", "Ġfilling", "Ġonly", "Ġa", "Ġsmall", "Ġpart", "Ġof", "Ġthe", "Ġframe", ":", "Ġa", "Ġmiddle", "-class", "Ġ", "4", "0", "-year", "-old", "ĠBrazilian", "Ġwoman", "Ġwith", "Ġangular", "Ġface", "Ġwith", "Ġa", "Ġsoft", "Ġchin", ",", "Ġhair", "Ġtied", "Ġin", "Ġa", "Ġlow", "Ġbun", "Ġand", "Ġheavy", "set", "Ġbuild", "Ġsmiling", "Ġwith", "Ġher", "Ġteeth", "Ġshowing", "Ġon", "Ġa", "Ġcity", "Ġstreet", ",", "Ġmedium", "Ġshot", "Ġfrom", "Ġthe", "Ġwaist", "Ġup", ".", "ĠBare", "Ġreal", "Ġskin", "Ġwith", "Ġvisible", "Ġpores", "Ġand", "Ġsmall", "Ġmo", "les", ",", "Ġa", "Ġfew", "Ġfine", "Ġlines", "Ġaround", "Ġthe", "Ġeyes", ".", "ĠComfort", "able", "Ġmiddle", "-class", "Ġperson", ",", "Ġwell", "-g", "room", "ed", "Ġhair", ",", "Ġwell", "-f", "itting", "Ġcasual", "Ġclothes", ",", "Ġwearing", "Ġa", "Ġpattern", "ed", "Ġblouse", ".", "Ġsharp", "Ġhigh", "-resolution", "Ġun", "ret", "ouched", "Ġphotograph", "Ġtaken", "Ġwith", "Ġa", "Ġmodern", "Ġfull", "-frame", "Ġcamera", "Ġand", "Ġa", "Ġvery", "Ġsharp", "Ġlens", ",", "Ġcrisp", "Ġfine", "Ġdetail", "Ġthroughout", "Ġthe", "Ġpicture", ",", "Ġeveryday", "Ġplace", ",", "Ġtrue", "-to", "-life", "Ġcolors", ",", "Ġnatural", "Ġdaylight", ",", "Ġdeep", "Ġdepth", "Ġof", "Ġfield", ",", "Ġeverything", "Ġin", "Ġfocus", ",", "Ġnatural", "Ġfabric", "Ġfolds", ",", "Ġthe", "Ġwhole", "Ġhead", "Ġand", "Ġface", "Ġfully", "Ġinside", "Ġthe", "Ġframe", ",", "Ġthick", "Ġstraight", "Ġeyebrows", ",", "Ġlong", "Ġstraight", "Ġnose", ",", "Ġsmall", "Ġnarrow", "Ġeyes", ",", "Ġnatural", "Ġhair", "Ġwith", "Ġfly", "aways", ",", "Ġclearly", "Ġan", "Ġadult", "Ġwoman", ] --- bpe_tokenizer.cpp:245
+[V] split prompt "<|im_end|>\n<|im_start|>assistant\n" to 5 tokens ["<|im_end|>", "Ċ", "<|im_start|>", "assistant", "Ċ", ] --- bpe_tokenizer.cpp:245
+[V] qwen3 build cached graph cut plan done (taking 1 ms) --- ggml_graph_cut.cpp:693
+[V] memory-mapping tensors... --- model_loader.cpp:1108
+[I] memory-mapped 386 tensors in 1 files (1927.58 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 386/398 tensors from /home/runner/work/Megasena/Megasena/m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf --- model_loader.cpp:1319
+  |###################                               | 143/386 -   0.00MB/s[K  |##################################################| 386/386 -   0.00MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[V] qwen3 compute buffer size: 23.47 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:976
+[V] conditioning cache stored (1/4) --- conditioning_cache.h:131
+[V] free compute buffer: 23.47 MB(RAM) on CPU --- compute_workspace.cpp:400
+[I] encode_prompt completed in 15.02 s --- executor.cpp:22
+[I] running in FLOW mode --- denoising_parameterization.cpp:67
+[I] sampling started: method=euler, steps=2 --- sampling.cpp:59
+[V] z_image build cached graph cut plan done (taking 2 ms) --- ggml_graph_cut.cpp:693
+[V] using mmap for I/O --- model_loader.cpp:974
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/base.gguf' --- model_loader.cpp:980
+[V] memory-mapping tensors... --- model_loader.cpp:1108
+[I] memory-mapped 449 tensors in 1 files (4371.32 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 452/453 tensors from /home/runner/work/Megasena/Megasena/m/base.gguf --- model_loader.cpp:1319
+  |#############                                     | 117/452 -   0.00MB/s[K  |##################################################| 452/452 -   7.31MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[V] using mmap for I/O --- model_loader.cpp:974
+[I] using mmap for '/home/runner/work/Megasena/Megasena/m/lora/dois.safetensors' --- model_loader.cpp:980
+[V] weight residency prepared params backend buffers (544.81 MB, 411 tensors, 2 blocks, RAM) on CPU --- residency.cpp:397
+[V] z_image compute buffer size: 755.35 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:976
+  |=========================>                        | 1/2 - 1210.51s/it - ETA 20:10[K  |==================================================| 2/2 - 1211.75s/it[K
+[V] free compute buffer: 755.35 MB(RAM) on CPU --- compute_workspace.cpp:400
+[I] diffusion: (612 / 612) LoRA tensors have been applied, lora_file_path = /home/runner/work/Megasena/Megasena/m/lora/dois.safetensors --- lora.hpp:1154
+[I] sample completed in 2422.33 s --- executor.cpp:22
+[V] taesd build cached graph cut plan done (taking 0 ms) --- ggml_graph_cut.cpp:693
+[V] memory-mapping tensors... --- model_loader.cpp:1108
+[I] memory-mapped 32 tensors in 1 files (0.01 MB), taking 0.00s --- model_loader.cpp:1213
+[I] loading 67/134 tensors from /home/runner/work/Megasena/Megasena/m/taef1.safetensors --- model_loader.cpp:1319
+  |######                                            |  7/67 -   0.00MB/s[K  |##################################################| 67/67 -  23.41MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1586
+[V] weight residency prepared params backend buffers (  2.34 MB, 35 tensors, 1 blocks, RAM) on CPU --- residency.cpp:397
+[V] taesd compute buffer size: 1890.98 MB(RAM) on CPU (peak across 1 segment) --- execution_engine.cpp:976
+[V] free compute buffer: 1890.98 MB(RAM) on CPU --- compute_workspace.cpp:400
+[I] vae_decode completed in 16.51 s --- executor.cpp:22
+[I] DGL execution completed in 2454.46 s --- executor.cpp:22
+[I] save result image 0 to 's/l2r.png' (success) --- main.cpp:481
+[I] 1/1 images saved --- main.cpp:557
+	Command being timed: "b/bin/sd-cli --diffusion-model m/base.gguf --llm m/Qwen3-4B-Instruct-2507-Q3_K_M.gguf --vae m/z_image_vae.safetensors --taesd m/taef1.safetensors --lora-model-dir m/lora --lora-apply-mode at_runtime --mmap --diffusion-fa --cfg-scale 1 --steps 2 --sigmas 1.0,0.65,0.0 -W 768 -H 1344 -s 22 -t 4 -v -o s/l2r.png -p medium shot photo taken from about three meters away, head, torso and arms visible with plenty of the place around, the face filling only a small part of the frame: a middle-class 40-year-old Brazilian woman with angular face with a soft chin, hair tied in a low bun and heavyset build smiling with her teeth showing on a city street, medium shot from the waist up. Bare real skin with visible pores and small moles, a few fine lines around the eyes. Comfortable middle-class person, well-groomed hair, well-fitting casual clothes, wearing a patterned blouse. sharp high-resolution unretouched photograph taken with a modern full-frame camera and a very sharp lens, crisp fine detail throughout the picture, everyday place, true-to-life colors, natural daylight, deep depth of field, everything in focus, natural fabric folds, the whole head and face fully inside the frame, thick straight eyebrows, long straight nose, small narrow eyes, natural hair with flyaways, clearly an adult woman<lora:dois:1.0>"
+	User time (seconds): 9660.65
+	System time (seconds): 4.96
+	Percent of CPU this job got: 393%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 40:54.55
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6057896
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 110
+	Minor (reclaiming a frame) page faults: 2019029
+	Voluntary context switches: 5250
+	Involuntary context switches: 1837190
+	Swaps: 0
+	File system inputs: 38712
+	File system outputs: 192
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
