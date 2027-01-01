@@ -1,0 +1,18 @@
+name: imagem-4k
+on: { push: { branches: [imagem-4k] } }
+permissions: { contents: write }
+jobs:
+  arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          set -e
+          python3 -m venv v; . v/bin/activate; pip -q install torch numpy pillow --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          B=https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0
+          curl -fsSL -o limpo.pth $B/realesr-general-x4v3.pth; curl -fsSL -o cru.pth $B/realesr-general-wdn-x4v3.pth; sha256sum *.pth
+          for n in n40 n38 unhaq2 pcorpo praca; do git fetch -q --depth 1 origin app-$n; git show FETCH_HEAD:$n.png > $n.png; done
+          mkdir s; python3 nat/quatrok.py n40 n38 unhaq2 pcorpo praca | tee s/tempo.txt
+          cd s; git init -q; git checkout -qb app-4k; git add .; git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm 4k
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" app-4k
