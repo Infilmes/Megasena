@@ -1,5 +1,5 @@
-name: imagem-praca
-on: { push: { branches: [imagem-praca] } }
+name: imagem-rapida
+on: { push: { branches: [imagem-rapida] } }
 permissions: { contents: write }
 env:
   LLM: Qwen3-4B-Instruct-2507-Q3_K_M.gguf
@@ -14,7 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { v: praca, k: praca, m: duas, sem: 3, ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: lad1, k: praca, m: duas, sem: 3, ladr: '1', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
+          - { v: lad0, k: praca, m: duas, sem: 3, ladr: '0', ruido: '0.55', grao: '0', forca: '0.99', passos: '4', dit: z_image_turbo-Q4_0.gguf }
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -22,12 +23,12 @@ jobs:
           cmake -G Ninja -S nat/prova -B b -DSD_DIR=$PWD/nat/sd -DCMAKE_BUILD_TYPE=Release -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16+i8mm -DIMAGEM_LLAMAFILE=OFF | tail -2; cmake --build b -j4 > log.txt 2>&1 || { grep -nE 'error|undefined' log.txt | head -30; exit 1; }
       - run: |
           mkdir -p s; export LEVE=1 SEM=${{ matrix.sem }} DIT=${{ matrix.dit }}; v=${{ matrix.v }}; k=${{ matrix.k }}
-          if [ $k = gente ]; then for n in 11 22 33 44; do P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['gente$n'])"); SEM=$n b/prova m 384 672 4 4 s/gente$n.png "$P" 2>&1 | tail -1; done; ls s; exit 0; fi
+          if [ $k = gente ]; then for n in 11 22 33 44; do P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['gente$n'])"); SEM=$n LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 384 672 4 4 s/gente$n.png "$P" 2>&1 | tail -1; done; ls s; exit 0; fi
           [ $k = cru ] && P="$CRU" || P=$(python3 -c "import json;print(json.load(open('nat/pedidos.json'))['$k'])")
           if [ ${{ matrix.m }} = duas ]; then
-            b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
-            POROS=6 PARTIDA=/tmp/r.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
-          else b/prova m 768 1344 ${{ matrix.passos }} 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
+            LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 384 672 4 4 /tmp/r.png "$P" 2>&1 | tee s/$v-1.txt | tail -3
+            POROS=6 PARTIDA=/tmp/r.png FORCA=${{ matrix.forca }} RUIDO=${{ matrix.ruido }} LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 768 1344 4 4 s/$v.png "$P" 2>&1 | tee s/$v-2.txt | tail -3
+          else LADR=${{ matrix.ladr }} /usr/bin/time -v b/prova m 768 1344 ${{ matrix.passos }} 4 s/$v.png "$P" 2>&1 | tee s/$v.txt | tail -3; fi
           ls s/$v.png
       - if: always()
         run: cd s && git init -q && git checkout -qb x && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm prova && git push -q -f https://x-access-token:$TOK@github.com/${{ github.repository }} x:app-${{ matrix.v }}
